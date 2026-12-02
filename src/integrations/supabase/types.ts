@@ -19,6 +19,7 @@ export type Database = {
           id: string
           naam: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           naam: string
@@ -42,6 +43,7 @@ export type Database = {
           partij_id: string
           rol: string
         }
+        ComputedFields: never
         Insert: {
           aangewezen_door: string
           aangewezen_op: string
@@ -103,6 +105,7 @@ export type Database = {
           id: string
           setup_done: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -139,6 +142,7 @@ export type Database = {
           vaste_kosten_per_week: number
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           bedrijfsnaam: string
           betalingstermijn?: number
@@ -222,6 +226,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           behandeld_door?: string | null
           created_at?: string
@@ -304,6 +309,7 @@ export type Database = {
           updated_at: string
           vervaldatum: string
         }
+        ComputedFields: never
         Insert: {
           bestand_url?: string | null
           created_at?: string
@@ -361,6 +367,7 @@ export type Database = {
           id: string
           inhoud: string
         }
+        ComputedFields: never
         Insert: {
           afzender_id: string
           created_at?: string
@@ -419,6 +426,7 @@ export type Database = {
           toelichting: string | null
           wat_klopt_niet: string[] | null
         }
+        ComputedFields: never
         Insert: {
           aangemaakt_op?: string
           bericht_type: string
@@ -458,6 +466,7 @@ export type Database = {
           id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           contract_id: string
           gebruikt?: boolean
@@ -488,7 +497,7 @@ export type Database = {
         Row: {
           aangemaakt_door: string
           aangemaakt_op: string
-          contract_data: Json
+          contract_data: NonNullable<Json>
           contract_nummer: string
           einddatum: string | null
           herinnering_verstuurd: boolean
@@ -512,10 +521,11 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aangemaakt_door: string
           aangemaakt_op?: string
-          contract_data?: Json
+          contract_data?: NonNullable<Json>
           contract_nummer: string
           einddatum?: string | null
           herinnering_verstuurd?: boolean
@@ -542,7 +552,7 @@ export type Database = {
         Update: {
           aangemaakt_door?: string
           aangemaakt_op?: string
-          contract_data?: Json
+          contract_data?: NonNullable<Json>
           contract_nummer?: string
           einddatum?: string | null
           herinnering_verstuurd?: boolean
@@ -641,15 +651,16 @@ export type Database = {
       }
       dba_checks: {
         Row: {
-          antwoorden: Json
+          antwoorden: NonNullable<Json>
           created_at: string
           id: string
           medewerker_id: string
           vastgelegd_door: string | null
           vastgelegd_op: string
         }
+        ComputedFields: never
         Insert: {
-          antwoorden: Json
+          antwoorden: NonNullable<Json>
           created_at?: string
           id?: string
           medewerker_id: string
@@ -657,7 +668,7 @@ export type Database = {
           vastgelegd_op?: string
         }
         Update: {
-          antwoorden?: Json
+          antwoorden?: NonNullable<Json>
           created_at?: string
           id?: string
           medewerker_id?: string
@@ -723,6 +734,7 @@ export type Database = {
           uren_per_week: number | null
           van: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -811,6 +823,7 @@ export type Database = {
           uurtarief_snap: number | null
           werkelijk_aantal: number | null
         }
+        ComputedFields: never
         Insert: {
           aantal?: number | null
           created_at?: string
@@ -883,6 +896,7 @@ export type Database = {
           medewerker_id: string
           onderwerp: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -946,6 +960,7 @@ export type Database = {
           uurtarief: number
           vrije_km: number | null
         }
+        ComputedFields: never
         Insert: {
           activiteit?: string | null
           afstand_bron?: string | null
@@ -1066,6 +1081,7 @@ export type Database = {
           week_jaar: number | null
           week_nummer: number | null
         }
+        ComputedFields: never
         Insert: {
           aangemaakt_door?: string | null
           aangemaakt_op?: string
@@ -1179,6 +1195,7 @@ export type Database = {
           volgorde: number
           waarschuwing: string | null
         }
+        ComputedFields: never
         Insert: {
           aanpasbaar?: boolean
           actief?: boolean
@@ -1237,6 +1254,7 @@ export type Database = {
           telefoon: string | null
           voornaam: string
         }
+        ComputedFields: never
         Insert: {
           aangemaakt_door: string
           aangemaakt_op?: string
@@ -1316,6 +1334,7 @@ export type Database = {
           medewerker_id: string
           uurtarief: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           geldig_vanaf: string
@@ -1362,6 +1381,7 @@ export type Database = {
           profiel_id: string
           updated_op: string | null
         }
+        ComputedFields: never
         Insert: {
           aangemaakt_op?: string
           handtekening: string
@@ -1407,6 +1427,7 @@ export type Database = {
           mededeling_id: string
           medewerker_id: string
         }
+        ComputedFields: never
         Insert: {
           gelezen_op?: string | null
           id?: string
@@ -1461,6 +1482,7 @@ export type Database = {
           urgentie: string
           verzonden_door: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1510,6 +1532,7 @@ export type Database = {
           created_at: string
           sleutel: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           sleutel: string
@@ -1530,6 +1553,7 @@ export type Database = {
           reden: string | null
           uitgevoerd_door: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1645,6 +1669,7 @@ export type Database = {
           telefoon: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contactpersoon?: string
           created_at?: string
@@ -1680,6 +1705,7 @@ export type Database = {
           toelichting: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           behandeld_door?: string | null
           behandeld_op?: string | null
@@ -1765,6 +1791,7 @@ export type Database = {
           uitkomst: string
           urenapp_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fout_reden?: string | null
@@ -1800,6 +1827,7 @@ export type Database = {
           planning_id: string | null
           uitkomst: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           datum: string
@@ -1848,6 +1876,7 @@ export type Database = {
           week_opmerking: string | null
           werklocatie: string | null
         }
+        ComputedFields: never
         Insert: {
           activiteit?: string | null
           activiteit_kleur?: string | null
@@ -1958,6 +1987,7 @@ export type Database = {
           updated_at: string
           werklocatie: string | null
         }
+        ComputedFields: never
         Insert: {
           actie: Database["public"]["Enums"]["planning_concept_actie"]
           activiteit?: string | null
@@ -2072,6 +2102,7 @@ export type Database = {
           laatst_gepubliceerd_op: string | null
           medewerker_id: string
         }
+        ComputedFields: never
         Insert: {
           gelezen_op?: string | null
           laatst_gepubliceerd_op?: string | null
@@ -2118,6 +2149,7 @@ export type Database = {
           updated_at: string
           volgorde: number
         }
+        ComputedFields: never
         Insert: {
           activiteiten: string[]
           created_at?: string
@@ -2219,6 +2251,7 @@ export type Database = {
           vaste_vrije_dagen: number[]
           verklaring_betalingsgedrag_op: string | null
         }
+        ComputedFields: never
         Insert: {
           account_status?: string
           activated_at?: string | null
@@ -2402,6 +2435,7 @@ export type Database = {
           updated_at: string
           verwachte_omzet: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2439,21 +2473,22 @@ export type Database = {
         Row: {
           id: string
           project_id: string
-          state_json: Json
+          state_json: NonNullable<Json>
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           project_id: string
-          state_json?: Json
+          state_json?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           id?: string
           project_id?: string
-          state_json?: Json
+          state_json?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
@@ -2503,6 +2538,7 @@ export type Database = {
           is_definitief: boolean
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           definitief_door?: string | null
           definitief_op?: string | null
@@ -2586,6 +2622,7 @@ export type Database = {
           straat: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           adres?: string | null
@@ -2691,6 +2728,7 @@ export type Database = {
           id: string
           key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           endpoint: string
@@ -2716,6 +2754,7 @@ export type Database = {
           velden: number
           volgorde: number
         }
+        ComputedFields: never
         Insert: {
           actief?: boolean
           code: string
@@ -2751,6 +2790,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           actief?: boolean
           code: string
@@ -2805,6 +2845,7 @@ export type Database = {
           medewerker_id: string
           uurtarief: number
         }
+        ComputedFields: never
         Insert: {
           jaar: number
           medewerker_id: string
@@ -2852,6 +2893,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           approved_by?: string | null
           created_at?: string
@@ -2893,6 +2935,7 @@ export type Database = {
           updated_at: string
           uren: number
         }
+        ComputedFields: never
         Insert: {
           afkeur_reden?: string | null
           approved_by?: string | null
@@ -2986,6 +3029,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -3010,6 +3054,7 @@ export type Database = {
           rol: string | null
           uurtarief: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -3073,6 +3118,7 @@ export type Database = {
           is_onderaannemer: boolean | null
           onderaannemer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           account_status?: string | null
           full_name?: string | null
@@ -3118,6 +3164,7 @@ export type Database = {
           telefoon: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           full_name?: string | null
           id?: string | null
@@ -3146,6 +3193,7 @@ export type Database = {
           status: string | null
           straat: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           adres?: string | null
@@ -3198,10 +3246,16 @@ export type Database = {
         }
         Returns: boolean
       }
-      cleanup_rate_limit_log: { Args: never; Returns: undefined }
-      get_planner_sync_status_summary_v1: { Args: never; Returns: Json }
+      cleanup_rate_limit_log: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      get_planner_sync_status_summary_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_projects_admin_v1: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
           adres: string | null
@@ -3240,7 +3294,7 @@ export type Database = {
         }
       }
       get_projects_planning_v1: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
           adres: string
@@ -3318,8 +3372,14 @@ export type Database = {
         }
         Returns: Json
       }
-      next_contract_nummer: { Args: never; Returns: string }
-      next_inkooporder_nummer: { Args: never; Returns: string }
+      next_contract_nummer: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      next_inkooporder_nummer: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       planner_impact_check_v1: {
         Args: { _external_ids: string[] }
         Returns: {
