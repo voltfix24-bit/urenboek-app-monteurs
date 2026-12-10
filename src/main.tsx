@@ -1,6 +1,18 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import { tryAutoRecoverChunkError } from "./lib/chunkRecovery";
+
+// Herstel automatisch bij een verouderde PWA-/chunk-versie na een update
+window.addEventListener("vite:preloadError", (event) => {
+  const preloadEvent = event as Event & { payload?: unknown };
+  const recovered = tryAutoRecoverChunkError(
+    preloadEvent.payload ?? new Error("Failed to fetch dynamically imported module"),
+  );
+  if (recovered) {
+    event.preventDefault();
+  }
+});
 
 // Theme initialization — ondersteunt: "dark" (default), "emerald" (licht), "system"
 const saved = localStorage.getItem("terrevolt_theme") || "emerald";

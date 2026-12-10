@@ -1,4 +1,9 @@
 import React, { Component, type ReactNode } from 'react';
+import {
+  clearAppCachesAndReload,
+  formatErrorSummary,
+  tryAutoRecoverChunkError,
+} from '@/lib/chunkRecovery';
 
 interface Props {
   children: ReactNode;
@@ -23,15 +28,17 @@ export class AppErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('[TerreVolt] App error:', error);
     console.error('[TerreVolt] Component stack:', info.componentStack);
+    tryAutoRecoverChunkError(error);
   }
 
   handleReset = () => {
     this.setState({ hasError: false, error: null });
-    window.location.href = '/';
+    void clearAppCachesAndReload('/');
   };
 
   render() {
     if (this.state.hasError) {
+      const summary = formatErrorSummary(this.state.error);
       return (
         <div style={{
           minHeight: '100vh',
@@ -101,6 +108,19 @@ export class AppErrorBoundary extends Component<Props, State> {
           >
             Toch doorgaan
           </button>
+          {summary && (
+            <p style={{
+              marginTop: 24,
+              fontSize: 11,
+              opacity: 0.45,
+              textAlign: 'center',
+              maxWidth: 320,
+              wordBreak: 'break-word',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+            }}>
+              {summary} · v{__APP_VERSION__}
+            </p>
+          )}
         </div>
       );
     }
@@ -121,10 +141,12 @@ export class RouteErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error) {
     console.error('[TerreVolt] Route error:', error);
+    tryAutoRecoverChunkError(error);
   }
 
   render() {
     if (this.state.hasError) {
+      const summary = formatErrorSummary(this.state.error);
       return (
         <div style={{
           display: 'flex',
@@ -139,22 +161,50 @@ export class RouteErrorBoundary extends Component<Props, State> {
           <p style={{ fontSize: 14, opacity: 0.7 }}>
             Deze pagina kon niet worden geladen.
           </p>
-          <button
-            onClick={() => this.setState({ hasError: false, error: null })}
-            style={{
-              marginTop: 12,
-              padding: '8px 16px',
-              borderRadius: 10,
-              background: 'var(--accent-dark)',
-              border: '1px solid var(--planning-border-soft)',
-              color: 'hsl(var(--accent-foreground))',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            Probeer opnieuw
-          </button>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button
+              onClick={() => this.setState({ hasError: false, error: null })}
+              style={{
+                padding: '8px 16px',
+                borderRadius: 10,
+                background: 'var(--accent-dark)',
+                border: '1px solid var(--planning-border-soft)',
+                color: 'hsl(var(--accent-foreground))',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Probeer opnieuw
+            </button>
+            <button
+              onClick={() => { void clearAppCachesAndReload('/'); }}
+              style={{
+                padding: '8px 16px',
+                borderRadius: 10,
+                background: 'transparent',
+                border: '1px solid var(--planning-border-soft)',
+                color: 'hsl(var(--foreground))',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              App verversen
+            </button>
+          </div>
+          {summary && (
+            <p style={{
+              marginTop: 16,
+              fontSize: 11,
+              opacity: 0.45,
+              maxWidth: 320,
+              wordBreak: 'break-word',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+            }}>
+              {summary} · v{__APP_VERSION__}
+            </p>
+          )}
         </div>
       );
     }

@@ -111,7 +111,7 @@ const RB = ({ children }: { children: React.ReactNode }) => (
 );
 
 const L = ({ children }: { children: React.ReactNode }) => (
-  <Suspense fallback={<PageLoader />}><RB>{children}</RB></Suspense>
+  <RB><Suspense fallback={<PageLoader />}>{children}</Suspense></RB>
 );
 
 
