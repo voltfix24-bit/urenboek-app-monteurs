@@ -1226,3 +1226,12 @@ p, h1, h2, h3, span.selectable, input, textarea {
   .monteur-dark .md-icon-btn { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; }
   .monteur-dark .md-geel { background: var(--md-geel); color: var(--md-ink); }
 }
+@layer components {
+  .monteur-dark .md-groep { background: #123459; border-radius: 18px; overflow: hidden; }
+  .monteur-dark .md-kop { font-size: 13px; color: #9DB8D6; margin: 20px 4px 8px; }
+  .monteur-dark .md-rij { min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; width: 100%; text-align: left; }
+  .monteur-dark .md-rij + .md-rij { border-top: 1px solid #1C4570; }
+  .monteur-dark .md-tegel { width: 36px; height: 36px; border-radius: 11px; background: #1A4675; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .monteur-dark .md-btn-sec { background: #1A4675; border: none; }
+  .monteur-dark .md-pil { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+}

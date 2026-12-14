@@ -41,3 +41,15 @@ describe("monteurView", () => {
     expect(g.map((x) => x.locatie)).toEqual(["A, X", "B, Y"]);
   });
 });
+
+import { opmerkingVerplicht, geplandeUren } from "@/components/monteur/UrenBoekenSheet";
+describe("uren boeken", () => {
+  it("opmerking verplicht alleen bij afwijking", () => {
+    expect(opmerkingVerplicht(510, 480)).toBe(true);
+    expect(opmerkingVerplicht(450, 480)).toBe(true);
+    expect(opmerkingVerplicht(480, 480)).toBe(false);
+  });
+  it("gepland 07:00–16:00 is 8 uur (60 min pauze)", () => {
+    expect(geplandeUren({ starttijd: "07:00:00", eindtijd: "16:00:00" })).toBe(8);
+  });
+});

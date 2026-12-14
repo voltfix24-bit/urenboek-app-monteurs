@@ -29,19 +29,18 @@ export function MonteurNav() {
     <nav aria-label="Hoofdnavigatie" className="monteur-dark lg:hidden fixed bottom-0 inset-x-0 z-50 flex"
       style={{ background: "#0A2440", borderTop: "1px solid #1F4A75", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
       {TABS.map((t) => (
-        <NavLink key={t.to} to={t.to} className="flex-1 relative flex flex-col items-center justify-center gap-0.5" style={{ height: 56 }}>
+        <NavLink key={t.to} to={t.to} className="flex-1 flex items-center justify-center" style={{ height: 64 }}>
           {({ isActive }) => (
-            <>
-              {isActive && <span aria-hidden style={{ position: "absolute", top: 0, left: "25%", right: "25%", height: 3, borderRadius: 2, background: "#18A84A" }} />}
+            <span className="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl" style={{ minWidth: 72, height: 52, background: isActive ? "#18406A" : "transparent" }}>
               <span className="relative">
-                <t.icon size={22} color={isActive ? "#fff" : "#6F8DB0"} />
+                <t.icon size={22} strokeWidth={2} color={isActive ? "#18A84A" : "#9DB8D6"} />
                 {t.to === "/uren" && urenBadge > 0 && (
                   <span className="md-num absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[12px] flex items-center justify-center"
                     style={{ background: "#F5B400", color: "#081C33", fontWeight: 500 }}>{urenBadge}</span>
                 )}
               </span>
               <span style={{ fontSize: 12, fontWeight: 500, color: isActive ? "#fff" : "#9DB8D6" }}>{t.label}</span>
-            </>
+            </span>
           )}
         </NavLink>
       ))}
@@ -53,13 +52,13 @@ export function MonteurShell({ titel, children }: { titel: ReactNode; children: 
   const navigate = useNavigate();
   const { badges } = useNavBadges();
   return (
-    <div className="monteur-dark min-h-screen relative" style={{ paddingBottom: "calc(56px + env(safe-area-inset-bottom, 0px) + 24px)" }}>
+    <div className="monteur-dark min-h-screen relative" style={{ paddingBottom: "calc(64px + env(safe-area-inset-bottom, 0px) + 24px)" }}>
       <TerreVoltWatermerk />
       <header className="sticky top-0 z-30 flex items-center justify-between px-4" style={{ background: "#0C2A4A", paddingTop: "env(safe-area-inset-top, 0px)", minHeight: 60 }}>
-        <h1 className="md-num" style={{ fontSize: 18, fontWeight: 500 }}>{titel}</h1>
-        <button type="button" className="md-icon-btn relative" aria-label={badges.ongelezen ? `Berichten, ${badges.ongelezen} ongelezen` : "Berichten"} onClick={() => navigate("/mededelingen")}>
-          <Bell size={24} color="#fff" />
-          {badges.ongelezen > 0 && <span aria-hidden style={{ position: "absolute", top: 10, right: 10, width: 10, height: 10, borderRadius: 9999, background: "#F5B400", border: "2px solid #0C2A4A" }} />}
+        <div className="py-3">{typeof titel === "string" ? <h1 style={{ fontSize: 22, fontWeight: 500 }}>{titel}</h1> : titel}</div>
+        <button type="button" className="relative inline-flex items-center justify-center rounded-xl" style={{ width: 44, height: 44, background: "#1A4675" }} aria-label={badges.ongelezen ? `Berichten, ${badges.ongelezen} ongelezen` : "Berichten"} onClick={() => navigate("/mededelingen")}>
+          <Bell size={20} strokeWidth={2} color="#fff" />
+          {badges.ongelezen > 0 && <span aria-hidden style={{ position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: 9999, background: "#F5B400", border: "2px solid #0C2A4A" }} />}
         </button>
       </header>
       <main className="relative z-10 px-4 mx-auto" style={{ maxWidth: 480 }}>{children}</main>

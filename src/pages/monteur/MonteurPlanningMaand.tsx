@@ -4,7 +4,10 @@ import { addDays, addMonths, endOfMonth, endOfISOWeek, format, startOfISOWeek, s
 import { nl } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MonteurShell, OpdrachtgeverPunt } from "@/components/monteur/MonteurShell";
-import { LocatieKaart } from "@/pages/monteur/Vandaag";
+import { ActiviteitRijen, useVraagPlanner } from "@/pages/monteur/Vandaag";
+import { Pil } from "@/components/monteur/MonteurUI";
+import { kaartenUrl, hhmm, type LocatieGroep } from "@/lib/monteurView";
+import { Navigation, MessageCircle, AlertTriangle } from "lucide-react";
 import { useGelezenStatus, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
 import { gewijzigdeDagen, groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
 
@@ -44,16 +47,21 @@ export default function MonteurPlanningMaand() {
   }, { replace: true });
 
   const geselecteerd = dag && perDag ? dag : null;
+  const werkdagen = [...perDag.keys()].filter((d) => isSameMonth(parseISO(d), maand)).length;
   const groepen = geselecteerd ? groepeerPerLocatie(perDag.get(geselecteerd) ?? []) : [];
 
   return (
     <MonteurShell titel="Planning">
+      <div className="md-groep p-3">
       <div className="flex items-center justify-between mb-2">
-        <button type="button" className="md-icon-btn" aria-label="Vorige maand" onClick={() => zet({ maand: format(addMonths(maand, -1), "yyyy-MM-dd"), dag: null })}><ChevronLeft size={24} /></button>
-        <h2 className="capitalize" style={{ fontSize: 18, fontWeight: 500 }}>{format(maand, "MMMM yyyy", { locale: nl })}</h2>
-        <button type="button" className="md-icon-btn" aria-label="Volgende maand" onClick={() => zet({ maand: format(addMonths(maand, 1), "yyyy-MM-dd"), dag: null })}><ChevronRight size={24} /></button>
+        <button type="button" className="md-icon-btn" aria-label="Vorige maand" onClick={() => zet({ maand: format(addMonths(maand, -1), "yyyy-MM-dd"), dag: null })}><ChevronLeft size={24} strokeWidth={2} /></button>
+        <div className="text-center">
+          <h2 className="capitalize" style={{ fontSize: 17, fontWeight: 500 }}>{format(maand, "MMMM yyyy", { locale: nl })}</h2>
+          <p className="md-num" style={{ fontSize: 13, color: "#9DB8D6" }}>{werkdagen} werkdagen</p>
+        </div>
+        <button type="button" className="md-icon-btn" aria-label="Volgende maand" onClick={() => zet({ maand: format(addMonths(maand, 1), "yyyy-MM-dd"), dag: null })}><ChevronRight size={24} strokeWidth={2} /></button>
       </div>
-      {isError && <div className="md-card p-3 mb-2"><span style={{ fontSize: 14 }}>Planning laden mislukt.</span> <button className="md-btn-sec ml-2" onClick={() => refetch()}>Opnieuw</button></div>}
+      {isError && <div className="md-groep p-3 mb-2"><span style={{ fontSize: 14 }}>Planning laden mislukt.</span> <button className="md-btn-sec ml-2" onClick={() => refetch()}>Opnieuw</button></div>}
       <div className="grid grid-cols-7 text-center mb-1" style={{ fontSize: 12, color: "#9DB8D6" }}>
         {["ma", "di", "wo", "do", "vr", "za", "zo"].map((d) => <span key={d}>{d}</span>)}
       </div>
@@ -81,23 +89,49 @@ export default function MonteurPlanningMaand() {
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 mb-3" style={{ fontSize: 12, color: "#9DB8D6" }}>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 mb-1 px-1" style={{ fontSize: 12, color: "#9DB8D6" }}>
         {[...legenda.values()].map((l) => <span key={l.naam} className="inline-flex items-center gap-1.5"><OpdrachtgeverPunt kleur={l.kleur} />{l.naam}</span>)}
         <span className="inline-flex items-center gap-1.5"><span aria-hidden style={{ width: 8, height: 8, borderRadius: 9999, background: "#F5B400" }} />gewijzigd</span>
       </div>
-      <div style={{ minHeight: 220 }}>
+      <div style={{ minHeight: 240 }}>
         {geselecteerd && (
           <>
-            <div className="flex items-center gap-2 mb-2">
-              <h3 className="capitalize" style={{ fontSize: 16, fontWeight: 500 }}>{format(parseISO(geselecteerd), "EEEE d MMMM", { locale: nl })}</h3>
-              {gewijzigd.has(geselecteerd) && <span className="md-geel rounded-full px-2.5 py-0.5" style={{ fontSize: 12, fontWeight: 500 }}>Gewijzigd</span>}
+            <div className="md-kop flex items-center gap-2">
+              <span className="capitalize">{format(parseISO(geselecteerd), "EEEE d MMMM", { locale: nl })}</span>
+              {gewijzigd.has(geselecteerd) && <Pil soort="niet_geboekt" icon={AlertTriangle}>Gewijzigd</Pil>}
             </div>
-            {isVerlof(geselecteerd) && <div className="md-card p-4 mb-3" style={{ fontSize: 16 }}>Verlof</div>}
-            {groepen.length === 0 && !isVerlof(geselecteerd) && <div className="md-card p-4" style={{ color: "#6F8DB0", fontSize: 15 }}>Niets gepland</div>}
-            {groepen.map((g) => <LocatieKaart key={g.sleutel} groep={g} />)}
+            {isVerlof(geselecteerd) && <div className="md-groep p-4 mb-3" style={{ fontSize: 15 }}>Verlof</div>}
+            {groepen.length === 0 && !isVerlof(geselecteerd) && <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>}
+            {groepen.map((g) => <DagDetail key={g.sleutel} groep={g} />)}
           </>
         )}
       </div>
     </MonteurShell>
+  );
+}
+
+function DagDetail({ groep }: { groep: LocatieGroep }) {
+  const vraag = useVraagPlanner();
+  const r = groep.regels[0];
+  const eind = groep.regels.map((x) => hhmm(x.eindtijd)).sort().at(-1);
+  return (
+    <div className="mb-3">
+      <div className="md-groep p-4">
+        <p className="flex items-center gap-2" style={{ fontSize: 13, color: "#C9DDF2" }}>
+          {r.opdrachtgever_naam && <><OpdrachtgeverPunt kleur={opdrachtgeverKleur(r.opdrachtgever_rang)} />{r.opdrachtgever_naam} · </>}<span className="md-num">#{r.project_nummer} · {groep.start} – {eind}</span>
+        </p>
+        <h3 style={{ fontSize: 20, fontWeight: 500, margin: "4px 0 12px" }}>{groep.locatie ?? r.project_naam}</h3>
+        {groep.locatie ? (
+          <a className="md-btn-primair w-full" href={kaartenUrl(groep.locatie)} target="_blank" rel="noreferrer"><Navigation size={20} strokeWidth={2} /> Navigeer</a>
+        ) : (
+          <div className="rounded-2xl p-4" style={{ background: "#0A2440" }}>
+            <p style={{ fontSize: 15, color: "#C9DDF2", marginBottom: 10 }}>Geen adres in de planning</p>
+            <button type="button" className="md-btn-sec w-full" onClick={() => vraag(`Adres voor ${r.project_naam} op ${r.datum}`)}><MessageCircle size={18} strokeWidth={2} /> Vraag planner</button>
+          </div>
+        )}
+      </div>
+      <div className="md-groep mt-2"><ActiviteitRijen groepen={[groep]} /></div>
+    </div>
   );
 }
