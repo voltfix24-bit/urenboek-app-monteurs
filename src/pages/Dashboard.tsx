@@ -20,6 +20,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
 
 import { formatDatum } from "@/lib/formatting";
+import { VandaagManagerBlok } from "@/components/manager/VandaagManagerBlok";
 
 function ContractAttentionSection({ navigate }: { navigate: (p: string) => void }) {
   const [wachtend, setWachtend] = useState<any[]>([]);
@@ -236,6 +237,8 @@ export default function Dashboard() {
                   {format(new Date(), "EEEE d MMMM yyyy", { locale: nl })}
                 </p>
               </section>
+
+              <VandaagManagerBlok />
 
               {/* ALERT CARD — pending approvals */}
               {pendingCount > 0 && (

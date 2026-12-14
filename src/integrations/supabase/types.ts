@@ -3250,6 +3250,31 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      get_mijn_planning_v1: {
+        Args: { _tot: string; _van: string }
+        Returns: {
+          activiteit: string
+          adres: string
+          collega_ids: string[]
+          contact_telefoon: string
+          contactpersoon: string
+          datum: string
+          eindtijd: string
+          id: string
+          opdrachtgever_id: string
+          opdrachtgever_naam: string
+          opdrachtgever_rang: number
+          postcode: string
+          project_id: string
+          project_naam: string
+          project_nummer: string
+          stad: string
+          starttijd: string
+          straat: string
+          updated_at: string
+          werklocatie: string
+        }[]
+      }
       get_planner_sync_status_summary_v1: {
         Args: Record<PropertyKey, never>
         Returns: Json

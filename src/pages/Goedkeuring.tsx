@@ -28,6 +28,8 @@ interface EntryWithProfile {
   project_id: string; approved_by?: string | null; updated_at?: string | null;
 }
 
+import { MobielKeurSecties } from "@/components/manager/MobielKeurSecties";
+
 export default function Goedkeuring() {
   const { isManager, user } = useAuth();
   const { badges } = useNavBadges();
@@ -103,9 +105,11 @@ export default function Goedkeuring() {
     setAfkeurReden("");
   };
 
-  const approveAllForUser = async (userName: string) => {
-    const userEntries = entries.filter((e) => e.full_name === userName && e.status === "ingediend");
+  const approveAllForUser = async (medewerkerId: string) => {
+    const userEntries = entries.filter((e) => e.medewerker_id === medewerkerId && e.status === "ingediend");
     if (userEntries.length === 0) return;
+    const userName = userEntries[0].full_name;
+    if (!window.confirm(`Alle ${userEntries.length} ingediende uren van ${userName} in week ${getISOWeek(weekStart)} goedkeuren?`)) return;
     const ids = userEntries.map((e) => e.id);
     if (!await mutate(supabase.from("uren_boekingen").update({ status: "goedgekeurd", approved_by: myProfileId }).in("id", ids))) return;
     toast.success(`${userEntries.length} uren goedgekeurd voor ${userName}`, {
@@ -227,6 +231,12 @@ export default function Goedkeuring() {
         {entry.status === "afgekeurd" && entry.afkeur_reden && (
           <p className="text-[10px] italic mt-1" style={{ color: "var(--danger)" }}>Reden: {entry.afkeur_reden}</p>
         )}
+        {entry.status === "ingediend" && afkeurId !== entry.id && (
+          <div className="lg:hidden grid grid-cols-2 gap-2 mt-2">
+            <button type="button" onClick={() => updateStatus(entry.id, "goedgekeurd")} className="rounded-xl text-sm font-bold" style={{ minHeight: 48, background: "var(--accent)", color: "#fff" }}>Goedkeuren</button>
+            <button type="button" onClick={() => setAfkeurId(entry.id)} className="rounded-xl text-sm font-semibold" style={{ minHeight: 48, border: "1px solid var(--border)", color: "var(--text-primary)", background: "var(--bg-surface)" }}>Afkeuren</button>
+          </div>
+        )}
         {afkeurId === entry.id && (
           <div className="mt-2 space-y-2">
             <textarea value={afkeurReden} onChange={e => setAfkeurReden(e.target.value)} placeholder="Reden voor afkeuring (verplicht)" rows={2} className="w-full px-3 py-2 rounded-xl text-sm resize-none" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
@@ -250,10 +260,10 @@ export default function Goedkeuring() {
           <div className="flex items-center justify-between px-4 py-3" style={{ background: "var(--bg-surface-2)" }}>
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-xs font-bold" style={{ color: "#fff" }}>
-                {name.charAt(0).toUpperCase()}
+                {(userEntries[0]?.full_name || "?").charAt(0).toUpperCase()}
               </div>
               <div>
-                <span className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{name}</span>
+                <span className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{userEntries[0]?.full_name ?? name}</span>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>{userEntries.length} boekingen · {totalHours}u</span>
                   {pendingCount > 0 && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ background: "var(--warn-light)", color: "var(--warn-text)" }}>{pendingCount} open</span>}
@@ -304,6 +314,9 @@ export default function Goedkeuring() {
         </button>
       </div>
 
+      <MobielKeurSecties />
+      <h2 className="lg:hidden text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Uren</h2>
+
       <div className="flex gap-1.5 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
         {([["alle", "Alle"], ["ingediend", "Ingediend"], ["goedgekeurd", "Goedgekeurd"], ["afgekeurd", "Afgekeurd"], ["concept", "Concept"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setFilter(k)} className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors" style={{
@@ -324,6 +337,15 @@ export default function Goedkeuring() {
         <>
           {/* Mobile: stacked cards */}
           <div className="lg:hidden space-y-4">
+            {Object.entries(grouped).some(([, es]) => es.some((e) => e.status === "ingediend")) && (
+              <div className="space-y-2">
+                {Object.entries(grouped).filter(([, es]) => es.some((e) => e.status === "ingediend")).map(([id, es]) => (
+                  <button key={id} type="button" onClick={() => approveAllForUser(id)} className="w-full rounded-xl text-sm font-semibold px-3" style={{ minHeight: 48, border: "1px solid var(--accent-border)", background: "var(--accent-light)", color: "var(--accent)" }}>
+                    Alle ingediende uren van deze week goedkeuren · {es[0].full_name} ({es.filter((e) => e.status === "ingediend").length})
+                  </button>
+                ))}
+              </div>
+            )}
             {renderGroupedCards(grouped)}
           </div>
           {/* Desktop: monteur sidebar + wide sticky table */}

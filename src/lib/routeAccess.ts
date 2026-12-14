@@ -8,6 +8,8 @@ export type AccessCheck = (p: RolPermissies) => boolean;
  */
 export const ROUTE_ACCESS: Record<string, AccessCheck> = {
   "/planning": (p) => p.zietPlanning,
+  "/vandaag": (p) => p.zietPlanning,
+  "/uren": (p) => p.zietPlanning,
   "/mededelingen": (p) => p.zietMededelingen,
   "/mijn-orders": (p) => p.zietInkooporders,
 

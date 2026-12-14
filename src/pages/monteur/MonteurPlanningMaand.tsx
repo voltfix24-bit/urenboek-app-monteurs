@@ -1,0 +1,103 @@
+import { useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { addDays, addMonths, endOfMonth, endOfISOWeek, format, startOfISOWeek, startOfMonth, isSameMonth, parseISO } from "date-fns";
+import { nl } from "date-fns/locale";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MonteurShell, OpdrachtgeverPunt } from "@/components/monteur/MonteurShell";
+import { LocatieKaart } from "@/pages/monteur/Vandaag";
+import { useGelezenStatus, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
+import { gewijzigdeDagen, groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
+
+export default function MonteurPlanningMaand() {
+  const [params, setParams] = useSearchParams();
+  const vandaag = format(new Date(), "yyyy-MM-dd");
+  const dag = params.get("dag");
+  const maand = startOfMonth(parseISO(params.get("maand") ?? dag ?? vandaag));
+  const gridStart = startOfISOWeek(maand);
+  const gridEind = endOfISOWeek(endOfMonth(maand));
+  const van = format(gridStart, "yyyy-MM-dd");
+  const tot = format(gridEind, "yyyy-MM-dd");
+  const { data, isLoading, isError, refetch } = useMijnPlanning(van, tot);
+  const { data: verlof = [] } = useMijnVerlof(van, tot);
+  const gelezen = useGelezenStatus();
+  const regels = data?.regels ?? [];
+  const gewijzigd = useMemo(() => gewijzigdeDagen(regels, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null), [regels, gelezen.data]);
+
+  // Openen van de planning telt als gelezen (bestaand gedrag), maar pas nadat de wijzigingen zijn bepaald.
+  useEffect(() => {
+    if (gelezen.data && data) { const t = setTimeout(() => gelezen.markeer(), 4000); return () => clearTimeout(t); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!gelezen.data, !!data]);
+
+  const dagen: string[] = [];
+  for (let d = gridStart; d <= gridEind; d = addDays(d, 1)) dagen.push(format(d, "yyyy-MM-dd"));
+  const perDag = new Map<string, typeof regels>();
+  regels.forEach((r) => perDag.set(r.datum, [...(perDag.get(r.datum) ?? []), r]));
+  const isVerlof = (d: string) => verlof.some((v) => d >= v.datum_van && d <= v.datum_tot);
+  const legenda = new Map<string, { naam: string; kleur: string }>();
+  regels.filter((r) => isSameMonth(parseISO(r.datum), maand) && r.opdrachtgever_id).forEach((r) => legenda.set(r.opdrachtgever_id!, { naam: r.opdrachtgever_naam!, kleur: opdrachtgeverKleur(r.opdrachtgever_rang) }));
+
+  const zet = (upd: Record<string, string | null>) => setParams((prev) => {
+    const n = new URLSearchParams(prev);
+    Object.entries(upd).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k)));
+    return n;
+  }, { replace: true });
+
+  const geselecteerd = dag && perDag ? dag : null;
+  const groepen = geselecteerd ? groepeerPerLocatie(perDag.get(geselecteerd) ?? []) : [];
+
+  return (
+    <MonteurShell titel="Planning">
+      <div className="flex items-center justify-between mb-2">
+        <button type="button" className="md-icon-btn" aria-label="Vorige maand" onClick={() => zet({ maand: format(addMonths(maand, -1), "yyyy-MM-dd"), dag: null })}><ChevronLeft size={24} /></button>
+        <h2 className="capitalize" style={{ fontSize: 18, fontWeight: 500 }}>{format(maand, "MMMM yyyy", { locale: nl })}</h2>
+        <button type="button" className="md-icon-btn" aria-label="Volgende maand" onClick={() => zet({ maand: format(addMonths(maand, 1), "yyyy-MM-dd"), dag: null })}><ChevronRight size={24} /></button>
+      </div>
+      {isError && <div className="md-card p-3 mb-2"><span style={{ fontSize: 14 }}>Planning laden mislukt.</span> <button className="md-btn-sec ml-2" onClick={() => refetch()}>Opnieuw</button></div>}
+      <div className="grid grid-cols-7 text-center mb-1" style={{ fontSize: 12, color: "#9DB8D6" }}>
+        {["ma", "di", "wo", "do", "vr", "za", "zo"].map((d) => <span key={d}>{d}</span>)}
+      </div>
+      <div className="grid grid-cols-7 gap-y-1" aria-busy={isLoading}>
+        {dagen.map((d) => {
+          const items = perDag.get(d) ?? [];
+          const inMaand = isSameMonth(parseISO(d), maand);
+          const sel = d === geselecteerd;
+          const kleuren = [...new Map(items.map((r) => [r.opdrachtgever_id ?? r.project_id, opdrachtgeverKleur(r.opdrachtgever_rang)])).values()].slice(0, 3);
+          const verl = isVerlof(d);
+          return (
+            <button key={d} type="button" onClick={() => zet({ dag: sel ? null : d })}
+              aria-label={`${format(parseISO(d), "EEEE d MMMM", { locale: nl })}${items.length ? ", werk" : ""}${gewijzigd.has(d) ? ", gewijzigd" : ""}${verl ? ", verlof" : ""}`}
+              aria-pressed={sel} className="flex flex-col items-center justify-start" style={{ minHeight: 52, opacity: inMaand ? 1 : 0.35 }}>
+              <span className="md-num relative flex items-center justify-center" style={{
+                width: 38, height: 38, borderRadius: 9999, fontSize: 15,
+                background: sel ? "#fff" : "transparent", color: sel ? "#081C33" : items.length || verl ? "#fff" : "#6F8DB0",
+                border: d === vandaag && !sel ? "2px solid #fff" : verl ? "2px dashed #C9DDF2" : items.length ? "1px solid #4A6F96" : "1px solid transparent",
+              }}>
+                {format(parseISO(d), "d")}
+                {gewijzigd.has(d) && <span aria-hidden style={{ position: "absolute", top: -1, right: -1, width: 10, height: 10, borderRadius: 9999, background: "#F5B400", border: "2px solid #0C2A4A" }} />}
+              </span>
+              <span className="flex gap-0.5 mt-1" style={{ height: 6 }}>{kleuren.map((k, i) => <OpdrachtgeverPunt key={i} kleur={k} size={6} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 mb-3" style={{ fontSize: 12, color: "#9DB8D6" }}>
+        {[...legenda.values()].map((l) => <span key={l.naam} className="inline-flex items-center gap-1.5"><OpdrachtgeverPunt kleur={l.kleur} />{l.naam}</span>)}
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden style={{ width: 8, height: 8, borderRadius: 9999, background: "#F5B400" }} />gewijzigd</span>
+      </div>
+      <div style={{ minHeight: 220 }}>
+        {geselecteerd && (
+          <>
+            <div className="flex items-center gap-2 mb-2">
+              <h3 className="capitalize" style={{ fontSize: 16, fontWeight: 500 }}>{format(parseISO(geselecteerd), "EEEE d MMMM", { locale: nl })}</h3>
+              {gewijzigd.has(geselecteerd) && <span className="md-geel rounded-full px-2.5 py-0.5" style={{ fontSize: 12, fontWeight: 500 }}>Gewijzigd</span>}
+            </div>
+            {isVerlof(geselecteerd) && <div className="md-card p-4 mb-3" style={{ fontSize: 16 }}>Verlof</div>}
+            {groepen.length === 0 && !isVerlof(geselecteerd) && <div className="md-card p-4" style={{ color: "#6F8DB0", fontSize: 15 }}>Niets gepland</div>}
+            {groepen.map((g) => <LocatieKaart key={g.sleutel} groep={g} />)}
+          </>
+        )}
+      </div>
+    </MonteurShell>
+  );
+}

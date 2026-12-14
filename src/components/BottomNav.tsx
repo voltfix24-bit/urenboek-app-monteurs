@@ -2,6 +2,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import type { NavBadges } from "@/hooks/useNavBadges";
 import { NavBadge } from "./NavBadge";
+import { MonteurNav } from "./monteur/MonteurShell";
+import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
 import { CheckCircle, CalendarDays, Bell, User, LayoutDashboard, FolderOpen, FileText, Users, type LucideIcon } from "lucide-react";
 
 interface TabDef {
@@ -20,6 +22,7 @@ export function BottomNav({ badges }: BottomNavProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { permissies, isManager, isUitvoerder } = useAuth();
+  const { isOnderaannemer } = useActiveMedewerker();
 
   const monteurTabs: TabDef[] = [
     { key: "/planning", icon: CalendarDays, label: "Planning", badge: badges.afgekeurdeUren },
@@ -45,6 +48,9 @@ export function BottomNav({ badges }: BottomNavProps) {
   ];
 
   const tabs = isManager ? managerTabs : isUitvoerder ? uitvoerderTabs : monteurTabs;
+
+  // Monteurs krijgen op mobiel de donkere navigatie (Vandaag · Planning · Uren · Profiel).
+  if (!isManager && !isUitvoerder && !isOnderaannemer) return <MonteurNav />;
 
   const isActive = (key: string) => {
     if (key === "/") return location.pathname === "/";

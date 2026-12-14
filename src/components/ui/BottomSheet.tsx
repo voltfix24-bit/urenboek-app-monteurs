@@ -24,6 +24,8 @@ interface BottomSheetProps {
   ariaLabel?: string;
   /** Of de body padding moet hebben (default true). Zet uit voor full-bleed content zoals chat. */
   padded?: boolean;
+  /** Extra class op het sheet zelf (bv. 'monteur-dark' voor het donkere monteurthema). */
+  className?: string;
 }
 
 /**
@@ -51,6 +53,7 @@ export function BottomSheet({
   extraBottomPadding = 24,
   ariaLabel,
   padded = true,
+  className,
 }: BottomSheetProps) {
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -139,6 +142,7 @@ export function BottomSheet({
       {/* Sheet */}
       <div
         ref={sheetRef}
+        className={className}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}

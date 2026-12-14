@@ -14,6 +14,7 @@ import { InstallPrompt } from "@/components/InstallPrompt";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { VersionFooter } from "@/components/VersionFooter";
 import { ROUTE_ACCESS } from "@/lib/routeAccess";
+import { useMonteurMobiel } from "@/hooks/useMonteurData";
 
 // Critical pages — loaded eagerly
 // Index removed: monteur landing now redirects to /planning
@@ -51,6 +52,9 @@ const ContractOndertekenen = lazy(() => import("./pages/ContractOndertekenen"));
 const OnboardingWelkom = lazy(() => import("./pages/OnboardingWelkom"));
 const ZiekMelden = lazy(() => import("./pages/ZiekMelden"));
 const VerlofAanvragen = lazy(() => import("./pages/VerlofAanvragen"));
+const Vandaag = lazy(() => import("./pages/monteur/Vandaag"));
+const MonteurUren = lazy(() => import("./pages/monteur/MonteurUren"));
+const MonteurPlanningMaand = lazy(() => import("./pages/monteur/MonteurPlanningMaand"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -102,7 +106,7 @@ function RoleRoute({ children, check }: { children: React.ReactNode; check: (p: 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { session, loading, permissies } = useAuth();
   if (loading) return null;
-  if (session) return <Navigate to={permissies.zietDashboard ? "/dashboard" : "/planning"} replace />;
+  if (session) return <Navigate to={permissies.zietDashboard ? "/dashboard" : "/"} replace />;
   return <>{children}</>;
 }
 
@@ -115,6 +119,11 @@ const L = ({ children }: { children: React.ReactNode }) => (
 );
 
 
+
+/** Monteurs op mobiel krijgen de donkere weergave; anderen en desktop houden de bestaande pagina. */
+function MonteurMobielOf({ mobiel, anders }: { mobiel: React.ReactNode; anders: React.ReactNode }) {
+  return <>{useMonteurMobiel() ? mobiel : anders}</>;
+}
 
 const App = () => (
   <AppErrorBoundary>
@@ -140,10 +149,12 @@ const App = () => (
               <Route path="/onboarding-welkom" element={<ProtectedRoute><L><OnboardingWelkom /></L></ProtectedRoute>} />
 
               {/* Index — monteur start page redirects to planning */}
-              <Route path="/" element={<ProtectedRoute><Navigate to="/planning" replace /></ProtectedRoute>} />
+              <Route path="/" element={<ProtectedRoute><MonteurMobielOf mobiel={<Navigate to="/vandaag" replace />} anders={<Navigate to="/planning" replace />} /></ProtectedRoute>} />
 
               {/* Lazy routes */}
-              <Route path="/planning" element={<RoleRoute check={ROUTE_ACCESS["/planning"]}><L><Planning /></L></RoleRoute>} />
+              <Route path="/planning" element={<RoleRoute check={ROUTE_ACCESS["/planning"]}><L><MonteurMobielOf mobiel={<MonteurPlanningMaand />} anders={<Planning />} /></L></RoleRoute>} />
+              <Route path="/vandaag" element={<RoleRoute check={ROUTE_ACCESS["/vandaag"]}><L><MonteurMobielOf mobiel={<Vandaag />} anders={<Navigate to="/planning" replace />} /></L></RoleRoute>} />
+              <Route path="/uren" element={<RoleRoute check={ROUTE_ACCESS["/uren"]}><L><MonteurMobielOf mobiel={<MonteurUren />} anders={<Navigate to="/planning" replace />} /></L></RoleRoute>} />
               <Route path="/mededelingen" element={<RoleRoute check={ROUTE_ACCESS["/mededelingen"]}><L><Mededelingen /></L></RoleRoute>} />
               <Route path="/profiel" element={<ProtectedRoute><L><Profiel /></L></ProtectedRoute>} />
               <Route path="/mijn-orders" element={<RoleRoute check={ROUTE_ACCESS["/mijn-orders"]}><L><MijnOrders /></L></RoleRoute>} />

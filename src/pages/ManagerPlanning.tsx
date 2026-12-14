@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useSyncExternalStore } from "react";
 import DesktopWeekPlanning from "@/components/weekplanning/DesktopWeekPlanning";
 import { MobileHeader } from "@/components/MobileHeader";
+import { ManagerMaandPlanning } from "@/components/manager/ManagerMaandPlanning";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { supabase } from "@/integrations/supabase/client";
@@ -94,7 +95,7 @@ function MobileManagerPlanning() {
   const [modalDatums, setModalDatums] = useState<string[]>([]);
   const [editId, setEditId] = useState<string | null>(null);
   const [expandedMedewerker, setExpandedMedewerker] = useState<string | null>(null);
-  const [planningView, setPlanningView] = useState<'grid' | 'klus'>('grid');
+  const [planningView, setPlanningView] = useState<'grid' | 'klus' | 'maand'>('grid');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [copyingWeek, setCopyingWeek] = useState(false);
@@ -422,7 +423,7 @@ function MobileManagerPlanning() {
 
           <div className="team-planning-controls">
             <div className="team-planning-segmented" aria-label="Planningweergave">
-              {[{ key: "grid", label: "Overzicht" }, { key: "klus", label: "Per klus" }].map((view) => <Button key={view.key} type="button" variant="ghost" aria-pressed={planningView === view.key} onClick={() => setPlanningView(view.key as "grid" | "klus")}>{view.label}</Button>)}
+              {[{ key: "grid", label: "Overzicht" }, { key: "klus", label: "Per klus" }, ...(isManager ? [{ key: "maand", label: "Maand" }] : [])].map((view) => <Button key={view.key} type="button" variant="ghost" aria-pressed={planningView === view.key} onClick={() => setPlanningView(view.key as "grid" | "klus" | "maand")}>{view.label}</Button>)}
             </div>
             {planningView === "grid" && weekProjectChips.length > 0 && <div className="team-planning-filters"><span>Project</span><div><Button type="button" variant="outline" aria-pressed={selectedProjectId === null} onClick={() => setSelectedProjectId(null)}>Alle projecten</Button>{weekProjectChips.map((chip) => <Button key={chip.id} type="button" variant="outline" title={chip.naam} aria-pressed={selectedProjectId === chip.id} onClick={() => setSelectedProjectId((current) => current === chip.id ? null : chip.id)}>{chip.naam || chip.nummer}</Button>)}</div></div>}
           </div>
@@ -441,6 +442,8 @@ function MobileManagerPlanning() {
             berekenUren={berekenUren}
             renderExpanded={(medewerker) => <div className="team-planning-detail-list">{weekDates.map((date) => { const datum = format(date, "yyyy-MM-dd"); const dayEntries = visibleEntries.filter((entry) => entry.medewerker_id === medewerker.id && entry.datum === datum); return <div key={datum} className="team-planning-detail-day"><strong>{format(date, "EEE", { locale: nl })}</strong>{dayEntries.length === 0 ? <span>Niet ingepland</span> : dayEntries.map((entry) => <span key={entry.id}>{projects.find((project) => project.id === entry.project_id)?.naam || "Onbekend project"} · {formatUren(berekenUren(entry.starttijd, entry.eindtijd))}</span>)}</div>; })}</div>}
           />)}
+
+          {planningView === "maand" && isManager && <ManagerMaandPlanning />}
 
           {planningView === 'klus' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

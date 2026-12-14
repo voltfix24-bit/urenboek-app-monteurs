@@ -113,6 +113,13 @@
       "when": 1793028418839,
       "tag": "0015_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797288215557,
+      "tag": "0016_mijn_planning_rpc",
+      "breakpoints": true
     }
   ]
 }

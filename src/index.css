@@ -1186,3 +1186,43 @@ p, h1, h2, h3, span.selectable, input, textarea {
 .fn-dialog-rij label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
 .fn-dialog-voet { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .fn-dialoog-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ── Monteur mobiel: donker thema (uitzondering op Emerald Light, alleen monteurs < lg) ── */
+@layer components {
+  .monteur-dark {
+    --app-navy: #0C2A4A;
+    --bg-base: #0C2A4A;
+    --bg-surface: #14385E;
+    --planning-border-soft: #1F4A75;
+    --border-strong: #4A6F96;
+    --text-primary: #ffffff;
+    --text-muted: #9DB8D6;
+    --md-card: #14385E;
+    --md-rand: #1F4A75;
+    --md-sec: #C9DDF2;
+    --md-meta: #9DB8D6;
+    --md-leeg: #6F8DB0;
+    --md-knoprand: #4A6F96;
+    --md-groen: #18A84A;
+    --md-geel: #F5B400;
+    --md-ink: #081C33;
+    --md-rood: #F07070;
+    background: #0C2A4A;
+    color: #ffffff;
+    font-family: "Plus Jakarta Sans", "Hanken Grotesk", system-ui, sans-serif;
+    font-weight: 400;
+  }
+  .monteur-dark .md-num { font-variant-numeric: tabular-nums; }
+  .monteur-dark .md-card { background: var(--md-card); border: 1px solid var(--md-rand); border-radius: 16px; }
+  .monteur-dark .md-btn-primair {
+    min-height: 52px; border-radius: 14px; background: var(--md-groen); color: var(--md-ink);
+    font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px;
+  }
+  .monteur-dark .md-btn-primair:disabled { opacity: .5; }
+  .monteur-dark .md-btn-sec {
+    min-height: 48px; border-radius: 14px; background: transparent; color: #fff; border: 1px solid var(--md-knoprand);
+    font-weight: 500; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px;
+  }
+  .monteur-dark .md-icon-btn { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; }
+  .monteur-dark .md-geel { background: var(--md-geel); color: var(--md-ink); }
+}
