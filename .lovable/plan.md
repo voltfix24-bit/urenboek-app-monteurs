@@ -7,7 +7,7 @@ Iedereen behalve managers en uitvoerders (dus ook wv) ziet op elk schermformaat 
 1. **Inlogregel:** alleen het echte versienummer met bouwdatum. "System Online" en "Support: 0800-VOLT" gaan weg.
 2. **Grote schermen:** zoals op de telefoon: inhoud in een gecentreerde kolom, menu onderaan. Geen menubalk links.
 3. **Werkvoorbereider (wv):** krijgt de monteursapp: zelfde stijl, menu en schermen als monteurs. De kantoorschermen verdwijnen voor wv uit menu en toegang. Alleen in de code (rollen/rechten), geen databasewijziging. Er zijn nu geen wv-accounts.
-4. **Onderaannemers:** eigen vier menu-onderdelen (Planning, Orders, Berichten, Profiel) in de donkere menubalk, met de monteurwisselaar in de kop van Planning.
+4. **Onderaannemers:** eigen vier menu-onderdelen in de donkere menubalk, met de monteurwisselaar in de kop van Planning.
 5. **Bouw:** na goedkeuring alle fases achter elkaar. Geen testaccounts, niet inloggen als monteur of kandidaat, geen gegevens wijzigen.
 
 ## Inventaris
@@ -54,17 +54,13 @@ Alle kantoorschermen. De oude `Planning.tsx` blijft bestaan voor managers en uit
 - Ontbrekende bouwstenen in `MonteurUI`: invoerveld met label en foutregel, keuzelijst, datumveld, uploadveld, bevestigingsblad, lege toestand, foutmelding, laadindicator, primaire en secundaire knop. Klikdoelen minstens 44 px, zichtbare focusrand, contrast minstens 4,5:1 (gemeten, niet geschat).
 - De routetest (zie Tests).
 
-**Fase 1 – Wat monteurs het vaakst zien**
-Inloggen met wachtwoord vergeten en resetten, Setup en Auth-callback; Mededelingen en chat; Ziek melden; Vrij aanvragen; Profiel-subpagina's (Certificaten, Contract, Face ID, Wachtwoord).
+**Fase 1 – Vaakst gezien:** inloggen, wachtwoord vergeten en resetten, Setup, Auth-callback; Mededelingen en chat; Ziek melden; Vrij aanvragen; Profiel-subpagina's.
 
-**Fase 2 – Instroom en orders**
-Onboarding, Onboarding-welkom, Contract ondertekenen, Mijn orders.
+**Fase 2 – Instroom en orders:** Onboarding, Onboarding-welkom, Contract ondertekenen, Mijn orders.
 
-**Fase 3 – Alle formaten en alle accounts**
-Donkere weergave op de computer; onderaannemers met monteurwisselaar; onboarding-accounts.
+**Fase 3 – Alle formaten en accounts:** computer, wv, onderaannemers met monteurwisselaar, onboarding-accounts.
 
-**Fase 4 – Algemene schermen en opruimen**
-Laden, fout, 404, installeren, bijwerken, versieregel, toasts. Daarna controleren dat in geen enkel monteursscherm nog Material Symbols of lichte kleuren staan.
+**Fase 4 – Algemeen en opruimen:** laden, fout, 404, installeren, bijwerken, versieregel, toasts; daarna nalopen dat geen monteursscherm nog Material Symbols of lichte kleuren heeft.
 
 ## Techniek
 
