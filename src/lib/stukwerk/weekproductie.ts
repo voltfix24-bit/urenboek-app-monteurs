@@ -106,8 +106,9 @@ export interface Weekproductie {
   klussenTotaal: number;
   klussenDoorgegeven: number;
   gepland: number;
-  uitgevoerd: number;
-  akkoord: number;
+  /** null: in deze week is nog niets doorgegeven. */
+  uitgevoerd: number | null;
+  akkoord: number | null;
   open: number;
   afgewezen: number;
   /** Klussen waarvan het geplande aantal niet bekend is; die zitten niet in `gepland`. */
@@ -116,20 +117,19 @@ export interface Weekproductie {
   letOp: LetOp[];
 }
 
-/** Zelfde herkenning als bij het doorgeven: de notitie noemt een bloktotaal. */
-export const isBlokNotitie = (notitie: string | null | undefined) => /bloktotaal/i.test(notitie ?? "");
+/** Zelfde herkenning als bij het doorgeven (`blokStatus`): een bloktotaal met een leesbare periode. */
+export const isBlokNotitie = (notitie: string | null | undefined) => leesStukwerkNotitie(notitie).blok !== null;
 const blokSleutel = (r: WeekInvoer) => `${r.medewerker_id}|${r.project_id}|${(r.notitie ?? "").trim()}`;
 
 /**
  * Welke periode moet er geladen zijn om elk blok dat de periode raakt compleet te hebben?
- * Zonder leesbare periode in de notitie nemen we een ruime marge.
  */
 export function blokBereik(rijen: { datum: string; notitie: string | null }[], van: string, tot: string): { van: string; tot: string } {
   let a = van, b = tot;
   for (const r of rijen) {
-    if (!isBlokNotitie(r.notitie)) continue;
     const blok = leesStukwerkNotitie(r.notitie).blok;
-    const p = blok ? blokPeriode(blok, r.datum) : { van: iso(addDays(parseISO(r.datum), -31)), tot: iso(addDays(parseISO(r.datum), 31)) };
+    if (!blok) continue;
+    const p = blokPeriode(blok, r.datum);
     if (p.van < a) a = p.van;
     if (p.tot > b) b = p.tot;
   }
@@ -173,7 +173,10 @@ function stelKlussenSamen(invoer: WeekInvoer[]): Samengesteld[] {
     // Eén melding per blok: normaal op de laatste dag; is er later een dag bijgepland, dan telt de bestaande melding.
     const metMelding = rijen.filter((r) => r.melding).sort((a, b) => b.melding!.updated_at.localeCompare(a.melding!.updated_at));
     const bron = laatste.find((r) => r.melding) ?? laatste[0];
-    uit.push(klus(bron, bron.melding ?? metMelding[0]?.melding ?? null, dagen, true));
+    const telt = bron.melding ?? metMelding[0]?.melding ?? null;
+    uit.push(klus(bron, telt, dagen, true));
+    // Een tweede melding binnen hetzelfde blok mag nooit wegvallen: die blijft als eigen klus zichtbaar.
+    rijen.filter((r) => r.melding && r.melding.id !== telt?.id).forEach((r) => uit.push(klus(r, r.melding, [r.datum], false)));
   }
   return uit.sort((a, b) => a.klus.datum.localeCompare(b.klus.datum) || a.klus.id.localeCompare(b.klus.id));
 }
@@ -253,10 +256,12 @@ export function berekenWeekproductie(invoer: WeekInvoer[], weekStart: string): W
   alle.filter((s) => s.klus.blok && s.klus.datum > weekEind && s.klus.dagen.some(inWeek))
     .forEach(({ klus }) => letOp.push({ soort: "blok", klus, telWeek: weekNummerVan(klus.datum) }));
 
+  const doorgegeven = week.filter((s) => s.klus.doorgegeven).length;
   return {
     weekStart, weekEind, weekNummer: weekNummerVan(weekStart),
-    klussen: week.map((s) => s.klus), klussenTotaal: week.length, klussenDoorgegeven: week.filter((s) => s.klus.doorgegeven).length,
-    gepland: som(regels, (r) => r.gepland), uitgevoerd: som(regels, (r) => r.uitgevoerd ?? 0), akkoord: som(regels, (r) => r.akkoord ?? 0),
+    klussen: week.map((s) => s.klus), klussenTotaal: week.length, klussenDoorgegeven: doorgegeven,
+    gepland: som(regels, (r) => r.gepland),
+    uitgevoerd: doorgegeven ? som(regels, (r) => r.uitgevoerd ?? 0) : null, akkoord: doorgegeven ? som(regels, (r) => r.akkoord ?? 0) : null,
     open: som(regels, (r) => r.open), afgewezen: som(regels, (r) => r.afgewezen),
     onbekendeKlussen: week.filter((s) => !s.klus.geplandBekend).length,
     regels, letOp,

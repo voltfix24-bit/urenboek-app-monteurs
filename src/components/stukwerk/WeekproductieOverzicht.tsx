@@ -71,7 +71,7 @@ function Samenvatting({ wp, thema, kantoor }: { wp: Weekproductie; thema: Thema;
     <div className="flex flex-col gap-2" style={{ background: k.vlak, borderRadius: 16, padding: "12px 14px" }}>
       <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Doorgegeven</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.klussenDoorgegeven} van {wp.klussenTotaal} klussen</span></div>
       {balk}
-      <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Akkoord kantoor</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.akkoord} van {wp.uitgevoerd} stuks</span></div>
+      <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Akkoord kantoor</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.uitgevoerd === null ? "–" : `${wp.akkoord} van ${wp.uitgevoerd} stuks`}</span></div>
       {onbekend && <p style={{ fontSize: 12, color: k.geel }}>{onbekend.slice(3)}</p>}
     </div>
   );
@@ -85,8 +85,8 @@ function Samenvatting({ wp, thema, kantoor }: { wp: Weekproductie; thema: Thema;
   return (
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
       {vak("Klussen doorgegeven", `${wp.klussenDoorgegeven} van ${wp.klussenTotaal}`, <div className="mt-1.5">{balk}</div>)}
-      {vak("Stuks uitgevoerd", <>{wp.uitgevoerd} <span style={{ fontSize: 13, fontWeight: 500, color: k.meta, fontFamily: "inherit" }}>van {wp.gepland} gepland</span></>, onbekend ? <p style={{ fontSize: 11, color: k.geel }}>{onbekend.slice(3)}</p> : undefined)}
-      {vak("Akkoord kantoor", <span style={{ color: k.groen }}>{wp.akkoord} <span style={{ fontSize: 13, fontWeight: 500, color: k.meta }}>van {wp.uitgevoerd} stuks</span></span>, wp.afgewezen ? <p style={{ fontSize: 11, color: k.meta }}>{wp.afgewezen} extra afgewezen</p> : undefined)}
+      {vak("Stuks uitgevoerd", <>{fmtAantal(wp.uitgevoerd)} <span style={{ fontSize: 13, fontWeight: 500, color: k.meta, fontFamily: "inherit" }}>van {wp.gepland} gepland</span></>, onbekend ? <p style={{ fontSize: 11, color: k.geel }}>{onbekend.slice(3)}</p> : undefined)}
+      {vak("Akkoord kantoor", <span style={{ color: k.groen }}>{fmtAantal(wp.akkoord)}{wp.uitgevoerd !== null && <span style={{ fontSize: 13, fontWeight: 500, color: k.meta }}> van {wp.uitgevoerd} stuks</span>}</span>, wp.afgewezen ? <p style={{ fontSize: 11, color: k.meta }}>{wp.afgewezen} extra afgewezen</p> : undefined)}
       {vak("Uitgevoerd, nog niet akkoord", wp.open, undefined, wp.open > 0)}
     </div>
   );

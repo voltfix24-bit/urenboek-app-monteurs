@@ -59,7 +59,7 @@ export function useMijnWeekproductie(weekStart: string, enabled = true) {
         return { ...r, medewerker_id: profileId!, correcties: r.correcties ?? [], locatie: p ? locatieVan(p) ?? p.project_naam : null, melding: meldingen.get(r.planning_id) ?? null };
       });
       // Eigen meldingen waarvan de planning is verwijderd blijven zichtbaar.
-      alleMeldingen.filter((m) => !m.planning_id || !ids.has(m.planning_id)).forEach((m) => invoer.push({
+      alleMeldingen.filter((m) => !m.planning_id || (!ids.has(m.planning_id) && !regels.has(m.planning_id))).forEach((m) => invoer.push({
         planning_id: null, medewerker_id: m.medewerker_id, datum: m.datum, project_id: m.project_id, activiteit: m.activiteit, notitie: null, correcties: [], locatie: null, melding: m,
       }));
       const opdrachtgevers = [...new Set(rijen.map((r) => regels.get(r.planning_id)?.opdrachtgever_naam).filter((n): n is string => !!n))];

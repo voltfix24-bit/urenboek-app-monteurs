@@ -122,8 +122,13 @@ export async function laadStukwerkKantoor(van: string, tot: string): Promise<Kan
         melding: perPlanning.get(r.id) ?? null,
       }));
       // Meldingen waarvan de planning inmiddels is verwijderd blijven zichtbaar.
+      // Ook als de planning nog wel bestaat maar is ingetrokken; meldingen buiten het stukwerkfilter blijven weg, zoals voorheen.
       const metPlanning = new Set(rijen.map((r) => r.id));
-      meldingen.filter((m) => !m.planning_id || !metPlanning.has(m.planning_id)).forEach((m) => klussen.push({
+      const los = [...new Set(meldingen.filter((m) => m.planning_id && !metPlanning.has(m.planning_id)).map((m) => m.planning_id!))];
+      const bestaat = los.length ? await supabase.from("planning").select("id, external_deleted_at").in("id", los) : { data: [], error: null };
+      if (bestaat.error) throw bestaat.error;
+      const actief = new Set((bestaat.data ?? []).filter((p) => !p.external_deleted_at).map((p) => p.id));
+      meldingen.filter((m) => !m.planning_id || (!metPlanning.has(m.planning_id) && !actief.has(m.planning_id))).forEach((m) => klussen.push({
         sleutel: m.id, planning_id: null, datum: m.datum, medewerker_id: m.medewerker_id, medewerker_naam: naam.get(m.medewerker_id) ?? "Onbekend",
         project_id: m.project_id, ...info(m.project_id), activiteit: m.activiteit, rij: null, melding: m,
       }));

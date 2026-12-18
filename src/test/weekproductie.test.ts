@@ -93,6 +93,23 @@ describe("weekproductie: bloktotaal", () => {
     expect([type(wp, "TEM").gepland, type(wp, "AM").gepland]).toEqual([7, 2]);
   });
 
+  it("een bloktotaal zonder leesbare periode wordt niet samengevoegd: elke melding blijft tellen", () => {
+    const vaag = "Montage LS (warm) | Bloktotaal: 6 LS-eindmoffen";
+    const dagRij = (id: string, datum: string) => rij(id, datum, vaag, { correcties: [{ type: "EM", aantal: 3 }], melding: melding([regel("EM", 3, 3)]) });
+    const wp = berekenWeekproductie([dagRij("a", "2027-01-26"), dagRij("b", "2027-01-27")], WEEK);
+    expect([wp.klussenTotaal, wp.klussenDoorgegeven, wp.uitgevoerd]).toEqual([2, 2, 6]);
+  });
+
+  it("twee meldingen binnen één blok vallen nooit weg", () => {
+    const wp = berekenWeekproductie([{ ...blok[0], melding: melding([regel("TEM", 7, 2)], { reden_minder: "x" }) }, blok[1], { ...blok[2], melding: melding([regel("TEM", 7, 5)], { reden_minder: "y" }) }], WEEK);
+    expect([wp.klussenTotaal, type(wp, "TEM").uitgevoerd]).toEqual([2, 7]);
+  });
+
+  it("week zonder meldingen: de totalen zijn een streepje, geen nul", () => {
+    const wp = berekenWeekproductie(blok, WEEK);
+    expect([wp.uitgevoerd, wp.akkoord, wp.gepland]).toEqual([null, null, 11]);
+  });
+
   it("laadt de hele blokperiode, ook als die buiten de week valt", () => {
     expect(blokBereik([{ datum: "2027-01-29", notitie: BLOK("29-01 t/m 09-02, 8 geplande dagen") }], WEEK, "2027-01-31")).toEqual({ van: WEEK, tot: "2027-02-09" });
     expect(blokBereik([{ datum: "2027-01-29", notitie: "Koud werk LS | 1 LS-eindmof" }], WEEK, "2027-01-31")).toEqual({ van: WEEK, tot: "2027-01-31" });
