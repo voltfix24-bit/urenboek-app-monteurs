@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { Bell, Sun, CalendarDays, Clock, User } from "lucide-react";
 import { useNavBadges } from "@/hooks/useNavBadges";
@@ -48,11 +48,32 @@ export function MonteurNav() {
   );
 }
 
-export function MonteurShell({ titel, children }: { titel: ReactNode; children: ReactNode }) {
+/**
+ * Zet ook de ondergrond van de pagina (body, statusbalk) donker zolang een monteurscherm open is.
+ * Zo blijft er geen lichte strook onder de menubalk en erven onderbladen het donkere thema.
+ */
+function useDonkereOndergrond() {
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const oudeKleur = meta?.getAttribute("content") ?? null;
+    const oudeAchtergrond = document.documentElement.style.backgroundColor;
+    document.body.classList.add("monteur-dark");
+    document.documentElement.style.backgroundColor = "#0A2440";
+    meta?.setAttribute("content", "#0C2A4A");
+    return () => {
+      document.body.classList.remove("monteur-dark");
+      document.documentElement.style.backgroundColor = oudeAchtergrond;
+      if (meta && oudeKleur) meta.setAttribute("content", oudeKleur);
+    };
+  }, []);
+}
+
+export function MonteurShell({ titel, children, nav }: { titel: ReactNode; children: ReactNode; nav?: ReactNode }) {
   const navigate = useNavigate();
   const { badges } = useNavBadges();
+  useDonkereOndergrond();
   return (
-    <div className="monteur-dark min-h-screen relative" style={{ paddingBottom: "calc(64px + env(safe-area-inset-bottom, 0px) + 24px)" }}>
+    <div className="monteur-dark min-h-screen relative" style={{ minHeight: "100dvh", paddingBottom: "calc(64px + env(safe-area-inset-bottom, 0px) + 24px)" }}>
       <TerreVoltWatermerk />
       <header className="sticky top-0 z-30 flex items-center justify-between px-4" style={{ background: "#0C2A4A", paddingTop: "env(safe-area-inset-top, 0px)", minHeight: 60 }}>
         <div className="py-3">{typeof titel === "string" ? <h1 style={{ fontSize: 22, fontWeight: 500 }}>{titel}</h1> : titel}</div>
@@ -62,7 +83,7 @@ export function MonteurShell({ titel, children }: { titel: ReactNode; children: 
         </button>
       </header>
       <main className="relative z-10 px-4 mx-auto" style={{ maxWidth: 480 }}>{children}</main>
-      <MonteurNav />
+      {nav ?? <MonteurNav />}
     </div>
   );
 }

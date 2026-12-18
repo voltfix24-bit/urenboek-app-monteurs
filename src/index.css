@@ -1207,6 +1207,22 @@ p, h1, h2, h3, span.selectable, input, textarea {
     --md-geel: #F5B400;
     --md-ink: #081C33;
     --md-rood: #F07070;
+    /* Bestaande onderdelen (certificaten, contract, passkey) lezen deze kleuren; hier donker gemaakt. */
+    --bg-surface-2: #1A4675;
+    --border: #1F4A75;
+    --text-secondary: #C9DDF2;
+    --accent: #7BD99A;
+    --accent-dark: #081C33;
+    --accent-light: rgba(24,168,74,0.16);
+    --accent-border: rgba(24,168,74,0.45);
+    --warn-text: #F5C84C;
+    --warn-light: rgba(245,180,0,0.12);
+    --warn-border: rgba(245,180,0,0.45);
+    --danger: #FF9A9D;
+    --danger-light: rgba(229,72,77,0.16);
+    --danger-border: rgba(229,72,77,0.45);
+    --info: #85B7EB;
+    color-scheme: dark;
     background: #0C2A4A;
     color: #ffffff;
     font-family: "Plus Jakarta Sans", "Hanken Grotesk", system-ui, sans-serif;
@@ -1233,5 +1249,12 @@ p, h1, h2, h3, span.selectable, input, textarea {
   .monteur-dark .md-rij + .md-rij { border-top: 1px solid #1C4570; }
   .monteur-dark .md-tegel { width: 36px; height: 36px; border-radius: 11px; background: #1A4675; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .monteur-dark .md-btn-sec { background: #1A4675; border: none; }
+  .monteur-dark .md-invoer {
+    width: 100%; height: 52px; border-radius: 14px; border: 1px solid #4A6F96; background: #123459; color: #fff;
+    padding: 0 14px; font-size: 16px; outline: none; box-sizing: border-box;
+  }
+  .monteur-dark .md-invoer:focus-visible { border-color: #18A84A; }
+  .monteur-dark .md-invoer::placeholder { color: #6F8DB0; }
+  .monteur-dark .md-label { font-size: 12px; font-weight: 500; border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
   .monteur-dark .md-pil { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 }

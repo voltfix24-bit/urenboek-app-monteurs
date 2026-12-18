@@ -8,11 +8,7 @@ import type { MijnPlanningRegel, BoekingKort } from "@/lib/monteurView";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-/** True voor monteurs (geen manager/uitvoerder/wv) op een scherm smaller dan lg. */
-export function useMonteurMobiel(): boolean {
-  const { isManager, isUitvoerder } = useAuth();
-  const { profile } = useProfile();
-  const { isOnderaannemer } = useActiveMedewerker();
+function useIsDesktop(): boolean {
   const [desktop, setDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia(DESKTOP_QUERY).matches);
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP_QUERY);
@@ -20,8 +16,27 @@ export function useMonteurMobiel(): boolean {
     mq.addEventListener("change", h);
     return () => mq.removeEventListener("change", h);
   }, []);
+  return desktop;
+}
+
+/** True voor monteurs (geen manager/uitvoerder/wv) op een scherm smaller dan lg. */
+export function useMonteurMobiel(): boolean {
+  const { isManager, isUitvoerder } = useAuth();
+  const { profile } = useProfile();
+  const { isOnderaannemer } = useActiveMedewerker();
+  const desktop = useIsDesktop();
   // Onboarding-accounts en onderaannemers (met monteurwisselaar) houden de bestaande weergave.
   return !isManager && !isUitvoerder && !desktop && profile?.account_status !== "onboarding" && !isOnderaannemer;
+}
+
+/**
+ * Het donkere profiel geldt voor iedereen zonder manager- of uitvoerdersrol op mobiel,
+ * dus ook voor onboarding-accounts en onderaannemers: zij hebben wel een profiel, geen monteurtabs.
+ */
+export function useMonteurProfielDonker(): boolean {
+  const { isManager, isUitvoerder } = useAuth();
+  const desktop = useIsDesktop();
+  return !isManager && !isUitvoerder && !desktop;
 }
 
 const CACHE_PREFIX = "tv_mijn_planning_";
