@@ -1,7 +1,7 @@
 # Stukwerk Circet — Weekproductie
 
 ## Doel en afbakening
-Een uitsluitend leesbaar weekoverzicht voor Khalil en kantoor, automatisch samengesteld uit bestaande planning, meldingen en kantoorcorrecties. Niemand hoeft opnieuw aantallen in te vullen. Het doorgeven per klus blijft ongewijzigd; er komen geen opslagknoppen, schrijfacties, prijzen of bedragen bij.
+Een leesbaar weekoverzicht uit bestaande planning, meldingen en correcties. Geen herinvoer, schrijfacties of bedragen; doorgeven per klus blijft ongewijzigd.
 
 Geen testaccounts, niet inloggen als Khalil of een andere monteur, niets doorgeven en geen medewerkersgegevens wijzigen. De losse dagbon-draft wordt niet samengevoegd of gepubliceerd.
 
