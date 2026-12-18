@@ -120,6 +120,27 @@
       "when": 1797288215557,
       "tag": "0016_mijn_planning_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797609152964,
+      "tag": "0017_stukwerk_circet",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797609181297,
+      "tag": "0018_stukwerk_sleutels",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797609710468,
+      "tag": "0019_stukwerk_rechten_aanscherpen",
+      "breakpoints": true
     }
   ]
 }

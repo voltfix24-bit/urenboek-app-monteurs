@@ -54,6 +54,8 @@ const ZiekMelden = lazy(() => import("./pages/ZiekMelden"));
 const VerlofAanvragen = lazy(() => import("./pages/VerlofAanvragen"));
 const Vandaag = lazy(() => import("./pages/monteur/Vandaag"));
 const MonteurUren = lazy(() => import("./pages/monteur/MonteurUren"));
+const StukwerkDoorgeven = lazy(() => import("./pages/monteur/StukwerkDoorgeven"));
+const StukwerkKantoor = lazy(() => import("./pages/StukwerkKantoor"));
 const MonteurPlanningMaand = lazy(() => import("./pages/monteur/MonteurPlanningMaand"));
 
 const queryClient = new QueryClient({
@@ -155,6 +157,8 @@ const App = () => (
               <Route path="/planning" element={<RoleRoute check={ROUTE_ACCESS["/planning"]}><L><MonteurMobielOf mobiel={<MonteurPlanningMaand />} anders={<Planning />} /></L></RoleRoute>} />
               <Route path="/vandaag" element={<RoleRoute check={ROUTE_ACCESS["/vandaag"]}><L><MonteurMobielOf mobiel={<Vandaag />} anders={<Navigate to="/planning" replace />} /></L></RoleRoute>} />
               <Route path="/uren" element={<RoleRoute check={ROUTE_ACCESS["/uren"]}><L><MonteurMobielOf mobiel={<MonteurUren />} anders={<Navigate to="/planning" replace />} /></L></RoleRoute>} />
+              <Route path="/stukwerk/:planningId" element={<RoleRoute check={ROUTE_ACCESS["/stukwerk/:planningId"]}><L><StukwerkDoorgeven /></L></RoleRoute>} />
+              <Route path="/stukwerk" element={<RoleRoute check={ROUTE_ACCESS["/stukwerk"]}><L><StukwerkKantoor /></L></RoleRoute>} />
               <Route path="/mededelingen" element={<RoleRoute check={ROUTE_ACCESS["/mededelingen"]}><L><Mededelingen /></L></RoleRoute>} />
               <Route path="/profiel" element={<ProtectedRoute><L><Profiel /></L></ProtectedRoute>} />
               <Route path="/mijn-orders" element={<RoleRoute check={ROUTE_ACCESS["/mijn-orders"]}><L><MijnOrders /></L></RoleRoute>} />

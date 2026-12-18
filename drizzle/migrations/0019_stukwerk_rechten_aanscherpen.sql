@@ -1,0 +1,3 @@
+REVOKE ALL ON public.stukwerk_medewerkers, public.stukwerk_meldingen, public.stukwerk_melding_regels, public.stukwerk_gepland_correcties FROM anon, PUBLIC;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.stukwerk_medewerkers, public.stukwerk_meldingen, public.stukwerk_melding_regels, public.stukwerk_gepland_correcties FROM authenticated;
+GRANT SELECT ON public.stukwerk_medewerkers, public.stukwerk_meldingen, public.stukwerk_melding_regels, public.stukwerk_gepland_correcties TO authenticated;

@@ -1,3 +1,4 @@
+import { laadStukwerkSleutels, zonderStukwerk } from "@/lib/stukwerk/sleutels";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { startOfWeek, addWeeks, format } from "date-fns";
@@ -68,7 +69,7 @@ export function useFinancienData(van: string, tot: string): FinancienData {
       const [
         boekingenRes, planningRes, projectenRes, profielenRes, verkoopRes, kostenRes,
         detRes, ogRes, aanwRes, partijenRes, forecastRes, regelsRes,
-        totaalRes, totaalPlanningRes, reisRes, bedrijfRes,
+        totaalRes, totaalPlanningRes, reisRes, bedrijfRes, stukwerkRes,
       ] = await Promise.all([
         supabase.from("uren_boekingen")
           .select("medewerker_id, project_id, datum, uren, status")
@@ -88,10 +89,11 @@ export function useFinancienData(van: string, tot: string): FinancienData {
         supabase.from("project_forecast").select("id, project_id, methode, verwachte_omzet"),
         supabase.from("forecast_regels").select("forecast_id, tarief, aantal, geplande_uren, uurtarief_snap"),
         supabase.from("uren_boekingen").select("project_id, uren").neq("status", "afgekeurd"),
-        supabase.from("planning").select("project_id, starttijd, eindtijd"),
+        supabase.from("planning").select("medewerker_id, project_id, starttijd, eindtijd"),
         supabase.from("inkooporder_regels").select("bedrag, datum").eq("regel_type", "reiskosten")
           .gte("datum", serieVan).lte("datum", tot),
         supabase.from("bedrijfsgegevens").select("vaste_kosten_per_week").limit(1).maybeSingle(),
+        laadStukwerkSleutels().then((s) => ({ data: s, error: null }), (e) => ({ data: null, error: e })),
       ]);
 
       if (dood) return;
@@ -101,6 +103,14 @@ export function useFinancienData(van: string, tot: string): FinancienData {
         setLoading(false);
         return;
       }
+      if (stukwerkRes.error || !stukwerkRes.data) {
+        setFout("Stukwerkgegevens konden niet worden opgehaald.");
+        setLoading(false);
+        return;
+      }
+      // Stukwerkdagen worden niet op uurbasis afgerekend: geen geplande uren, kosten of omzet per uur.
+      const urenPlanning = zonderStukwerk((planningRes.data || []) as any[], stukwerkRes.data);
+      const urenPlanningTotaal = zonderStukwerk((totaalPlanningRes.data || []) as any[], stukwerkRes.data);
       if (verkoopRes.error || kostenRes.error) {
         setFout("Tarieven konden niet worden opgehaald.");
         setLoading(false);
@@ -181,7 +191,7 @@ export function useFinancienData(van: string, tot: string): FinancienData {
         });
         dagGeboekt.add(`${b.medewerker_id}|${b.datum}`);
       }
-      for (const p of planningRes.data || []) {
+      for (const p of urenPlanning) {
         if (dagGeboekt.has(`${p.medewerker_id}|${p.datum}`)) continue;
         const u = berekenUren(p.starttijd, p.eindtijd);
         if (u <= 0) continue;
@@ -206,7 +216,7 @@ export function useFinancienData(van: string, tot: string): FinancienData {
         urenPerProject.set(b.project_id, (urenPerProject.get(b.project_id) || 0) + Number(b.uren));
       }
       const geplandPerProject = new Map<string, number>();
-      for (const p of totaalPlanningRes.data || []) {
+      for (const p of urenPlanningTotaal) {
         geplandPerProject.set(p.project_id, (geplandPerProject.get(p.project_id) || 0) + berekenUren(p.starttijd, p.eindtijd));
       }
       const caseForecasts: CaseForecast[] = (forecastRes.data || []).map((f: any) => ({

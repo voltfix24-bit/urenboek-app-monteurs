@@ -10,6 +10,7 @@ import {
   LayoutDashboard, CheckCircle, CalendarDays, FolderOpen, Users,
   BarChart3, Bell, LogOut, Search, AlertTriangle, Receipt,
   Building2, Cpu, Euro, UserPlus, Wallet, type LucideIcon,
+  Boxes,
 } from "lucide-react";
 
 interface NavItem {
@@ -44,6 +45,7 @@ const MANAGER_GROEPEN: NavGroep[] = [
       { path: "/inkooporders", icon: Receipt, label: "Inkooporders", badgeKey: "openOrders" },
       { path: "/beheer/tarieven", icon: Euro, label: "Tarieven" },
       { path: "/financien", icon: Wallet, label: "Financiën" },
+      { path: "/stukwerk", icon: Boxes, label: "Stukwerk" },
     ],
   },
   {
@@ -71,6 +73,7 @@ const PATH_PERMISSION_MAP: Record<string, keyof RolPermissies> = {
   "/inkooporders": "zietAlleInkooporders",
   "/beheer/tarieven": "zietBeheer",
   "/financien": "zietFinancien",
+  "/stukwerk": "zietFinancien",
   "/manager-planning": "zietManagerPlanning",
   "/projecten": "zietProjecten",
   "/opdrachtgevers": "magTeamBeheren",

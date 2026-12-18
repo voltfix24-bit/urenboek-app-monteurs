@@ -22,10 +22,10 @@ describe("monteur — minimale toegang", () => {
     "/dashboard", "/goedkeuring", "/rapportage", "/manager-planning",
     "/projecten", "/projecten/:projectId/planning",
     "/medewerkers", "/onderaannemers", "/kandidaten", "/inkooporders",
-    "/beheer/intake-regels", "/beheer/tarieven", "/beheer/bedrijf", "/beheer/planner-koppeling",
+    "/beheer/intake-regels", "/beheer/tarieven", "/beheer/bedrijf", "/beheer/planner-koppeling", "/stukwerk",
   ])("geen toegang tot %s", (r) => expect(allow(r, roles)).toBe(false));
 
-  it.each(["/planning", "/mededelingen", "/mijn-orders"])(
+  it.each(["/planning", "/mededelingen", "/mijn-orders", "/stukwerk/:planningId"])(
     "wel toegang tot %s", (r) => expect(allow(r, roles)).toBe(true),
   );
 });
@@ -53,7 +53,7 @@ describe("uitvoerder — operationeel, geen beheer", () => {
   it.each([
     "/beheer/intake-regels", "/beheer/tarieven", "/beheer/bedrijf",
     "/medewerkers", "/onderaannemers", "/kandidaten",
-    "/inkooporders", "/goedkeuring", "/rapportage",
+    "/inkooporders", "/goedkeuring", "/rapportage", "/stukwerk",
   ])("geen toegang tot %s", (r) => expect(allow(r, roles)).toBe(false));
 });
 

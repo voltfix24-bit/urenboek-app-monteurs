@@ -1,11 +1,13 @@
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { Phone, Navigation, EyeOff, Clock, MessageCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Phone, Navigation, EyeOff, Clock, MessageCircle, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { kaartenUrl, opdrachtgeverKleur } from "@/lib/monteurView";
+import { useStukwerkSleutels } from "@/hooks/useStukwerk";
+import { zonderStukwerk } from "@/lib/stukwerk/sleutels";
 import { groepeerManagerPerLocatie, useGelezenOverzicht, useManagerPlanning, vorigeWerkdag } from "@/hooks/useManagerOverzicht";
 
 /** Mobiel startblok voor managers: wie staat waar, wie moet nog boeken, wie zag een wijziging niet. */
@@ -16,7 +18,9 @@ export function VandaagManagerBlok() {
   const { data: regels = [], isLoading, isError } = useManagerPlanning(vorige, vandaag);
   const { data: gezien } = useGelezenOverzicht();
   const vandaagGroepen = groepeerManagerPerLocatie(regels.filter((r) => r.datum === vandaag));
-  const vorigeIds = [...new Set(regels.filter((r) => r.datum === vorige).map((r) => r.medewerker_id))];
+  // Stukwerkdagen worden in stuks doorgegeven en tellen dus niet als "nog niet geboekt".
+  const { data: stukwerkSleutels } = useStukwerkSleutels();
+  const vorigeIds = stukwerkSleutels ? [...new Set(zonderStukwerk(regels.filter((r) => r.datum === vorige), stukwerkSleutels).map((r) => r.medewerker_id))] : [];
   const { data: geboekt } = useQuery({
     queryKey: ["geboekt-op", vorige, vorigeIds.join(",")],
     enabled: vorigeIds.length > 0,
@@ -95,6 +99,11 @@ export function VandaagManagerBlok() {
             </div>
           ))}
         </div>
+      )}
+      {stukwerkSleutels && stukwerkSleutels.size > 0 && (
+        <Link to="/stukwerk" style={kaart} className="p-3 flex items-center justify-between text-sm font-semibold">
+          <span style={{ color: "var(--text-primary)" }}>Stukwerk Circet controleren</span><ChevronRight size={18} style={{ color: "var(--accent)" }} aria-hidden />
+        </Link>
       )}
     </section>
   );

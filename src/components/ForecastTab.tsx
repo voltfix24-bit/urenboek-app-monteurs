@@ -1,3 +1,4 @@
+import { laadStukwerkSleutels, zonderStukwerk } from "@/lib/stukwerk/sleutels";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -154,10 +155,12 @@ export function ForecastTab({ projectId }: { projectId: string }) {
       setMonteurs(beschikbaar);
 
       // ── Geplande inzet (planning) → personeelskosten ──────────────
-      const { data: planRows } = await supabase
+      const { data: planRijenAlle } = await supabase
         .from("planning")
-        .select("medewerker_id, datum, starttijd, eindtijd")
+        .select("medewerker_id, project_id, datum, starttijd, eindtijd")
         .eq("project_id", projectId);
+      // Stukwerk telt niet als geplande uren (geen personeelskosten per uur).
+      const planRows = zonderStukwerk(planRijenAlle || [], await laadStukwerkSleutels());
 
       const seen = new Set<string>();
       // Per monteur (gewone monteurs én onderaannemer-zelf): individuele aggregatie

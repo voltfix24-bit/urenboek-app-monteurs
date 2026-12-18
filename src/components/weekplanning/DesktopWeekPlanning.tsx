@@ -19,6 +19,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { generatePersoneelsPdf, generatePlanningPdf } from "@/lib/planningPdf";
 import { formatUren, formatUrenGetal } from "@/lib/formatting";
 import { useWeekPlanningData } from "@/hooks/useWeekPlanningData";
+import { useStukwerkSleutels } from "@/hooks/useStukwerk";
+import { stukwerkSleutel } from "@/lib/stukwerk/sleutels";
 import { groepeerRijen, roosterRijen, filterToon, vrijOpDag, wijzigingenOpDag, bouwLiveRegels, dubbeleBoekingTekst, berekenWeekUren, vergelijkBoeking, isLegeWerkdag, type GroepMode, type ToonMode } from "@/lib/weekPlanningV2";
 import {
   actieVoorBewerken, actieVoorVerwijderen, blokkeertInplannen, bepaalAfwezigheid, berekenUren, bouwCellen, bouwNieuwConcepten,
@@ -47,6 +49,7 @@ export default function DesktopWeekPlanning() {
   const [groepMode, setGroepMode] = useState<GroepMode>("geen");
   const [toonMode, setToonMode] = useState<ToonMode>("iedereen");
   const [vrijFilter, setVrijFilter] = useState<string | null>(null);
+  const { data: stukwerkSleutels } = useStukwerkSleutels();
   const { gelezen, planning, concepten, medewerkers, projects, beschikbaarheid, boekingen, detacheringen, weekgrens, loading, refetch } = useWeekPlanningData(weekStart, weeksCount);
   const [aandachtFilter, setAandachtFilter] = useState<null | "dubbel" | "weekgrens" | "leeg" | "afwijkend">(null);
 
@@ -674,7 +677,9 @@ export default function DesktopWeekPlanning() {
     if (c % 5 === 0 && c > 0) cls.push("wp-weeksep");
     const uren = cel ? berekenUren(cel.starttijd, cel.eindtijd) : 0;
     const regels = cel ? liveRegels.get(celKey(med.id, datum)) ?? [] : [];
-    const boekInfo = gevuld && cel && datum < vandaag ? (() => {
+    // Stukwerk wordt in stuks doorgegeven, dus er is geen urenvergelijking.
+    const isStukwerk = !!cel?.project_id && !!stukwerkSleutels?.has(stukwerkSleutel(med.id, cel.project_id));
+    const boekInfo = gevuld && cel && datum < vandaag && !isStukwerk ? (() => {
       const geboekt = boekingMap.get(celKey(med.id, datum)) ?? 0;
       return { geboekt, vergelijking: vergelijkBoeking(berekenUren(cel.starttijd, cel.eindtijd), geboekt) };
     })() : null;

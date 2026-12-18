@@ -10,6 +10,8 @@ import { kaartenUrl, hhmm, type LocatieGroep } from "@/lib/monteurView";
 import { Navigation, MessageCircle, AlertTriangle } from "lucide-react";
 import { useGelezenStatus, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
 import { gewijzigdeDagen, groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
+import { useMijnMeldingen, useMijnStukwerk } from "@/hooks/useStukwerk";
+import { StukwerkKlusKaart } from "@/components/monteur/StukwerkKlusKaart";
 
 export default function MonteurPlanningMaand() {
   const [params, setParams] = useSearchParams();
@@ -23,6 +25,7 @@ export default function MonteurPlanningMaand() {
   const { data, isLoading, isError, refetch } = useMijnPlanning(van, tot);
   const { data: verlof = [] } = useMijnVerlof(van, tot);
   const gelezen = useGelezenStatus();
+  const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(van, tot);
   const regels = data?.regels ?? [];
   const gewijzigd = useMemo(() => gewijzigdeDagen(regels, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null), [regels, gelezen.data]);
 
@@ -48,7 +51,12 @@ export default function MonteurPlanningMaand() {
 
   const geselecteerd = dag && perDag ? dag : null;
   const werkdagen = [...perDag.keys()].filter((d) => isSameMonth(parseISO(d), maand)).length;
-  const groepen = geselecteerd ? groepeerPerLocatie(perDag.get(geselecteerd) ?? []) : [];
+  // Stukwerkklussen staan elk apart onder de dag; ander werk blijft per locatie gegroepeerd.
+  const stukPerId = new Map(stukwerk.map((s) => [s.planning_id, s]));
+  const dagRegels = geselecteerd ? perDag.get(geselecteerd) ?? [] : [];
+  const klussen = dagRegels.filter((r) => stukPerId.has(r.id));
+  const groepen = groepeerPerLocatie(dagRegels.filter((r) => !stukPerId.has(r.id)));
+  const { data: meldingen = [] } = useMijnMeldingen(klussen.map((k) => k.id));
 
   return (
     <MonteurShell titel="Planning">
@@ -102,7 +110,9 @@ export default function MonteurPlanningMaand() {
               {gewijzigd.has(geselecteerd) && <Pil soort="niet_geboekt" icon={AlertTriangle}>Gewijzigd</Pil>}
             </div>
             {isVerlof(geselecteerd) && <div className="md-groep p-4 mb-3" style={{ fontSize: 15 }}>Verlof</div>}
-            {groepen.length === 0 && !isVerlof(geselecteerd) && <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>}
+            {stukFout && dagRegels.length > 0 && <div className="md-groep p-4 mb-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Stukwerk laden mislukt. Probeer het later opnieuw.</div>}
+            {klussen.map((k, i) => <StukwerkKlusKaart key={k.id} regel={k} rij={stukPerId.get(k.id)!} alle={stukwerk} melding={meldingen.find((m) => m.planning_id === k.id) ?? null} index={i} totaal={klussen.length} vandaag={vandaag} />)}
+            {groepen.length === 0 && klussen.length === 0 && !isVerlof(geselecteerd) && <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>}
             {groepen.map((g) => <DagDetail key={g.sleutel} groep={g} />)}
           </>
         )}

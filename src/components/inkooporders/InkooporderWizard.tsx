@@ -1,3 +1,4 @@
+import { laadStukwerkSleutels, zonderStukwerk } from "@/lib/stukwerk/sleutels";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -171,12 +172,14 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
           (monteurs || []).forEach((m: any) => teamIds.push(m.id));
 
           const huidigeWeekStart = format(startOfISOWeek(new Date()), "yyyy-MM-dd");
-          const { data: planningRows } = await supabase
+          const { data: planningAlle } = await supabase
             .from("planning")
-            .select("id, datum, starttijd, eindtijd")
+            .select("id, datum, starttijd, eindtijd, medewerker_id, project_id")
             .in("medewerker_id", teamIds)
             .lt("datum", huidigeWeekStart)
             .order("datum");
+          // Stukwerkdagen worden niet op uurbasis ingekocht.
+          const planningRows = zonderStukwerk((planningAlle || []) as any[], await laadStukwerkSleutels());
 
           const { data: bestaandeOrders } = await supabase
             .from("inkooporders")
@@ -282,13 +285,15 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
           naamMap.set(m.id, m.full_name);
         });
 
-        const { data: planningRows } = await supabase
+        const { data: planningAlle } = await supabase
           .from("planning")
           .select("id, datum, project_id, medewerker_id, starttijd, eindtijd, activiteit, notitie")
           .in("medewerker_id", teamIds)
           .gte("datum", vanD)
           .lte("datum", totD)
           .order("datum");
+        // Stukwerkdagen worden niet op uurbasis ingekocht.
+        const planningRows = zonderStukwerk((planningAlle || []) as any[], await laadStukwerkSleutels());
 
         const projIds = [...new Set((planningRows || []).map((p: any) => p.project_id).filter(Boolean))];
         const { data: projs } = projIds.length

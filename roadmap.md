@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Stukwerk Circet voor Khalil: notities lezen (stuks, mofcodes, bloktotaal, controleren), klussen onder de dag, doorgeven, kantoorscherm `/stukwerk`, uitsluiting uit uren/financiën/inkooporders/forecast, Circet-blok in Planner-koppeling. Tests en typecheck slagen; database alleen-lezen nagekeken.
+- [ ] Stukwerk activeren: wacht op (1) Planner stuurt `opdrachtgever_naam` mee in `list-masterdata-for-matching`, (2) manager klikt "Overnemen en koppelen" voor de Circet-projecten, (3) manager koppelt Khalil Ragdou bij Monteurs, (4) manager start de synchronisatie.
+- [ ] Stukwerk met echte Circet-planning bekijken: kan pas na het activeren; niet inloggen als Khalil.
+
 - [x] Monteur mobiel donker: Vandaag, Planning (maand), Uren, onderblad met één totaal; manager Vandaag-blok, maandweergave en grote keurknoppen. Tests en typecheck slagen.
 - [ ] Monteurweergave visueel controleren als bestaande monteur (wacht op toestemming om als monteur in te loggen in de testbrowser).
 - [ ] Tekeningen-knop: wacht op een koppeling met tekeningen uit de Planner.

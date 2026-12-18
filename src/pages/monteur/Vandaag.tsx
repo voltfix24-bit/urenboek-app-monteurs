@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addDays, format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { Navigation, Phone, ShieldCheck, MessageCircle, Clock, CheckCircle2, XCircle, Send, WifiOff, Wrench, CalendarDays, AlertTriangle } from "lucide-react";
+import { Navigation, Phone, ShieldCheck, MessageCircle, Clock, CheckCircle2, XCircle, Send, WifiOff, Wrench, CalendarDays, AlertTriangle, Package } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,7 +11,9 @@ import { MonteurShell, OpdrachtgeverPunt } from "@/components/monteur/MonteurShe
 import { Groep, Rij, Pil, Initialen } from "@/components/monteur/MonteurUI";
 import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSheet";
 import { useCollegaNamen, useGelezenStatus, useMijnBoekingen, useMijnPlanning } from "@/hooks/useMonteurData";
-import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, hhmm, kaartenUrl, opdrachtgeverKleur, type LocatieGroep } from "@/lib/monteurView";
+import { useMijnStukwerk } from "@/hooks/useStukwerk";
+import { doorgeefPad } from "@/components/monteur/StukwerkKlusKaart";
+import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, type LocatieGroep } from "@/lib/monteurView";
 
 const dagLabel = (d: string, patroon = "EEE d MMM") => format(new Date(d + "T12:00:00"), patroon, { locale: nl });
 
@@ -43,12 +45,14 @@ function GeenAdres({ groep }: { groep: LocatieGroep }) {
 }
 
 /** Hoofdblok van een locatie: opdrachtgever, adres, tijden, Navigeer en snelknoppen. */
-export function LocatieHoofdblok({ groep, label }: { groep: LocatieGroep; label?: string }) {
+export function LocatieHoofdblok({ groep, label, stukwerkIds }: { groep: LocatieGroep; label?: string; stukwerkIds?: Set<string> }) {
   const vraag = useVraagPlanner();
   const r = groep.regels[0];
   const start = groep.start;
   const eind = groep.regels.map((x) => hhmm(x.eindtijd)).sort().at(-1) ?? "";
-  const gepland = groep.regels.reduce((s, x) => s + geplandeUren(x), 0);
+  // Stukwerkregels hebben geen uren: die tellen niet mee en tonen geen tijden.
+  const urenRegels = groep.regels.filter((x) => !stukwerkIds?.has(x.id));
+  const gepland = urenRegels.reduce((s, x) => s + geplandeUren(x), 0);
   const contact = groep.regels.find((x) => x.contact_telefoon);
   const [straat, plaats] = groep.locatie ? splitsAdres(groep.locatie) : [r.project_naam, null];
   return (
@@ -60,13 +64,13 @@ export function LocatieHoofdblok({ groep, label }: { groep: LocatieGroep; label?
       </p>
       <h2 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.15, marginTop: 6 }}>{straat}</h2>
       {plaats && <p style={{ fontSize: 17, color: "#C9DDF2" }}>{plaats}</p>}
-      <div className="md-groep grid grid-cols-3 my-4">
+      {urenRegels.length === 0 ? <p className="my-4" style={{ fontSize: 15, color: "#C9DDF2" }}>Stukwerk · je geeft stuks door, geen uren</p> : <div className="md-groep grid grid-cols-3 my-4">
         {[["Start", start], ["Einde", eind], ["Gepland", fmtDuur(gepland * 60)]].map(([k, v], i) => (
           <div key={k} className="px-3 py-3" style={{ borderLeft: i ? "1px solid #1C4570" : undefined }}>
             <p style={{ fontSize: 13, color: "#9DB8D6" }}>{k}</p><p className="md-num" style={{ fontSize: 20, fontWeight: 500 }}>{v}</p>
           </div>
         ))}
-      </div>
+      </div>}
       {groep.locatie
         ? <a className="md-btn-primair w-full" href={kaartenUrl(groep.locatie)} target="_blank" rel="noreferrer"><Navigation size={20} strokeWidth={2} /> Navigeer</a>
         : <GeenAdres groep={groep} />}
@@ -109,6 +113,8 @@ export default function Vandaag() {
   const { data, isLoading, isError, refetch } = useMijnPlanning(vandaag, morgen);
   const { data: boekingen = [] } = useMijnBoekingen(vandaag, vandaag);
   const gelezen = useGelezenStatus();
+  const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(vandaag, morgen);
+  const stukIds = useMemo(() => new Set(stukwerk.map((s) => s.planning_id)), [stukwerk]);
   const [sheet, setSheet] = useState(false);
   const [lmra, setLmra] = useState(false);
   const { data: vooruit } = useMijnPlanning(vandaag, format(addDays(nu, 31), "yyyy-MM-dd"));
@@ -118,6 +124,8 @@ export default function Vandaag() {
   const vandaagGroepen = groepeerPerLocatie(regels.filter((r) => r.datum === vandaag));
   const morgenGroepen = groepeerPerLocatie(regels.filter((r) => r.datum === morgen));
   const naDrie = nu.getHours() >= 15;
+  const klussenVandaag = regels.filter((r) => r.datum === vandaag && stukIds.has(r.id));
+  const urenGroepen = groepeerPerLocatie(regels.filter((r) => r.datum === vandaag && !stukIds.has(r.id)));
   const voornaam = profile?.full_name?.split(" ")[0] ?? "";
 
   const titel = (
@@ -128,7 +136,7 @@ export default function Vandaag() {
   );
 
   const geldig = boekingen.filter((b) => b.status !== "afgekeurd");
-  const urenRechts = !vandaagGroepen.length ? null
+  const urenRechts = !urenGroepen.length ? null
     : boekingen.some((b) => b.status === "afgekeurd") && !geldig.length ? <Pil soort="afgekeurd" icon={XCircle}>Afgekeurd</Pil>
     : geldig.length && geldig.every((b) => b.status === "goedgekeurd") ? <Pil soort="goedgekeurd" icon={CheckCircle2}>Goedgekeurd</Pil>
     : geldig.length ? <Pil soort="ingediend" icon={Send}>Ingediend</Pil> : null;
@@ -155,10 +163,10 @@ export default function Vandaag() {
       {isLoading ? <div className="md-groep mb-3" style={{ minHeight: 260 }} aria-busy="true" /> : isError ? (
         <div className="md-groep p-4 mb-3"><p style={{ fontSize: 15 }}>Planning laden mislukt.</p><button className="md-btn-sec mt-3" onClick={() => refetch()}>Opnieuw</button></div>
       ) : toonMorgenBoven ? (
-        morgenGroepen.map((g, i) => <LocatieHoofdblok key={g.sleutel} groep={g} label={i === 0 ? `Morgen · ${dagLabel(morgen)}` : undefined} />)
+        morgenGroepen.map((g, i) => <LocatieHoofdblok key={g.sleutel} groep={g} stukwerkIds={stukIds} label={i === 0 ? `Morgen · ${dagLabel(morgen)}` : undefined} />)
       ) : vandaagGroepen.length === 0 ? (
         <div className="md-groep p-4 mb-3"><p style={{ fontSize: 13, color: "#9DB8D6" }}>Vandaag</p><p style={{ fontSize: 20, fontWeight: 500 }}>Niets gepland</p></div>
-      ) : vandaagGroepen.map((g) => <LocatieHoofdblok key={g.sleutel} groep={g} />)}
+      ) : vandaagGroepen.map((g) => <LocatieHoofdblok key={g.sleutel} groep={g} stukwerkIds={stukIds} />)}
 
       {vandaagGroepen.length > 0 && (
         <Groep kop="Werk vandaag">
@@ -169,15 +177,17 @@ export default function Vandaag() {
       )}
 
       <Groep kop="Straks">
-        {vandaagGroepen.length > 0 && (
+        {stukFout && <Rij icon={AlertTriangle} titel="Stukwerk laden mislukt" meta="Probeer het later opnieuw" />}
+        {klussenVandaag.map((k) => <Rij key={k.id} icon={Package} titel="Stuks doorgeven" meta={data?.offline ? "Geen verbinding, geef later door" : `${locatieVan(k) ?? k.project_naam} · na je werk`} chevron onClick={data?.offline ? undefined : () => navigate(doorgeefPad(k.id, k.datum))} />)}
+        {urenGroepen.length > 0 && !stukFout && (
           urenRechts ? <Rij icon={Clock} titel="Uren vandaag" meta="Bekijk in Uren" rechts={urenRechts} onClick={() => navigate("/uren")} />
             : <Rij icon={Clock} titel="Uren boeken" meta={data?.offline ? "Geen verbinding, boek later" : "Na je dienst"} chevron onClick={data?.offline ? undefined : () => setSheet(true)} />
         )}
         {!toonMorgenBoven && <Rij icon={CalendarDays} titel={<span className="capitalize">Morgen · {dagLabel(morgen)}</span>} meta={morgenMeta} chevron onClick={() => navigate(`/planning?dag=${morgen}`)} />}
       </Groep>
 
-      <UrenBoekenSheet open={sheet} onClose={() => setSheet(false)} regels={vandaagGroepen[0]?.regels ?? []}
-        dagRegels={regels.filter((r) => r.datum === vandaag)} dagBoekingen={boekingen} />
+      <UrenBoekenSheet open={sheet} onClose={() => setSheet(false)} regels={urenGroepen[0]?.regels ?? []}
+        dagRegels={regels.filter((r) => r.datum === vandaag && !stukIds.has(r.id))} dagBoekingen={boekingen} />
     </MonteurShell>
   );
 }

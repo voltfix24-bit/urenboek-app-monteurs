@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { addDays, addWeeks, format, getISOWeek, parseISO, startOfISOWeek } from "date-fns";
 import { nl } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Clock, CalendarX, CalendarClock, Send, CheckCircle2, XCircle, FileText, Palmtree, Thermometer, PencilLine, AlertTriangle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, CalendarX, CalendarClock, Send, CheckCircle2, XCircle, FileText, Palmtree, Thermometer, PencilLine, AlertTriangle, Package } from "lucide-react";
 import { MonteurShell } from "@/components/monteur/MonteurShell";
 import { Groep, Rij, Pil, type PilSoort } from "@/components/monteur/MonteurUI";
 import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSheet";
 import { useMijnBoekingen, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
 import { useNavBadges } from "@/hooks/useNavBadges";
+import { useMijnStukwerk } from "@/hooks/useStukwerk";
 import { dagStatus, fmtDuur, groepeerPerLocatie, locatieVan, oudsteNietGeboekt, type DagStatus, type MijnPlanningRegel } from "@/lib/monteurView";
 
 const STATUS: Record<DagStatus, { icon: typeof Clock; woord: string; pil: PilSoort }> = {
@@ -36,7 +37,12 @@ export default function MonteurUren() {
   const { data: boekingen = [] } = useMijnBoekingen(van, tot);
   const { data: verlof = [] } = useMijnVerlof(van, tot);
   const [sheet, setSheet] = useState<{ regels: MijnPlanningRegel[]; datum: string } | null>(null);
-  const regels = plan?.regels ?? [];
+  // Stukwerkdagen tellen niet als uren: niet bij gepland, niet bij "niet geboekt".
+  const { data: stukwerk = [], isError: stukFout, isLoading: stukLaden } = useMijnStukwerk(van, tot);
+  const stukIds = new Set(stukwerk.map((s) => s.planning_id));
+  const alleRegels = plan?.regels ?? [];
+  const regels = stukFout || stukLaden ? [] : alleRegels.filter((r) => !stukIds.has(r.id));
+  const stukOp = (d: string) => alleRegels.filter((r) => r.datum === d && stukIds.has(r.id));
   const regelsOp = (d: string) => regels.filter((r) => r.datum === d);
   const vergeten = oudsteNietGeboekt(regels.map((r) => r.datum), vandaag, boekingen);
   const openBoeken = (d: string) => { const g = groepeerPerLocatie(regelsOp(d)); if (g.length) setSheet({ regels: g[0].regels, datum: d }); };
@@ -50,6 +56,11 @@ export default function MonteurUren() {
   const DagRij = ({ d }: { d: string }) => {
     const rs = regelsOp(d);
     const bs = boekingen.filter((b) => b.datum === d);
+    const stuk = stukOp(d);
+    if (stuk.length > 0 && rs.length === 0 && bs.length === 0) {
+      return <Rij icon={Package} titel={<span className="capitalize md-num">{format(parseISO(d), "EEEE d MMM", { locale: nl })}</span>}
+        meta={`${stuk[0].opdrachtgever_naam ?? "Stukwerk"} · geen uren`} rechts={<Pil soort="neutraal" icon={Package}>Stukwerk</Pil>} onClick={() => navigate(`/planning?dag=${d}`)} />;
+    }
     const st = dagStatus(d, vandaag, rs.length > 0, bs, verlof.some((v) => d >= v.datum_van && d <= v.datum_tot));
     const cfg = STATUS[st];
     const uren = bs.filter((b) => b.status !== "afgekeurd").reduce((s, b) => s + b.uren, 0);
@@ -87,6 +98,8 @@ export default function MonteurUren() {
           <button type="button" className="md-btn-primair shrink-0" style={{ minHeight: 48 }} onClick={() => openBoeken(vergeten)}>Boek</button>
         </div>
       ); })()}
+
+      {stukFout && <div className="md-groep p-4 mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Je planning kon niet volledig worden geladen. Probeer het later opnieuw.</div>}
 
       <Groep kop="Deze week">{deze.map((d) => <DagRij key={d} d={d} />)}</Groep>
       <Groep kop="Vorige week">{week(vorigeStart).map((d) => <DagRij key={d} d={d} />)}</Groep>

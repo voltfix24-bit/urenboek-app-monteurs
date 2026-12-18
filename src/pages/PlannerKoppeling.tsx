@@ -1,3 +1,4 @@
+import { CircetProjectenBlok } from "@/components/stukwerk/CircetProjectenBlok";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -788,6 +789,8 @@ export default function PlannerKoppeling() {
               })}
             </ul>
           </section>
+
+          <CircetProjectenBlok cardStyle={card} />
 
           {/* Bestaande gegevens koppelen — fase 1 read-only */}
           <section style={card} className="space-y-3">

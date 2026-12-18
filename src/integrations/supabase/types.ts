@@ -2839,6 +2839,302 @@ export type Database = {
           },
         ]
       }
+      stukwerk_gepland_correcties: {
+        Row: {
+          aantal: number
+          ingevuld_door: string | null
+          ingevuld_op: string
+          planning_id: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          aantal: number
+          ingevuld_door?: string | null
+          ingevuld_op?: string
+          planning_id: string
+          type: string
+        }
+        Update: {
+          aantal?: number
+          ingevuld_door?: string | null
+          ingevuld_op?: string
+          planning_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_gepland_correcties_ingevuld_door_fkey"
+            columns: ["ingevuld_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_gepland_correcties_ingevuld_door_fkey"
+            columns: ["ingevuld_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_gepland_correcties_ingevuld_door_fkey"
+            columns: ["ingevuld_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_gepland_correcties_planning_id_fkey"
+            columns: ["planning_id"]
+            isOneToOne: false
+            referencedRelation: "planning"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_medewerkers: {
+        Row: {
+          actief: boolean
+          created_at: string
+          medewerker_id: string
+          opdrachtgever_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actief?: boolean
+          created_at?: string
+          medewerker_id: string
+          opdrachtgever_id: string
+        }
+        Update: {
+          actief?: boolean
+          created_at?: string
+          medewerker_id?: string
+          opdrachtgever_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_medewerkers_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_medewerkers_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_medewerkers_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_medewerkers_opdrachtgever_id_fkey"
+            columns: ["opdrachtgever_id"]
+            isOneToOne: false
+            referencedRelation: "opdrachtgevers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_melding_regels: {
+        Row: {
+          akkoord: boolean
+          akkoord_aantal: number | null
+          akkoord_door: string | null
+          akkoord_op: string | null
+          gepland: number
+          gepland_bij_doorgeven: number
+          id: string
+          meerwerk_door: string | null
+          meerwerk_op: string | null
+          meerwerk_status: string
+          melding_id: string
+          type: string
+          uitgevoerd: number
+        }
+        ComputedFields: never
+        Insert: {
+          akkoord?: boolean
+          akkoord_aantal?: number | null
+          akkoord_door?: string | null
+          akkoord_op?: string | null
+          gepland: number
+          gepland_bij_doorgeven: number
+          id?: string
+          meerwerk_door?: string | null
+          meerwerk_op?: string | null
+          meerwerk_status?: string
+          melding_id: string
+          type: string
+          uitgevoerd: number
+        }
+        Update: {
+          akkoord?: boolean
+          akkoord_aantal?: number | null
+          akkoord_door?: string | null
+          akkoord_op?: string | null
+          gepland?: number
+          gepland_bij_doorgeven?: number
+          id?: string
+          meerwerk_door?: string | null
+          meerwerk_op?: string | null
+          meerwerk_status?: string
+          melding_id?: string
+          type?: string
+          uitgevoerd?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_melding_regels_akkoord_door_fkey"
+            columns: ["akkoord_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_melding_regels_akkoord_door_fkey"
+            columns: ["akkoord_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_melding_regels_akkoord_door_fkey"
+            columns: ["akkoord_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_melding_regels_meerwerk_door_fkey"
+            columns: ["meerwerk_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_melding_regels_meerwerk_door_fkey"
+            columns: ["meerwerk_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_melding_regels_meerwerk_door_fkey"
+            columns: ["meerwerk_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_melding_regels_melding_id_fkey"
+            columns: ["melding_id"]
+            isOneToOne: false
+            referencedRelation: "stukwerk_meldingen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_meldingen: {
+        Row: {
+          activiteit: string | null
+          datum: string
+          doorgegeven_op: string
+          extra_gemeld: boolean | null
+          gemeld_bij: string | null
+          gemeld_op: string | null
+          id: string
+          medewerker_id: string
+          notitie_bij_doorgeven: string
+          planning_id: string | null
+          project_id: string
+          reden_minder: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activiteit?: string | null
+          datum: string
+          doorgegeven_op?: string
+          extra_gemeld?: boolean | null
+          gemeld_bij?: string | null
+          gemeld_op?: string | null
+          id?: string
+          medewerker_id: string
+          notitie_bij_doorgeven?: string
+          planning_id?: string | null
+          project_id: string
+          reden_minder?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activiteit?: string | null
+          datum?: string
+          doorgegeven_op?: string
+          extra_gemeld?: boolean | null
+          gemeld_bij?: string | null
+          gemeld_op?: string | null
+          id?: string
+          medewerker_id?: string
+          notitie_bij_doorgeven?: string
+          planning_id?: string | null
+          project_id?: string
+          reden_minder?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_meldingen_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_meldingen_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_meldingen_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_meldingen_planning_id_fkey"
+            columns: ["planning_id"]
+            isOneToOne: true
+            referencedRelation: "planning"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_meldingen_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_meldingen_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects_monteur"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tarieven: {
         Row: {
           jaar: number
@@ -3275,6 +3571,17 @@ export type Database = {
           werklocatie: string
         }[]
       }
+      get_mijn_stukwerk_v1: {
+        Args: { _tot: string; _van: string }
+        Returns: {
+          activiteit: string
+          correcties: Json
+          datum: string
+          notitie: string
+          planning_id: string
+          project_id: string
+        }[]
+      }
       get_planner_sync_status_summary_v1: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3334,6 +3641,13 @@ export type Database = {
           straat: string
         }[]
       }
+      get_stukwerk_sleutels_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          medewerker_id: string
+          project_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3343,6 +3657,10 @@ export type Database = {
       }
       is_onderaannemer_van: {
         Args: { _profile_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_stukwerk: {
+        Args: { _medewerker_id: string; _project_id: string }
         Returns: boolean
       }
       koppel_monteur_aan_onderaannemer: {
@@ -3422,6 +3740,36 @@ export type Database = {
       restore_planner_planning_soft_delete_v1: {
         Args: { _external_id: string }
         Returns: Json
+      }
+      stukwerk_akkoord_v1: {
+        Args: { _akkoord: boolean; _regel_id: string }
+        Returns: undefined
+      }
+      stukwerk_alsnog_gemeld_v1: {
+        Args: { _gemeld_bij: string; _melding_id: string }
+        Returns: undefined
+      }
+      stukwerk_doorgeven_v1: {
+        Args: {
+          _extra_gemeld: boolean
+          _gemeld_bij: string
+          _planning_id: string
+          _reden: string
+          _regels: Json
+        }
+        Returns: string
+      }
+      stukwerk_gepland_corrigeren_v1: {
+        Args: { _planning_id: string; _regels: Json }
+        Returns: undefined
+      }
+      stukwerk_gepland_overnemen_v1: {
+        Args: { _melding_id: string; _regels: Json }
+        Returns: undefined
+      }
+      stukwerk_meerwerk_v1: {
+        Args: { _regel_id: string; _status: string }
+        Returns: undefined
       }
       sync_planner_planning_delete_v1: {
         Args: { _external_id: string; _manager_profile_id: string }
