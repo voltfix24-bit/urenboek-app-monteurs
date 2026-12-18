@@ -13,7 +13,7 @@ import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSh
 import { useCollegaNamen, useGelezenStatus, useMijnBoekingen, useMijnPlanning } from "@/hooks/useMonteurData";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
 import { doorgeefPad } from "@/components/monteur/StukwerkKlusKaart";
-import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, type LocatieGroep } from "@/lib/monteurView";
+import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, heeftNogTeBoekenKlussen, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, type LocatieGroep } from "@/lib/monteurView";
 
 const dagLabel = (d: string, patroon = "EEE d MMM") => format(new Date(d + "T12:00:00"), patroon, { locale: nl });
 
@@ -125,7 +125,8 @@ export default function Vandaag() {
   const morgenGroepen = groepeerPerLocatie(regels.filter((r) => r.datum === morgen));
   const naDrie = nu.getHours() >= 15;
   const klussenVandaag = regels.filter((r) => r.datum === vandaag && stukIds.has(r.id));
-  const urenGroepen = groepeerPerLocatie(regels.filter((r) => r.datum === vandaag && !stukIds.has(r.id)));
+  const urenRegels = regels.filter((r) => r.datum === vandaag && !stukIds.has(r.id));
+  const urenGroepen = groepeerPerLocatie(urenRegels);
   const voornaam = profile?.full_name?.split(" ")[0] ?? "";
 
   const titel = (
@@ -136,7 +137,8 @@ export default function Vandaag() {
   );
 
   const geldig = boekingen.filter((b) => b.status !== "afgekeurd");
-  const urenRechts = !urenGroepen.length ? null
+  const nogTeBoeken = heeftNogTeBoekenKlussen(urenRegels, boekingen);
+  const urenRechts = !urenGroepen.length || nogTeBoeken ? null
     : boekingen.some((b) => b.status === "afgekeurd") && !geldig.length ? <Pil soort="afgekeurd" icon={XCircle}>Afgekeurd</Pil>
     : geldig.length && geldig.every((b) => b.status === "goedgekeurd") ? <Pil soort="goedgekeurd" icon={CheckCircle2}>Goedgekeurd</Pil>
     : geldig.length ? <Pil soort="ingediend" icon={Send}>Ingediend</Pil> : null;
@@ -186,8 +188,8 @@ export default function Vandaag() {
         {!toonMorgenBoven && <Rij icon={CalendarDays} titel={<span className="capitalize">Morgen · {dagLabel(morgen)}</span>} meta={morgenMeta} chevron onClick={() => navigate(`/planning?dag=${morgen}`)} />}
       </Groep>
 
-      <UrenBoekenSheet open={sheet} onClose={() => setSheet(false)} regels={urenGroepen[0]?.regels ?? []}
-        dagRegels={regels.filter((r) => r.datum === vandaag && !stukIds.has(r.id))} dagBoekingen={boekingen} />
+      <UrenBoekenSheet open={sheet} onClose={() => setSheet(false)} regels={urenRegels}
+        dagRegels={urenRegels} dagBoekingen={boekingen} />
     </MonteurShell>
   );
 }

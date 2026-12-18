@@ -9,7 +9,7 @@ import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSh
 import { useMijnBoekingen, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
-import { dagStatus, fmtDuur, groepeerPerLocatie, locatieVan, oudsteNietGeboekt, type DagStatus, type MijnPlanningRegel } from "@/lib/monteurView";
+import { dagStatus, fmtDuur, heeftNogTeBoekenKlussen, locatieVan, oudsteNietGeboekt, type DagStatus, type MijnPlanningRegel } from "@/lib/monteurView";
 
 const STATUS: Record<DagStatus, { icon: typeof Clock; woord: string; pil: PilSoort }> = {
   vandaag: { icon: Clock, woord: "Vandaag", pil: "vandaag" },
@@ -44,8 +44,8 @@ export default function MonteurUren() {
   const regels = stukFout || stukLaden ? [] : alleRegels.filter((r) => !stukIds.has(r.id));
   const stukOp = (d: string) => alleRegels.filter((r) => r.datum === d && stukIds.has(r.id));
   const regelsOp = (d: string) => regels.filter((r) => r.datum === d);
-  const vergeten = oudsteNietGeboekt(regels.map((r) => r.datum), vandaag, boekingen);
-  const openBoeken = (d: string) => { const g = groepeerPerLocatie(regelsOp(d)); if (g.length) setSheet({ regels: g[0].regels, datum: d }); };
+  const vergeten = oudsteNietGeboekt(regels.map((r) => r.datum), vandaag, boekingen, regels);
+  const openBoeken = (d: string) => { const rs = regelsOp(d); if (rs.length) setSheet({ regels: rs, datum: d }); };
 
   const week = (start: Date) => Array.from({ length: 5 }, (_, i) => format(addDays(start, i), "yyyy-MM-dd"));
   const deze = week(weekStart);
@@ -65,7 +65,9 @@ export default function MonteurUren() {
     const cfg = STATUS[st];
     const uren = bs.filter((b) => b.status !== "afgekeurd").reduce((s, b) => s + b.uren, 0);
     const reden = bs.find((b) => b.status === "afgekeurd")?.afkeur_reden;
-    const klikbaar = (st === "afgekeurd" || st === "niet_geboekt" || st === "vandaag" || st === "ingediend") && rs.length > 0;
+    const nogTeBoeken = heeftNogTeBoekenKlussen(rs, bs);
+    const klikbaar = (st === "afgekeurd" || st === "niet_geboekt" || st === "vandaag" || st === "ingediend"
+      || ((st === "goedgekeurd" || st === "concept") && nogTeBoeken)) && rs.length > 0;
     const meta = st === "afgekeurd" ? `${reden || "Geen reden"} · tik om te corrigeren` : rs[0] ? (locatieVan(rs[0]) ?? rs[0].project_naam) : undefined;
     return <Rij icon={cfg.icon} iconKleur={st === "goedgekeurd" ? "#7BD99A" : st === "afgekeurd" ? "#FF9C9C" : st === "niet_geboekt" ? "#F5B400" : "#C9DDF2"}
       titel={<span className="capitalize md-num">{format(parseISO(d), "EEEE d MMM", { locale: nl })}</span>} meta={meta}

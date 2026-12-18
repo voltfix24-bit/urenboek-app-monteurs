@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dagStatus, oudsteNietGeboekt, gewijzigdeDagen, locatieVan, nettoMinuten, opdrachtgeverKleur, groepeerPerLocatie } from "@/lib/monteurView";
+import { dagStatus, oudsteNietGeboekt, gewijzigdeDagen, heeftNogTeBoekenKlussen, locatieVan, nettoMinuten, opdrachtgeverKleur, groepeerPerLocatie } from "@/lib/monteurView";
 
 describe("monteurView", () => {
   it("toekomstige geplande dag is niet te boeken (status gepland)", () => {
@@ -17,6 +17,15 @@ describe("monteurView", () => {
       { datum: "2026-12-10", uren: 8, status: "afgekeurd" }, { datum: "2026-12-11", uren: 8, status: "ingediend" },
     ])).toBe("2026-12-10");
     expect(oudsteNietGeboekt(["2026-12-15"], "2026-12-15", [])).toBeNull();
+  });
+  it("een dag met twee projecten is pas volledig geboekt als beide een geldige boeking hebben", () => {
+    const regels = [{ datum: "2026-12-10", project_id: "a" }, { datum: "2026-12-10", project_id: "b" }];
+    const eerste = [{ datum: "2026-12-10", project_id: "a", uren: 4, status: "goedgekeurd" }];
+    expect(heeftNogTeBoekenKlussen(regels, eerste)).toBe(true);
+    expect(oudsteNietGeboekt(["2026-12-10"], "2026-12-15", eerste, regels)).toBe("2026-12-10");
+    const beide = [...eerste, { datum: "2026-12-10", project_id: "b", uren: 4, status: "ingediend" }];
+    expect(heeftNogTeBoekenKlussen(regels, beide)).toBe(false);
+    expect(oudsteNietGeboekt(["2026-12-10"], "2026-12-15", beide, regels)).toBeNull();
   });
   it("gewijzigd alleen bij publicatie na lezen", () => {
     const r = [{ datum: "2026-12-17", updated_at: "2026-12-14T10:00:00Z" }, { datum: "2026-12-16", updated_at: "2026-12-10T10:00:00Z" }];

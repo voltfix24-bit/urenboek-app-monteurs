@@ -79,6 +79,17 @@ export function groepeerPerLocatie(regels: MijnPlanningRegel[]): LocatieGroep[] 
   return [...map.values()];
 }
 
+/** Groepeer uren per project: meerdere klussen op één dag moeten afzonderlijk boekbaar blijven. */
+export function groepeerPerProject(regels: MijnPlanningRegel[]): LocatieGroep[] {
+  const map = new Map<string, LocatieGroep>();
+  [...regels].sort((a, b) => a.starttijd.localeCompare(b.starttijd)).forEach((r) => {
+    const g = map.get(r.project_id);
+    if (g) g.regels.push(r);
+    else map.set(r.project_id, { sleutel: r.project_id, locatie: locatieVan(r), regels: [r], start: hhmm(r.starttijd) });
+  });
+  return [...map.values()];
+}
+
 export function kaartenUrl(adres: string, ua: string = typeof navigator !== "undefined" ? navigator.userAgent : ""): string {
   const q = encodeURIComponent(adres);
   return /iPad|iPhone|iPod/.test(ua) ? `https://maps.apple.com/?daddr=${q}` : `https://www.google.com/maps/dir/?api=1&destination=${q}`;
@@ -86,7 +97,13 @@ export function kaartenUrl(adres: string, ua: string = typeof navigator !== "und
 
 export type DagStatus = "vandaag" | "niet_ingepland" | "gepland" | "niet_geboekt" | "concept" | "ingediend" | "goedgekeurd" | "afgekeurd" | "verlof";
 
-export interface BoekingKort { datum: string; uren: number; status: string; afkeur_reden?: string | null }
+export interface BoekingKort { datum: string; uren: number; status: string; afkeur_reden?: string | null; project_id?: string }
+
+/** True zolang een gepland project geen geldige boeking heeft; afgekeurde uren tellen niet als geboekt. */
+export function heeftNogTeBoekenKlussen(regels: Pick<MijnPlanningRegel, "project_id">[], boekingen: BoekingKort[]): boolean {
+  const geboekt = new Set(boekingen.filter((b) => b.status !== "afgekeurd").map((b) => b.project_id));
+  return [...new Set(regels.map((r) => r.project_id))].some((id) => !geboekt.has(id));
+}
 
 /** Status van één werkdag voor het Uren-overzicht. */
 export function dagStatus(datum: string, vandaag: string, gepland: boolean, boekingen: BoekingKort[], verlof = false): DagStatus {
@@ -103,10 +120,18 @@ export function dagStatus(datum: string, vandaag: string, gepland: boolean, boek
   return "niet_geboekt";
 }
 
-/** Oudste dag in het verleden (voor vandaag) die gepland was maar niet (geldig) geboekt. */
-export function oudsteNietGeboekt(geplandeDagen: string[], vandaag: string, boekingen: BoekingKort[]): string | null {
+/** Oudste dag in het verleden (voor vandaag) die gepland was maar niet volledig (geldig) geboekt. */
+export function oudsteNietGeboekt(
+  geplandeDagen: string[],
+  vandaag: string,
+  boekingen: BoekingKort[],
+  regels: Pick<MijnPlanningRegel, "datum" | "project_id">[] = [],
+): string | null {
   const geboekt = new Set(boekingen.filter((b) => b.status !== "afgekeurd").map((b) => b.datum));
-  return [...new Set(geplandeDagen)].filter((d) => d < vandaag && !geboekt.has(d)).sort()[0] ?? null;
+  return [...new Set(geplandeDagen)].filter((d) => d < vandaag && (
+    !geboekt.has(d)
+    || heeftNogTeBoekenKlussen(regels.filter((r) => r.datum === d), boekingen.filter((b) => b.datum === d))
+  )).sort()[0] ?? null;
 }
 
 /** Dagen met een planningsregel die na de laatste keer lezen is gewijzigd. */

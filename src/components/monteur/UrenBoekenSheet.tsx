@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
 import { boekingsRuimte, magGeplandeDagBoeken } from "@/lib/planningHours";
 import { checkOveruren } from "@/lib/overurenCheck";
-import { fmtDuur, hhmm, locatieVan, minuten, type MijnPlanningRegel } from "@/lib/monteurView";
+import { fmtDuur, groepeerPerProject, hhmm, locatieVan, minuten, type MijnPlanningRegel } from "@/lib/monteurView";
 import type { MijnBoeking } from "@/hooks/useMonteurData";
 
 const STAP = 15;
@@ -37,8 +37,11 @@ interface Props {
 export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen }: Props) {
   const { profileId } = useProfile();
   const qc = useQueryClient();
-  const eerste = regels[0];
-  const geplandMin = Math.round(regels.reduce((s, r) => s + geplandeUren(r), 0) * 60);
+  const klussen = groepeerPerProject(regels);
+  const [actiefProject, setActiefProject] = useState<string | null>(null);
+  const actief = klussen.find((k) => k.regels[0].project_id === actiefProject) ?? klussen[0];
+  const eerste = actief?.regels[0];
+  const geplandMin = Math.round((actief?.regels ?? []).reduce((s, r) => s + geplandeUren(r), 0) * 60);
   const bestaand = eerste ? dagBoekingen.find((b) => b.project_id === eerste.project_id && b.status !== "goedgekeurd") : undefined;
   const [totaal, setTotaal] = useState(geplandMin);
   const [opmerking, setOpmerking] = useState("");
@@ -46,23 +49,33 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
   const [bezig, setBezig] = useState(false);
   const [klaar, setKlaar] = useState<{ min: number; opmerking: string } | null>(null);
 
+  // Bij meerdere klussen opent de eerste die nog geen geldige boeking heeft.
   useEffect(() => {
     if (!open) return;
+    const volgende = klussen.find((k) => !dagBoekingen.some((b) => b.project_id === k.regels[0].project_id && b.status !== "afgekeurd"));
+    setActiefProject((volgende ?? klussen[0])?.regels[0].project_id ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !eerste) return;
     setTotaal(bestaand && bestaand.status !== "afgekeurd" ? Math.round(bestaand.uren * 60) : geplandMin);
     setOpmerking(""); setFout(false); setKlaar(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, geplandMin]);
+  }, [open, geplandMin, eerste?.project_id]);
   if (!eerste) return null;
 
   const verschil = totaal - geplandMin;
   const dagMax = dagRegels.reduce((s, r) => s + geplandeUren(r), 0);
   const overig = dagBoekingen.filter((b) => b.status !== "afgekeurd" && b.id !== bestaand?.id).reduce((s, b) => s + b.uren, 0);
   const ruimte = boekingsRuimte(dagMax, overig);
+  const alGoedgekeurd = dagBoekingen.some((b) => b.project_id === eerste.project_id && b.status === "goedgekeurd");
   const locatie = locatieVan(eerste) ?? eerste.project_naam;
   const datumKort = format(new Date(eerste.datum + "T12:00:00"), "EEE d MMM", { locale: nl });
 
   async function boek() {
     if (!profileId || bezig) return;
+    if (alGoedgekeurd) { toast.error("De uren voor deze klus zijn al goedgekeurd."); return; }
     if (opmerkingVerplicht(totaal, geplandMin) && !opmerking.trim()) { setFout(true); return; }
     if (!magGeplandeDagBoeken(eerste.datum, format(new Date(), "yyyy-MM-dd"))) { toast.error("Uren boeken kan pas op de geplande dag of daarna."); return; }
     if (!navigator.onLine) { toast.error("Geen verbinding, boek later."); return; }
@@ -129,6 +142,33 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
         </div>
       ) : (
         <>
+          {klussen.length > 1 && (
+            <div className="mb-4">
+              <p style={{ fontSize: 13, color: "#9DB8D6", marginBottom: 8 }}>Kies een klus</p>
+              <div className="grid gap-2" role="group" aria-label="Klus om uren voor te boeken">
+                {klussen.map((k) => {
+                  const r = k.regels[0];
+                  const b = dagBoekingen.find((x) => x.project_id === r.project_id && x.status !== "afgekeurd");
+                  const vast = b?.status === "goedgekeurd";
+                  const geselecteerd = eerste.project_id === r.project_id;
+                  return (
+                    <button key={r.project_id} type="button" disabled={vast} aria-pressed={geselecteerd}
+                      onClick={() => setActiefProject(r.project_id)}
+                      className="flex items-center gap-3 px-3 disabled:opacity-60"
+                      style={{ minHeight: 64, borderRadius: 14, background: geselecteerd ? "#1A4675" : "#123459", border: geselecteerd ? "1px solid #C9DDF2" : "1px solid transparent" }}>
+                      <span className="flex-1 min-w-0 text-left">
+                        <span className="block truncate" style={{ fontSize: 15, fontWeight: 500 }}>{locatieVan(r) ?? r.project_naam}</span>
+                        <span className="block truncate md-num" style={{ fontSize: 12, color: "#9DB8D6" }}>#{r.project_nummer} · {hhmm(k.regels[0].starttijd)} – {hhmm(k.regels[k.regels.length - 1].eindtijd)}</span>
+                      </span>
+                      <span className="shrink-0 md-num" style={{ fontSize: 12, color: vast ? "#7BD99A" : "#C9DDF2" }}>
+                        {vast ? "Goedgekeurd" : b ? `${fmtDuur(b.uren * 60)} geboekt` : "Nog boeken"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <p className="capitalize-first" style={{ fontSize: 15, color: "#C9DDF2", marginBottom: 18 }}><span className="capitalize">{datumKort}</span> · {locatie}</p>
           {bestaand?.status === "afgekeurd" && <p className="rounded-xl p-3 mb-3" style={{ background: "rgba(240,112,112,0.18)", fontSize: 13, color: "#FF9C9C" }}>Afgekeurd: {bestaand.afkeur_reden || "geen reden"}</p>}
           <p className="text-center" style={{ fontSize: 13, color: "#9DB8D6" }}>Gewerkte uren</p>
