@@ -334,7 +334,7 @@ export default function ContractOndertekenen() {
                 const aan = correctieItems.includes(opt.key);
                 return (
                   <button key={opt.key} type="button" role="checkbox" aria-checked={aan} className="md-rij" onClick={() => toggleCorrectieItem(opt.key)}>
-                    <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: 24, height: 24, borderRadius: 7, border: aan ? "none" : "2px solid #4A6F96", background: aan ? "#18A84A" : "transparent" }}>
+                    <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: 24, height: 24, borderRadius: 7, border: aan ? "none" : "2px solid #7FA0C6", background: aan ? "#18A84A" : "transparent" }}>
                       {aan && <Check size={16} strokeWidth={3} color="#081C33" />}
                     </span>
                     <span className="flex-1" style={{ fontSize: 15, fontWeight: 500 }}>{opt.label}</span>

@@ -330,7 +330,7 @@ export default function MonteurProfiel() {
           <h2 style={{ fontSize: 20, fontWeight: 500 }}>Weet je zeker dat je wilt uitloggen?</h2>
           <div className="flex gap-2">
             <button type="button" className="md-btn-sec flex-1" onClick={() => setBlad(null)}>Annuleren</button>
-            <button type="button" className="flex-1" onClick={signOut} style={{ minHeight: 48, borderRadius: 14, background: "#E5484D", color: "#fff", fontSize: 15, fontWeight: 500, textAlign: "center" }}>Uitloggen</button>
+            <button type="button" className="md-btn-gevaar flex-1" onClick={signOut}>Uitloggen</button>
           </div>
         </div>
       </BottomSheet>

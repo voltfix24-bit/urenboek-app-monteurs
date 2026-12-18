@@ -8,6 +8,13 @@ import type { MijnBoeking } from "@/hooks/useMonteurData";
 const state = vi.hoisted(() => ({
   inserts: [] as Record<string, unknown>[],
   updates: [] as Record<string, unknown>[],
+  ploeglid: false,
+}));
+
+vi.mock("@/hooks/useActiveMedewerker", () => ({
+  useActiveMedewerker: () => state.ploeglid
+    ? { isOnderaannemer: true, activeProfileId: "ploeglid-2", team: [{ id: "monteur-1", full_name: "Ik", is_self: true }, { id: "ploeglid-2", full_name: "Ploeglid", is_self: false }] }
+    : { isOnderaannemer: false, activeProfileId: "monteur-1", team: [] },
 }));
 
 vi.mock("@/hooks/useProfile", () => ({ useProfile: () => ({ profileId: "monteur-1" }) }));
@@ -68,6 +75,7 @@ function toon(dagBoekingen: MijnBoeking[]) {
 beforeEach(() => {
   state.inserts.length = 0;
   state.updates.length = 0;
+  state.ploeglid = false;
 });
 
 describe("uren boeken bij meerdere klussen op één dag", () => {
@@ -97,5 +105,28 @@ describe("uren boeken bij meerdere klussen op één dag", () => {
     expect(screen.getByRole("button", { name: /Jasmijnstraat 3/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Kabelstraat 8/ })).toHaveAttribute("aria-pressed", "true");
     expect(state.inserts).toHaveLength(0);
+  });
+});
+
+describe("uren boeken namens een ploeglid (onderaannemer)", () => {
+  it("boekt de geplande uren op naam van het gekozen ploeglid", async () => {
+    state.ploeglid = true;
+    toon([]);
+    fireEvent.click(screen.getByRole("button", { name: "Boek 4:00 uur" }));
+    expect(await screen.findByText("Verstuurd")).toBeInTheDocument();
+    expect(state.inserts).toHaveLength(1);
+    expect(state.inserts[0]).toMatchObject({ medewerker_id: "ploeglid-2", project_id: "project-a", uren: 4 });
+  });
+
+  it("weigert meer dan het dagmaximum en slaat niets op", async () => {
+    state.ploeglid = true;
+    toon([boeking("project-b", "ingediend")]);
+    fireEvent.click(screen.getByRole("button", { name: "15 minuten meer" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Uitloop" } });
+    fireEvent.click(screen.getByRole("button", { name: "Boek 4:15 uur" }));
+    await Promise.resolve();
+    expect(state.inserts).toHaveLength(0);
+    expect(state.updates).toHaveLength(0);
+    expect(screen.queryByText("Verstuurd")).toBeNull();
   });
 });

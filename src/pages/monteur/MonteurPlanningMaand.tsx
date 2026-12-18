@@ -38,13 +38,14 @@ export default function MonteurPlanningMaand() {
   const [boekDag, setBoekDag] = useState<string | null>(null);
   const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(van, tot);
   const regels = data?.regels ?? [];
-  const gewijzigd = useMemo(() => gewijzigdeDagen(regels, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null), [regels, gelezen.data]);
+  // De gelezen-status hoort bij jezelf: bij de planning van een ploeglid tonen we geen "gewijzigd" en markeren we niets.
+  const gewijzigd = useMemo(() => doel.isAnder ? new Set<string>() : gewijzigdeDagen(regels, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null), [regels, gelezen.data, doel.isAnder]);
 
   // Openen van de planning telt als gelezen (bestaand gedrag), maar pas nadat de wijzigingen zijn bepaald.
   useEffect(() => {
-    if (gelezen.data && data) { const t = setTimeout(() => gelezen.markeer(), 4000); return () => clearTimeout(t); }
+    if (gelezen.data && data && !doel.isAnder) { const t = setTimeout(() => gelezen.markeer(), 4000); return () => clearTimeout(t); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!gelezen.data, !!data]);
+  }, [!!gelezen.data, !!data, doel.isAnder]);
 
   const dagen: string[] = [];
   for (let d = gridStart; d <= gridEind; d = addDays(d, 1)) dagen.push(format(d, "yyyy-MM-dd"));
@@ -103,7 +104,7 @@ export default function MonteurPlanningMaand() {
               aria-pressed={sel} className="flex flex-col items-center justify-start" style={{ minHeight: 52, opacity: inMaand ? 1 : 0.35 }}>
               <span className="md-num relative flex items-center justify-center" style={{
                 width: 38, height: 38, borderRadius: 9999, fontSize: 15,
-                background: sel ? "#fff" : "transparent", color: sel ? "#081C33" : items.length || verl ? "#fff" : "#6F8DB0",
+                background: sel ? "#fff" : "transparent", color: sel ? "#081C33" : items.length || verl ? "#fff" : "#9DB8D6",
                 border: d === vandaag && !sel ? "2px solid #fff" : verl ? "2px dashed #C9DDF2" : items.length ? "1px solid #4A6F96" : "1px solid transparent",
               }}>
                 {format(parseISO(d), "d")}

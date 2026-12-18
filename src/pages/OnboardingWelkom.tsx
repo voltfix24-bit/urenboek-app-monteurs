@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { mutate } from "@/lib/supabaseHelpers";
 import { ArrowRight, Check, CheckCircle2, ChevronRight, Download, Hourglass } from "lucide-react";
 import { MonteurKaal } from "@/components/monteur/MonteurShell";
-import { Laden, LetOp, Pil } from "@/components/monteur/MonteurUI";
+import { FoutBlok, Laden, LetOp, Pil } from "@/components/monteur/MonteurUI";
 import { CONTRACT_STATUS_CONFIG } from "@/lib/contractStatus";
 
 interface OnboardingProfile {
@@ -49,7 +49,11 @@ export default function OnboardingWelkom() {
   useEffect(() => { fetchData(); }, [fetchData]);
 
   if (loading) return <MonteurKaal midden><Laden /></MonteurKaal>;
-  if (!profile) return null;
+  if (!profile) return (
+    <MonteurKaal midden>
+      <FoutBlok tekst="Je gegevens konden niet worden geladen." onOpnieuw={() => { setLoading(true); fetchData(); }} />
+    </MonteurKaal>
+  );
 
   const voornaam = profile.full_name.split(" ")[0];
 

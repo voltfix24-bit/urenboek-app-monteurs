@@ -75,7 +75,7 @@ export function CertificatenFormDonker({ medewerkerId, onSaved, onCancel, initia
           <section key={cfg.type} id={`cert-card-${cfg.type}`} className="md-groep" style={{ border: fout ? "1px solid #FF9C9C" : s.checked ? "1px solid rgba(24,168,74,0.6)" : "1px solid transparent" }}>
             <div className="flex items-center">
               <button type="button" role="checkbox" aria-checked={s.checked} className="md-rij" onClick={() => f.toggle(cfg.type)}>
-                <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: 24, height: 24, borderRadius: 7, border: s.checked ? "none" : "2px solid #4A6F96", background: s.checked ? "#18A84A" : "transparent" }}>
+                <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: 24, height: 24, borderRadius: 7, border: s.checked ? "none" : "2px solid #7FA0C6", background: s.checked ? "#18A84A" : "transparent" }}>
                   {s.checked && <Check size={16} strokeWidth={3} color="#081C33" />}
                 </span>
                 <span className="flex-1 min-w-0" style={{ fontSize: 15, fontWeight: 500 }}>{naam}</span>

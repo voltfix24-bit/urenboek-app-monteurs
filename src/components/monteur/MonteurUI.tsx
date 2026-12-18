@@ -1,5 +1,5 @@
-import { ReactNode, forwardRef, useRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { AlertTriangle, Camera, Check, ChevronRight, Upload, type LucideIcon } from "lucide-react";
+import { ReactNode, forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { AlertTriangle, Check, ChevronRight, type LucideIcon } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 
 export function Groep({ kop, children }: { kop?: string; children: ReactNode }) {
@@ -86,29 +86,12 @@ export function KeuzeLijst<T extends string>({ label, waarde, opties, onKies }: 
               <span className="block" style={{ fontSize: 15, fontWeight: 500 }}>{o.titel}</span>
               {o.meta && <span className="block" style={{ fontSize: 13, color: "#9DB8D6" }}>{o.meta}</span>}
             </span>
-            <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: 24, height: 24, borderRadius: 9999, border: aan ? "none" : "2px solid #4A6F96", background: aan ? "#18A84A" : "transparent" }}>
+            <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: 24, height: 24, borderRadius: 9999, border: aan ? "none" : "2px solid #7FA0C6", background: aan ? "#18A84A" : "transparent" }}>
               {aan && <Check size={16} strokeWidth={3} color="#081C33" />}
             </span>
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/** Uploadveld: knop die de bestandskiezer (of camera) opent en de gekozen naam toont. */
-export function UploadVeld({ id, label, accept, capture, bestandsnaam, onKies, bezig }: {
-  id: string; label: string; accept?: string; capture?: "environment" | "user"; bestandsnaam?: string | null; onKies: (f: File) => void; bezig?: boolean;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <input ref={ref} id={id} type="file" accept={accept} capture={capture} className="sr-only" tabIndex={-1} aria-hidden
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) onKies(f); e.target.value = ""; }} />
-      <button type="button" className="md-btn-sec w-full" disabled={bezig} onClick={() => ref.current?.click()}>
-        {capture ? <Camera size={18} strokeWidth={2} aria-hidden /> : <Upload size={18} strokeWidth={2} aria-hidden />}{bezig ? "Bezig met uploaden" : label}
-      </button>
-      {bestandsnaam && <p className="flex items-center gap-1.5 truncate" style={{ fontSize: 13, color: "#7BD99A" }}><Check size={14} strokeWidth={2} aria-hidden />{bestandsnaam}</p>}
     </div>
   );
 }

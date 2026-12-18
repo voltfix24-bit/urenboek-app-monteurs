@@ -36,7 +36,7 @@ interface Props {
 
 export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen }: Props) {
   // Uren gaan op naam van jezelf, of van het gekozen ploeglid bij een onderaannemer.
-  const { id: profileId } = useDoelMedewerker();
+  const { id: profileId, isAnder } = useDoelMedewerker();
   const qc = useQueryClient();
   const klussen = groepeerPerProject(regels);
   const [actiefProject, setActiefProject] = useState<string | null>(null);
@@ -81,6 +81,8 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
     if (!magGeplandeDagBoeken(eerste.datum, format(new Date(), "yyyy-MM-dd"))) { toast.error("Uren boeken kan pas op de geplande dag of daarna."); return; }
     if (!navigator.onLine) { toast.error("Geen verbinding, boek later."); return; }
     const gevraagd = totaal / 60;
+    // Namens een ploeglid kan geen overurenmelding worden ingediend: meer dan het dagmaximum wordt geweigerd, zoals voorheen.
+    if (isAnder && gevraagd > ruimte) { toast.error(`Maximaal ${fmtDuur(Math.max(ruimte, 0) * 60)} uur boekbaar. Laat de planning aanpassen voor extra uren.`); return; }
     const teBoeken = Math.min(gevraagd, ruimte);
     if (teBoeken <= 0) { toast.error("Je planning voor deze dag is al volledig geboekt. Vraag je planner om de planning aan te passen."); return; }
     setBezig(true);
@@ -99,10 +101,16 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
         if (e2) throw e2;
       }
       if (gevraagd > teBoeken) {
-        await supabase.from("overuren_meldingen").insert({
+        const { error: meldFout } = await supabase.from("overuren_meldingen").insert({
           medewerker_id: profileId, datum: eerste.datum, type: "boven_planning", geboekte_uren: gevraagd,
           limiet_uren: dagMax, ingeplande_uren: dagMax, toelichting: opm, status: "open",
         });
+        if (meldFout) {
+          // De geplande uren staan erin; de extra uren zijn niet gemeld. Nooit als geslaagd tonen.
+          qc.invalidateQueries({ queryKey: ["mijn-boekingen"] });
+          toast.error(`${fmtDuur(teBoeken * 60)} uur is geboekt, maar de extra uren zijn niet doorgegeven. Meld ze bij je planner.`);
+          return;
+        }
       }
       await checkOveruren(profileId, eerste.datum, eerste.project_id, teBoeken).catch(() => undefined);
       qc.invalidateQueries({ queryKey: ["mijn-boekingen"] });
