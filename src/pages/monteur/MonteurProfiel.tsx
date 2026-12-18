@@ -32,7 +32,7 @@ import { triggerInstallPrompt, canShowInstallPrompt } from "@/components/Install
 const PROFIEL_KOLOMMEN = "id, full_name, telefoon, adres, rijbewijs, vaste_vrije_dagen, kvk_nummer, btw_nummer, iban, bedrijfsnaam, contactpersoon, betalingstermijn, factuuradres, geboortedatum, account_status, is_onderaannemer, noodcontact_naam, noodcontact_tel";
 const DAGEN_LABEL = ["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"];
 const DAG_VOLGORDE = [1, 2, 3, 4, 5, 6, 0];
-const DELEN = { certificaten: "Certificaten en aanwijzingen", contract: "Contract", beveiliging: "Inloggen met Face ID" } as const;
+const DELEN = { certificaten: "Certificaten en aanwijzingen", contract: "Contract", beveiliging: "Inloggen met passkey" } as const;
 type Deel = keyof typeof DELEN;
 type Blad = { soort: "gegeven"; velden: GegevenVeld[]; stappen: boolean; nr: number } | { soort: "vrijedagen" | "wachtwoord" | "zzp" | "uitloggen" } | null;
 
@@ -122,7 +122,7 @@ export default function MonteurProfiel() {
   const heeftStukwerk = stukwerkIds.length > 0;
   const stukwerkNaam = stukwerkNamen.length ? [...new Set(stukwerkNamen)].join(", ") : null;
 
-  // Staat inloggen met Face ID aan? Alleen tellen; beheren gebeurt in het bestaande onderdeel.
+  // Staat inloggen met een passkey aan? Alleen tellen; beheren gebeurt in het bestaande onderdeel.
   const passkeyStatus = usePasskeyStatus();
   const [passkeys, setPasskeys] = useState<number | null>(null);
   useEffect(() => {
@@ -287,8 +287,8 @@ export default function MonteurProfiel() {
       </div>
 
       <Groep kop="App">
-        <Rij icon={ScanFace} titel="Inloggen met Face ID" onClick={() => openDeel("beveiliging")}
-          meta={passkeyStatus !== "beschikbaar" ? (passkeyStatus === "laden" ? "Laden…" : "Nog niet beschikbaar") : passkeys === null ? "Laden…" : passkeys > 0 ? "Staat aan" : "Staat uit"}
+        <Rij icon={ScanFace} titel="Inloggen met passkey" onClick={() => openDeel("beveiliging")}
+          meta={passkeyStatus !== "beschikbaar" ? (passkeyStatus === "laden" ? "Laden…" : "Nog niet beschikbaar") : passkeys === null ? "Laden…" : `Face ID, vingerafdruk of toestelcode · ${passkeys > 0 ? "staat aan" : "staat uit"}`}
           rechts={passkeyStatus === "beschikbaar" && passkeys === 0 ? <span style={{ fontSize: 13, fontWeight: 500, color: GROEN }}>Aanzetten</span> : undefined}
           chevron={!(passkeyStatus === "beschikbaar" && passkeys === 0)} />
         <Rij icon={KeyRound} titel="Wachtwoord wijzigen" onClick={() => setBlad({ soort: "wachtwoord" })} chevron />

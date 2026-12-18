@@ -9,7 +9,7 @@ import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSh
 import { useMijnBoekingen, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
-import { dagStatus, fmtDuur, heeftNogTeBoekenKlussen, locatieVan, oudsteNietGeboekt, weekKop, type DagStatus, type MijnPlanningRegel } from "@/lib/monteurView";
+import { dagMeta, dagStatus, fmtDuur, heeftNogTeBoekenKlussen, locatieVan, oudsteNietGeboekt, vergetenRegel, weekKop, type DagStatus, type MijnPlanningRegel } from "@/lib/monteurView";
 
 const STATUS: Record<DagStatus, { icon: typeof Clock; woord: string; pil: PilSoort }> = {
   vandaag: { icon: Clock, woord: "Vandaag", pil: "vandaag" },
@@ -70,7 +70,7 @@ export default function MonteurUren() {
     const klikbaar = (st === "afgekeurd" || st === "niet_geboekt" || st === "vandaag" || st === "ingediend"
       || ((st === "goedgekeurd" || st === "concept") && nogTeBoeken)) && rs.length > 0;
     const plek = rs[0] ? (locatieVan(rs[0]) ?? rs[0].project_naam) : undefined;
-    const meta = st === "afgekeurd" ? `${reden || "Geen reden opgegeven"} · tik om opnieuw in te dienen` : plek && stuk.length > 0 ? `${plek} · ook stukwerk` : plek;
+    const meta = dagMeta({ status: st, reden, plek, ookStukwerk: stuk.length > 0, klusOpen: nogTeBoeken && rs.length > 0 });
     return <Rij icon={cfg.icon} iconKleur={st === "goedgekeurd" ? "#7BD99A" : st === "afgekeurd" ? "#FF9C9C" : st === "niet_geboekt" ? "#F5B400" : "#C9DDF2"}
       titel={<span className="capitalize md-num">{format(parseISO(d), "EEEEEE d MMM", { locale: nl })}</span>} meta={meta}
       rechts={<Pil soort={cfg.pil} icon={cfg.icon}>{cfg.woord}{uren > 0 && (st === "goedgekeurd" || st === "ingediend") ? ` · ${fmtDuur(uren * 60)}` : ""}</Pil>}
@@ -92,16 +92,16 @@ export default function MonteurUren() {
         </div>
       </div>
 
-      {vergeten && (() => { const r = regelsOp(vergeten)[0]; return (
+      {vergeten && (
         <div className="flex items-center gap-3 rounded-2xl px-4 mt-3" style={{ minHeight: 64, background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)" }}>
           <AlertTriangle size={20} strokeWidth={2} color="#F5B400" />
           <span className="flex-1 min-w-0">
             <span className="block capitalize" style={{ fontSize: 15, fontWeight: 500 }}>{format(parseISO(vergeten), "EEE d MMM", { locale: nl })}: uren nog boeken</span>
-            <span className="block truncate" style={{ fontSize: 13, color: "#C9DDF2" }}>{locatieVan(r) ?? r.project_naam}</span>
+            <span className="block truncate" style={{ fontSize: 13, color: "#C9DDF2" }}>{vergetenRegel(regelsOp(vergeten))}</span>
           </span>
           <button type="button" className="md-btn-primair shrink-0" style={{ minHeight: 48 }} aria-label={`Uren boeken voor ${format(parseISO(vergeten), "EEEE d MMMM", { locale: nl })}`} onClick={() => openBoeken(vergeten)}>Boeken</button>
         </div>
-      ); })()}
+      )}
 
       {stukFout && <div className="md-groep p-4 mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Het stukwerk in je planning kon niet worden geladen. Daarom zie je nu geen geplande uren. Probeer het later opnieuw.</div>}
 

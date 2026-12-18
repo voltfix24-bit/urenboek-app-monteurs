@@ -179,8 +179,13 @@ export default function Rapportage() {
 
     const footerY = ph - 10;
     doc.setFontSize(7); doc.setFont("helvetica", "normal"); doc.setTextColor(138, 173, 110);
-    doc.text(`TerreVolt BV \u2022 Gegenereerd op ${format(new Date(), "d MMMM yyyy 'om' HH:mm", { locale: nl })}`, margin, footerY);
-    doc.text("Pagina 1", pw - margin, footerY, { align: "right" });
+    const paginas = doc.getNumberOfPages();
+    const gemaaktOp = format(new Date(), "d MMMM yyyy 'om' HH:mm", { locale: nl });
+    for (let i = 1; i <= paginas; i++) {
+      doc.setPage(i);
+      doc.text(`TerreVolt BV \u2022 Gegenereerd op ${gemaaktOp}`, margin, footerY);
+      doc.text(`Pagina ${i} van ${paginas}`, pw - margin, footerY, { align: "right" });
+    }
     doc.save(`terrevolt-week${weekNumber}-${weekYear}.pdf`);
     toast.success("Urenrapport gedownload (pdf)");
   };

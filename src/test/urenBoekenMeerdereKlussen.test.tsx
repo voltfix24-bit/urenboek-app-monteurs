@@ -129,4 +129,20 @@ describe("uren boeken namens een ploeglid (onderaannemer)", () => {
     expect(state.updates).toHaveLength(0);
     expect(screen.queryByText("Uren ingediend")).toBeNull();
   });
+
+  it("zegt bij een volle dag dat indienen niet kan, zonder een overurenmelding te beloven", () => {
+    toon([{ ...boeking("project-a", "ingediend"), uren: 8 }]);
+    fireEvent.click(screen.getByRole("button", { name: "15 minuten meer" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Deze dag is vol: de geplande uren zijn al ingediend.");
+    expect(screen.getByRole("status")).toHaveTextContent("vraag je planner dan om de planning aan te passen");
+    expect(screen.queryByText(/overurenmelding/)).toBeNull();
+    expect(state.inserts).toHaveLength(0);
+  });
+
+  it("toont de overurenhint alleen als er nog ruimte is", () => {
+    toon([boeking("project-a", "ingediend")]);
+    fireEvent.click(screen.getByRole("button", { name: "15 minuten meer" }));
+    expect(screen.getByText(/De rest gaat als aparte overurenmelding naar je planner/)).toBeInTheDocument();
+    expect(screen.queryByText(/Deze dag is vol/)).toBeNull();
+  });
 });

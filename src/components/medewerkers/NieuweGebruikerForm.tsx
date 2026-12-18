@@ -71,7 +71,7 @@ export function NieuweGebruikerForm(props: any) {
               <ValidatedInput type="number" value={uurtarief} onChange={e => setUurtarief(e.target.value)} placeholder="75.00" />
             </FormField>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Contract einddatum</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Einddatum contract</label>
               <input type="date" value={contractEinddatum} onChange={e => setContractEinddatum(e.target.value)} className="w-full px-3 py-2.5 rounded-xl text-sm" style={inputStyle} />
             </div>
           </div>

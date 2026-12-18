@@ -1,3 +1,4 @@
+import { WACHTEND_GRENS, boekingenTekst, wachtendKort, wachtendTekst } from "@/lib/kantoorTeksten";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -248,15 +249,15 @@ export default function Dashboard() {
                   display: "flex", alignItems: "center", justifyContent: "space-between",
                   cursor: "pointer", boxShadow: "0 4px 20px var(--warn-light)",
                 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--warn-text)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--warn-text)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       <span className="material-symbols-outlined" style={{ fontSize: 20, color: "#523700", fontVariationSettings: "'FILL' 1" }}>priority_high</span>
                     </div>
                     <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "Hanken Grotesk", color: "var(--warn-text)" }}>
-                      {pendingCount} {pendingCount === 1 ? "week met uren wacht" : "weken met uren wachten"} op beoordeling
+                      {wachtendTekst(pendingCount)}
                     </span>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 4, background: "var(--warn-text)", borderRadius: 9999, padding: "6px 14px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4, background: "var(--warn-text)", borderRadius: 9999, padding: "6px 14px", flexShrink: 0, whiteSpace: "nowrap" }}>
                     <span style={{ fontSize: 12, fontWeight: 700, color: "#523700", fontFamily: "Hanken Grotesk" }}>Bekijk</span>
                     <span className="material-symbols-outlined" style={{ fontSize: 14, color: "#523700" }}>arrow_forward</span>
                   </div>
@@ -267,7 +268,7 @@ export default function Dashboard() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 24 }}>
                 {[
                   { label: "Monteurs", value: teamCount ?? "—", color: "var(--accent)", icon: "engineering" },
-                  { label: "Openstaand", value: pendingCount ?? "—", color: "var(--warn-text)", icon: "pending_actions" },
+                  { label: "Open", value: wachtendKort(pendingCount), color: "var(--warn-text)", icon: "pending_actions" },
                   { label: "Deze week", value: weekHours ? `${weekHours}u` : "—", color: "var(--accent)", icon: "timer" },
                 ].map((stat) => (
                   <div key={stat.label} style={{ background: "var(--bg-surface-2)", borderRadius: 16, padding: "16px 12px", borderBottom: `2px solid ${stat.color}40` }}>
@@ -281,6 +282,9 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
+              <p style={{ fontSize: 12, lineHeight: 1.45, color: "var(--text-muted)", fontFamily: "Hanken Grotesk", margin: "-12px 0 24px" }}>
+                Open: ingediende boekingen die op beoordeling wachten{pendingCount >= WACHTEND_GRENS ? `, ${WACHTEND_GRENS} of meer` : ""}. Deze week: alleen goedgekeurde uren.
+              </p>
 
               {/* VANDAAG INGEPLAND */}
               {todayPlanning.length > 0 && (
@@ -293,13 +297,17 @@ export default function Dashboard() {
                       <span className="material-symbols-outlined" style={{ fontSize: 20, color: "var(--text-muted)" }}>arrow_forward</span>
                     </button>
                   </div>
+                  <p style={{ fontSize: 12, lineHeight: 1.45, color: "var(--text-muted)", fontFamily: "Hanken Grotesk", marginBottom: 10 }}>
+                    Uren bekend of Nog geen uren geldt per medewerker voor vandaag. Het is geen dagtotaal en zegt niets per klus. Stukwerk staat apart.
+                  </p>
                   <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                     {todayPlanning.map((m: any) => {
                       const hasBoeking = !!m.boeking;
                       // Stukwerk wordt in stuks doorgegeven en is dus nooit "geen uren".
                       const chipColor = m.stukwerk ? "var(--text-muted)" : hasBoeking ? "var(--accent)" : "var(--warn-text)";
                       const chipBg = m.stukwerk ? "var(--bg-surface-2)" : hasBoeking ? "var(--accent-light)" : "var(--warn-light)";
-                      const chipLabel = m.stukwerk ? "STUKWERK" : hasBoeking ? `${m.boeking.uren} UUR GEBOEKT` : "NOG GEEN UREN";
+                      const chipLabel = m.stukwerk ? "STUKWERK" : hasBoeking ? "UREN BEKEND" : "NOG GEEN UREN";
+                      const chipUitleg = m.stukwerk ? "Stukwerk: aantallen in plaats van uren" : hasBoeking ? `${m.naam} heeft vandaag een urenboeking` : `${m.naam} heeft vandaag nog geen urenboeking`;
                       const initials = m.naam?.split(" ").map((n: string) => n[0]).slice(0, 2).join("") || "XX";
                       return (
                         <div key={m.id} style={{ background: "var(--bg-surface)", borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -313,7 +321,7 @@ export default function Dashboard() {
                             </div>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <div style={{ padding: "4px 10px", borderRadius: 9999, background: chipBg, border: `1px solid ${chipColor}50` }}>
+                            <div title={chipUitleg} style={{ padding: "4px 10px", borderRadius: 9999, background: chipBg, border: `1px solid ${chipColor}50`, whiteSpace: "nowrap" }}>
                               <span style={{ fontSize: 9, fontWeight: 700, fontFamily: "Hanken Grotesk", textTransform: "uppercase", color: chipColor }}>{chipLabel}</span>
                             </div>
                             <span className="material-symbols-outlined" style={{ fontSize: 16, color: "var(--text-muted)" }}>chevron_right</span>
@@ -330,7 +338,7 @@ export default function Dashboard() {
                 <section style={{ marginBottom: 24 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                     <span style={{ fontSize: 10, fontWeight: 700, fontFamily: "Hanken Grotesk", textTransform: "uppercase", letterSpacing: "0.2em", color: "var(--text-muted)" }}>
-                      UREN BEOORDELEN ({pendingCount})
+                      UREN BEOORDELEN ({wachtendKort(pendingCount)})
                     </span>
                     <button onClick={() => navigate("/goedkeuring")} style={{ background: "none", border: "none", cursor: "pointer" }}>
                       <span className="material-symbols-outlined" style={{ fontSize: 20, color: "var(--text-muted)" }}>arrow_forward</span>
@@ -488,7 +496,7 @@ export default function Dashboard() {
                             <div style={{ width: 36, height: 36, borderRadius: 8, background: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Hanken Grotesk", fontWeight: 700, fontSize: 11, color: "#fff" }}>{initials}</div>
                             <div>
                               <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "Hanken Grotesk", color: "var(--text-primary)", display: "block" }}>{m.naam}</span>
-                              <span style={{ fontSize: 11, color: "var(--text-muted)", fontFamily: "Hanken Grotesk" }}>{m.aantal} boekingen · {m.uren}u</span>
+                              <span style={{ fontSize: 11, color: "var(--text-muted)", fontFamily: "Hanken Grotesk" }}>{boekingenTekst(m.aantal)} · {m.uren}u</span>
                             </div>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: 4, background: "var(--accent)", borderRadius: 9999, padding: "6px 14px" }}>

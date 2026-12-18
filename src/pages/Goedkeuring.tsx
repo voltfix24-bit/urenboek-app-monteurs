@@ -1,3 +1,4 @@
+import { bevestigGoedkeurenTekst, boekingenTekst, bulkUitlegTekst } from "@/lib/kantoorTeksten";
 import { useState, useEffect, useCallback, Fragment } from "react";
 import { ListSkeleton, GoedkeuringCardSkeleton } from "@/components/ui/Skeletons";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -109,7 +110,7 @@ export default function Goedkeuring() {
     const userEntries = entries.filter((e) => e.medewerker_id === medewerkerId && e.status === "ingediend");
     if (userEntries.length === 0) return;
     const userName = userEntries[0].full_name;
-    if (!window.confirm(`Alle ${userEntries.length} ingediende boekingen van ${userName} in week ${getISOWeek(weekStart)} goedkeuren?`)) return;
+    if (!window.confirm(bevestigGoedkeurenTekst(userEntries.length, userName, getISOWeek(weekStart)))) return;
     const ids = userEntries.map((e) => e.id);
     if (!await mutate(supabase.from("uren_boekingen").update({ status: "goedgekeurd", approved_by: myProfileId }).in("id", ids))) return;
     toast.success(`${userEntries.length} ${userEntries.length === 1 ? "boeking" : "boekingen"} van ${userName} goedgekeurd`, {
@@ -265,7 +266,7 @@ export default function Goedkeuring() {
               <div>
                 <span className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{userEntries[0]?.full_name ?? name}</span>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>{userEntries.length} boekingen · {totalHours}u</span>
+                  <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>{boekingenTekst(userEntries.length)} · {totalHours}u</span>
                   {pendingCount > 0 && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ background: "var(--warn-light)", color: "var(--warn-text)" }}>{pendingCount} open</span>}
                 </div>
               </div>
@@ -341,7 +342,7 @@ export default function Goedkeuring() {
               <div className="space-y-2">
                 {Object.entries(grouped).filter(([, es]) => es.some((e) => e.status === "ingediend")).map(([id, es]) => (
                   <button key={id} type="button" onClick={() => approveAllForUser(id)} className="w-full rounded-xl text-sm font-semibold px-3" style={{ minHeight: 48, border: "1px solid var(--accent-border)", background: "var(--accent-light)", color: "var(--accent)" }}>
-                    Alle ingediende uren van deze week goedkeuren · {es[0].full_name} ({es.filter((e) => e.status === "ingediend").length})
+                    Ingediende boekingen van deze week goedkeuren · {es[0].full_name} ({es.filter((e) => e.status === "ingediend").length})
                   </button>
                 ))}
               </div>
@@ -364,7 +365,7 @@ export default function Goedkeuring() {
                       <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-xs font-bold" style={{ color: "#fff" }}>{name.charAt(0).toUpperCase()}</div>
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sm truncate" style={{ color: "var(--text-primary)" }}>{name}</p>
-                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>{userEntries.length} boekingen · {totalHours}u</p>
+                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>{boekingenTekst(userEntries.length)} · {totalHours}u</p>
                       </div>
                       {pendingCount > 0 && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ background: "var(--warn-light)", color: "var(--warn-text)" }}>{pendingCount}</span>}
                     </div>
@@ -635,10 +636,11 @@ export default function Goedkeuring() {
           {bulkGroepen.length > 1 && (
             <div className="w-full mx-auto" style={{ maxWidth: 700, marginBottom: 16 }}>
               <button onClick={keurBulkGoed} disabled={!!busyGroep}
-                className="rounded-lg px-3 inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50"
-                style={{ height: 32, fontSize: 13, color: "var(--accent-dark)", background: "var(--accent-light)", border: "1px solid var(--accent-border)" }}>
-                <CheckCheck size={14} /> Alles zonder afwijking goedkeuren ({bulkGroepen.length})
+                className="rounded-lg px-3 inline-flex items-center gap-1.5 text-left focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50"
+                style={{ minHeight: 32, fontSize: 13, color: "var(--accent-dark)", background: "var(--accent-light)", border: "1px solid var(--accent-border)" }}>
+                <CheckCheck size={14} /> Zonder afwijking goedkeuren ({bulkGroepen.length})
               </button>
+              <p style={{ fontSize: 12, lineHeight: 1.45, color: "var(--text-muted)", marginTop: 6 }}>{bulkUitlegTekst(bulkGroepen.length)}</p>
             </div>
           )}
 
@@ -658,6 +660,7 @@ export default function Goedkeuring() {
                   dagen={group.dagen}
                   busy={busyGroep === group.id}
                   goedgekeurdLabel={group.goedgekeurdLabel}
+                  conceptAantal={group.entries.filter(e => e.status === "concept").length}
                   onApprove={() => keurGroepGoed(group)}
                   onReject={(reden) => keurGroepAf(group, reden)}
                 />

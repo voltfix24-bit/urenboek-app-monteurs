@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Check, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
+import { boekingenTekst, conceptWaarschuwing } from "@/lib/kantoorTeksten";
 
 export interface WeekstaatDag {
   id: string;
@@ -20,6 +21,8 @@ interface Props {
   dagen: WeekstaatDag[];
   contractUren?: number;
   goedgekeurdLabel?: string | null;
+  /** Aantal boekingen in deze weekstaat dat nog concept is. Alleen voor de waarschuwing. */
+  conceptAantal?: number;
   busy?: boolean;
   onApprove: () => void;
   onReject: (reden: string) => void;
@@ -40,7 +43,7 @@ export function nettNaam(naam: string) {
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1";
 
 export function WeekstaatCard({
-  naam, status, dagen, contractUren = 40, goedgekeurdLabel, busy = false, onApprove, onReject,
+  naam, status, dagen, contractUren = 40, goedgekeurdLabel, conceptAantal = 0, busy = false, onApprove, onReject,
 }: Props) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -114,7 +117,7 @@ export function WeekstaatCard({
             <div className="min-w-0">
               <p className="truncate" style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)" }}>{naam}</p>
               <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                {fmtUren(totaalUren).replace("u", " uur")} · {dagen.length} {dagen.length === 1 ? "dag" : "dagen"}
+                {fmtUren(totaalUren).replace("u", " uur")} · {boekingenTekst(dagen.length)}
               </p>
             </div>
           </div>
@@ -133,7 +136,7 @@ export function WeekstaatCard({
               <span className="text-[13px] truncate" style={{ color: "var(--text-primary)" }}>
                 {format(new Date(dagen[0].datum + "T12:00:00"), "EEEEEE", { locale: nl })} – {format(new Date(dagen[dagen.length - 1].datum + "T12:00:00"), "EEEEEE", { locale: nl })}
                 {" · "}{nettNaam(eersteDag.projectNaam)}{eersteDag.taak ? ` · ${eersteDag.taak}` : ""}
-                {" · "}{fmtUren(eersteDag.uren)} per dag
+                {" · "}{fmtUren(eersteDag.uren)} per boeking
               </span>
               <span className="text-[13px] tabular-nums shrink-0" style={{ color: "var(--text-primary)" }}>{fmtUren(totaalUren)}</span>
             </div>
@@ -143,7 +146,7 @@ export function WeekstaatCard({
         {/* Voortgang */}
         <div style={{ marginTop: 16 }}>
           <div className="flex items-center justify-between" style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>
-            <span>{fmtUren(totaalUren).replace("u", "")} van {contractUren} uur</span>
+            <span title="Richtwaarde voor een volle week, niet de contracturen van deze medewerker">{fmtUren(totaalUren).replace("u", "")} van {contractUren} uur (richtwaarde)</span>
             <span>{pct}%</span>
           </div>
           <div style={{ height: 4, borderRadius: 2, background: "var(--approval-metric)", overflow: "hidden" }}>
@@ -151,6 +154,13 @@ export function WeekstaatCard({
           </div>
         </div>
       </div>
+
+      {status === "ingediend" && conceptWaarschuwing(conceptAantal) && (
+        <p role="note" className="flex items-start gap-1.5" style={{ fontSize: 12, lineHeight: 1.45, color: "var(--warn-text)", background: "var(--warn-light)", borderTop: "1px solid var(--approval-divider)", padding: "8px 1.25rem" }}>
+          <AlertTriangle size={14} aria-hidden className="shrink-0" style={{ marginTop: 2 }} />
+          <span>{conceptWaarschuwing(conceptAantal)}</span>
+        </p>
+      )}
 
       {/* Actiebalk */}
       {status === "ingediend" ? (
@@ -165,7 +175,7 @@ export function WeekstaatCard({
             <button type="button" disabled={busy} onClick={() => { setReden(""); setRejectOpen(true); }}
               className={`w-full sm:w-[120px] rounded-lg text-[13px] transition-colors disabled:opacity-50 hover:bg-[var(--danger-light)] ${focusRing}`}
               style={{ height: 32, color: "var(--danger)", background: "transparent", border: "1px solid var(--danger-border)" }}>
-              Afwijzen
+              Afkeuren
             </button>
             <button type="button" disabled={busy} onClick={onApprove}
               className={`w-full sm:w-[120px] rounded-lg text-[13px] inline-flex items-center justify-center gap-1.5 transition-opacity disabled:opacity-50 hover:opacity-90 ${focusRing}`}
@@ -201,7 +211,7 @@ export function WeekstaatCard({
                 onClick={() => { onReject(reden.trim()); setRejectOpen(false); }}
                 className={`rounded-lg px-3 text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50 ${focusRing}`}
                 style={{ height: 32, color: "#fff", background: "var(--danger)", border: "none" }}>
-                <X size={14} /> Afwijzen
+                <X size={14} /> Afkeuren
               </button>
             </div>
           </div>

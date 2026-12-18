@@ -71,6 +71,8 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
   const dagMax = dagRegels.reduce((s, r) => s + geplandeUren(r), 0);
   const overig = dagBoekingen.filter((b) => b.status !== "afgekeurd" && b.id !== bestaand?.id).reduce((s, b) => s + b.uren, 0);
   const ruimte = boekingsRuimte(dagMax, overig);
+  // Alleen weergave: bij een volle dag weigert boek() hieronder; dan geen belofte van een overurenmelding tonen.
+  const dagVol = ruimte <= 0;
   const alGoedgekeurd = dagBoekingen.some((b) => b.project_id === eerste.project_id && b.status === "goedgekeurd");
   const locatie = locatieVan(eerste) ?? eerste.project_naam;
   const datumKort = format(new Date(eerste.datum + "T12:00:00"), "EEE d MMM", { locale: nl });
@@ -192,10 +194,9 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
             {verschil > 0 ? (
               <>
                 <span className="md-pil md-num" style={{ background: "#F5B400", color: "#081C33" }}>{fmtDuur(verschil)} meer dan gepland</span>
-                <p style={{ fontSize: 13, color: "#9DB8D6", marginTop: 6 }}>{totaal / 60 <= ruimte ? "Past nog binnen je geplande uren van deze dag"
+                {!dagVol && <p style={{ fontSize: 13, color: "#9DB8D6", marginTop: 6 }}>{totaal / 60 <= ruimte ? "Past nog binnen je geplande uren van deze dag"
                   : isAnder ? "Meer dan gepland indienen kan alleen na een aangepaste planning"
-                  : ruimte > 0 ? `Je dient ${fmtDuur(ruimte * 60)} in. De rest gaat als aparte overurenmelding naar je planner`
-                  : "Gaat als aparte overurenmelding naar je planner"}</p>
+                  : `Je dient ${fmtDuur(ruimte * 60)} in. De rest gaat als aparte overurenmelding naar je planner`}</p>}
               </>
             ) : verschil < 0 ? (
               <span className="md-pil md-num" style={{ background: "#1A4675", color: "#C9DDF2" }}>{fmtDuur(-verschil)} minder dan gepland</span>
@@ -211,6 +212,11 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
                 style={{ background: "#123459", color: "#fff", fontSize: 15, border: fout ? "1px solid #F5B400" : "1px solid transparent" }} />
               {fout && <p role="alert" style={{ fontSize: 13, color: "#F5B400", marginTop: 4 }}>Schrijf kort waarom het afweek van de planning.</p>}
             </div>
+          )}
+          {dagVol && !alGoedgekeurd && (
+            <p role="status" className="rounded-xl p-3 mb-3" style={{ background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)", fontSize: 13, lineHeight: 1.45, color: "#C9DDF2" }}>
+              Deze dag is vol: de geplande uren zijn al ingediend. Indienen voor deze klus kan nu niet. Was het meer, vraag je planner dan om de planning aan te passen.
+            </p>
           )}
           <button type="button" className="md-btn-primair w-full sticky bottom-0" disabled={bezig} onClick={boek}>
             {bezig ? "Bezig…" : `${fmtDuur(totaal)} uur indienen`}

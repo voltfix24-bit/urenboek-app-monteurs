@@ -1,3 +1,4 @@
+import { kopieerTekst } from "@/lib/klembord";
 import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -138,7 +139,7 @@ export default function ContractAanmaken() {
           <div className="flex items-center gap-2">
             <code className="text-[10px] break-all flex-1" style={{ color: "var(--accent)" }}>{ondertekeningsLink}</code>
             <button
-              onClick={() => { navigator.clipboard.writeText(ondertekeningsLink); toast.success("Link gekopieerd"); }}
+              onClick={async () => { if (await kopieerTekst(ondertekeningsLink)) toast.success("Link gekopieerd"); else toast.error("Kopiëren is niet gelukt. Selecteer de link hierboven en kopieer hem zelf."); }}
               className="shrink-0 px-2 py-1 rounded text-[10px] font-medium"
               style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
               Kopieer

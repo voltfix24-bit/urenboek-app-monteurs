@@ -11,27 +11,13 @@ import { useMijnPlanning } from "@/hooks/useMonteurData";
 import { useMijnMeldingen, useMijnStukwerk, useStukwerkDoorgeven } from "@/hooks/useStukwerk";
 import { locatieVan } from "@/lib/monteurView";
 import { STUK_TYPE_VOLGORDE, aantalMetNaam, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
-import { afgehandeld, blokStatus, doorgeefHint, effectiefPlan, maakLijnen, meldingOpen, type Melding, type Uitkomst } from "@/lib/stukwerk/regels";
+import { afgehandeld, blokStatus, doorgeefHint, effectiefPlan, maakLijnen, meldingOpen, type Uitkomst } from "@/lib/stukwerk/regels";
+import { statusRegels } from "@/lib/stukwerk/statusTekst";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const OPTIES: { m: Uitkomst; label: string }[] = [{ m: "plan", label: "Volgens planning" }, { m: "minder", label: "Minder dan gepland" }, { m: "meer", label: "Meer dan gepland" }];
 const veld = { borderRadius: 12, border: "1px solid #4A6F96", background: "#123459", color: "#fff", fontSize: 15 } as const;
-
-/** Waar de melding nu staat: doorgegeven, melding bij de uitvoerder, meerwerkbesluit en akkoord van kantoor. Alleen weergave. */
-function statusRegels(m: Melding, opdrachtgever: string): string[] {
-  const extra = m.regels.filter((r) => r.uitgevoerd > r.gepland);
-  const uit: string[] = ["Je aantallen zijn doorgegeven."];
-  if (extra.length) {
-    uit.push(m.extra_gemeld === true ? `Extra werk is gemeld bij de uitvoerder van ${opdrachtgever}. Dat is nog geen goedkeuring.` : `Extra werk is nog niet gemeld bij de uitvoerder van ${opdrachtgever}.`);
-    const besluit = extra.some((r) => r.meerwerk_status === "afgewezen") ? "Meerwerk afgewezen. De extra stuks tellen niet mee."
-      : extra.every((r) => r.meerwerk_status === "goedgekeurd") ? "Meerwerk goedgekeurd." : "Er is nog geen besluit over het meerwerk.";
-    uit.push(besluit);
-  }
-  const akkoord = m.regels.filter((r) => r.akkoord).length;
-  uit.push(akkoord === 0 ? "Kantoor heeft nog geen akkoord gegeven." : akkoord === m.regels.length ? "Kantoor heeft akkoord gegeven." : "Kantoor heeft op een deel akkoord gegeven.");
-  return uit;
-}
 
 function Scherm({ titel, sub, terug, children, voet }: { titel: string; sub?: string; terug: string; children: React.ReactNode; voet?: React.ReactNode }) {
   return (

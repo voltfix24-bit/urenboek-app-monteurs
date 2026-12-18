@@ -7,7 +7,7 @@ import { KLEUR, Label, type Thema } from "./WeekproductieOverzicht";
 
 const MEERWERK = {
   open: "Meerwerk nog niet goedgekeurd.",
-  goedgekeurd: "Meerwerk goedgekeurd door Circet.",
+  goedgekeurd: "Meerwerk goedgekeurd.",
   afgewezen: "Meerwerk afgewezen: de extra stuks tellen niet mee.",
   nvt: "Meerwerk nog niet beoordeeld.",
 } as const;
@@ -74,7 +74,7 @@ export function WeekproductieDetail({ regel, thema, metTitel = true }: { regel: 
         {regel.klussen.map((e) => <Klus key={e.klus.id} e={e} thema={thema} />)}
       </ul>
       <p style={{ fontSize: 12, lineHeight: 1.45, color: k.meta, padding: d ? "0 4px" : 0 }}>
-        Gemeld bij de uitvoerder is nog geen goedgekeurd meerwerk. Extra stuks tellen pas mee na een meerwerkbesluit en akkoord van kantoor.
+        Gemeld bij de uitvoerder is nog geen goedgekeurd meerwerk. Het meerwerkbesluit en het akkoord van kantoor staan los van elkaar: extra stuks tellen pas mee als beide er zijn.
       </p>
     </div>
   );

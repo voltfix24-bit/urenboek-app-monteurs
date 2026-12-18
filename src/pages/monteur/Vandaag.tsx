@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addDays, format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { Navigation, Phone, ShieldCheck, MessageCircle, Clock, CheckCircle2, XCircle, Send, WifiOff, Wrench, CalendarDays, AlertTriangle, Package } from "lucide-react";
+import { Navigation, Phone, ShieldCheck, MessageCircle, Clock, CheckCircle2, XCircle, Send, PencilLine, WifiOff, Wrench, CalendarDays, AlertTriangle, Package } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +13,7 @@ import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSh
 import { useCollegaNamen, useGelezenStatus, useMijnBoekingen, useMijnPlanning } from "@/hooks/useMonteurData";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
 import { doorgeefPad } from "@/components/monteur/StukwerkKlusKaart";
-import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, heeftNogTeBoekenKlussen, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, type LocatieGroep } from "@/lib/monteurView";
+import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, heeftNogTeBoekenKlussen, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, urenVandaagStatus, type LocatieGroep } from "@/lib/monteurView";
 
 const dagLabel = (d: string, patroon = "EEE d MMM") => format(new Date(d + "T12:00:00"), patroon, { locale: nl });
 
@@ -136,12 +136,13 @@ export default function Vandaag() {
     </div>
   );
 
-  const geldig = boekingen.filter((b) => b.status !== "afgekeurd");
+  const urenStatus = urenVandaagStatus(boekingen);
   const nogTeBoeken = heeftNogTeBoekenKlussen(urenRegels, boekingen);
   const urenRechts = !urenGroepen.length || nogTeBoeken ? null
-    : boekingen.some((b) => b.status === "afgekeurd") && !geldig.length ? <Pil soort="afgekeurd" icon={XCircle}>Afgekeurd</Pil>
-    : geldig.length && geldig.every((b) => b.status === "goedgekeurd") ? <Pil soort="goedgekeurd" icon={CheckCircle2}>Goedgekeurd</Pil>
-    : geldig.length ? <Pil soort="ingediend" icon={Send}>Ingediend</Pil> : null;
+    : urenStatus === "afgekeurd" ? <Pil soort="afgekeurd" icon={XCircle}>Afgekeurd</Pil>
+    : urenStatus === "goedgekeurd" ? <Pil soort="goedgekeurd" icon={CheckCircle2}>Goedgekeurd</Pil>
+    : urenStatus === "concept" ? <Pil soort="neutraal" icon={PencilLine}>Concept</Pil>
+    : urenStatus === "ingediend" ? <Pil soort="ingediend" icon={Send}>Ingediend</Pil> : null;
 
   const morgenMeta = morgenGroepen.length ? morgenGroepen.map((g) => g.locatie ?? g.regels[0].project_naam).join(" · ") : "Nog niets gepland";
   const toonMorgenBoven = naDrie && morgenGroepen.length > 0;
@@ -182,7 +183,7 @@ export default function Vandaag() {
         {stukFout && <Rij icon={AlertTriangle} titel="Stukwerk kon niet worden geladen" meta="Probeer het later opnieuw" />}
         {klussenVandaag.map((k) => <Rij key={k.id} icon={Package} titel="Aantallen doorgeven" meta={data?.offline ? "Geen verbinding, geef ze later door" : `${locatieVan(k) ?? k.project_naam} · na deze klus`} chevron onClick={data?.offline ? undefined : () => navigate(doorgeefPad(k.id, k.datum))} />)}
         {urenGroepen.length > 0 && !stukFout && (
-          urenRechts ? <Rij icon={Clock} titel="Uren vandaag" meta={klussenVandaag.length > 0 ? "Voor je werk op uurbasis · bekijk in Uren" : "Bekijk in Uren"} rechts={urenRechts} onClick={() => navigate("/uren")} />
+          urenRechts ? <Rij icon={Clock} titel="Uren vandaag" meta={urenStatus === "concept" ? "Nog niet ingediend · bekijk in Uren" : klussenVandaag.length > 0 ? "Voor je werk op uurbasis · bekijk in Uren" : "Bekijk in Uren"} rechts={urenRechts} onClick={() => navigate("/uren")} />
             : <Rij icon={Clock} titel="Uren boeken" meta={data?.offline ? "Geen verbinding, boek ze later" : klussenVandaag.length > 0 ? "Voor je werk op uurbasis" : "Na je werkdag"} chevron onClick={data?.offline ? undefined : () => setSheet(true)} />
         )}
         {!toonMorgenBoven && <Rij icon={CalendarDays} titel={<span className="capitalize">Morgen · {dagLabel(morgen)}</span>} meta={morgenMeta} chevron onClick={() => navigate(`/planning?dag=${morgen}`)} />}

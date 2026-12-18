@@ -1,7 +1,8 @@
 // Alleen presentatie: zet een fout om in een Nederlandse zin voor de gebruiker.
 // Bekende technische of Engelse meldingen worden vertaald of vervangen door de meegegeven terugval;
 // een inhoudelijke Nederlandse melding (validatie, bedrijfsregel) blijft staan zoals hij is.
-// De oorspronkelijke fout gaat altijd naar de console, zodat de diagnose bewaard blijft.
+// Naar de console gaat alleen een korte, geschoonde samenvatting (soort, code, ingekorte melding):
+// nooit het foutobject zelf en geen e-mailadressen, tokens, lange nummers of webadressen met parameters.
 
 export const APP_NAAM = "TerreVolt Werkboek";
 export const APP_NAAM_KORT = "Werkboek";
@@ -45,8 +46,41 @@ export function isTechnischeMelding(tekst: string): boolean {
  */
 export function foutTekst(fout: unknown, terugval: string): string {
   const ruw = ruweTekst(fout).trim();
-  if (fout) console.error("[Werkboek]", fout);
+  if (fout) console.error("[Werkboek]", veiligeDiagnose(fout));
   if (!ruw) return terugval;
   for (const [patroon, tekst] of VERTALINGEN) if (patroon.test(ruw)) return tekst;
-  return isTechnischeMelding(ruw) ? terugval : ruw;
+  return isTechnischeMelding(ruw) ? terugval : metWerkboekNaam(ruw);
+}
+
+/**
+ * Oude appnamen in een tekst van de server vervangen door de huidige naam. Alleen hele woorden,
+ * dus geen technische sleutels zoals `urenapp_project_id` en geen vaktermen zoals "urenboeking".
+ */
+export function metWerkboekNaam(tekst: string): string {
+  return tekst
+    .replace(/(^|[^\p{L}\p{N}_-])(?:(?:de|het)\s+)?(?:urenboek|uren-?app)(?![\p{L}\p{N}_])/giu, `$1${APP_NAAM_KORT}`);
+}
+
+const kort = (v: unknown): string | undefined =>
+  typeof v === "string" && /^[\w.-]{1,40}$/.test(v) ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : undefined;
+
+/** Haalt herleidbare gegevens uit een melding: e-mailadressen, tokens, lange nummers en parameters van webadressen. */
+export function schoonDiagnoseTekst(tekst: string): string {
+  return tekst
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[e-mail]")
+    .replace(/\beyJ[\w-]+(?:\.[\w-]+){1,2}/g, "[token]")
+    .replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, "$1")
+    .replace(/\b(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{16,}\b/g, "[code]")
+    .replace(/\+?\d[\d\s().-]{5,}\d/g, "[nummer]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+}
+
+/** Korte samenvatting voor de console: alleen soort, code, status en een geschoonde melding. Nooit het object zelf. */
+export function veiligeDiagnose(fout: unknown): string {
+  const f = (typeof fout === "object" && fout ? fout : {}) as { name?: unknown; code?: unknown; status?: unknown };
+  const delen = [kort(f.name), kort(f.code) && `code ${kort(f.code)}`, kort(f.status) && `status ${kort(f.status)}`].filter(Boolean);
+  const melding = schoonDiagnoseTekst(ruweTekst(fout));
+  return [delen.join(" · "), melding].filter(Boolean).join(": ") || "onbekende fout";
 }

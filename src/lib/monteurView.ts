@@ -166,3 +166,27 @@ export function weekKop(weekStart: string, vandaag: string): string {
   const nr = `week ${isoWeek(weekStart)}`;
   return weken === 0 ? `Deze week · ${nr}` : weken === 1 ? `Vorige week · ${nr}` : `Week ${isoWeek(weekStart)}`;
 }
+
+/** Status van "Uren vandaag": een concept is nog niet ingediend en mag dus nooit als ingediend tonen. Alleen weergave. */
+export function urenVandaagStatus(boekingen: BoekingKort[]): "afgekeurd" | "goedgekeurd" | "concept" | "ingediend" | null {
+  const geldig = boekingen.filter((b) => b.status !== "afgekeurd");
+  if (!geldig.length) return boekingen.length ? "afgekeurd" : null;
+  if (geldig.every((b) => b.status === "goedgekeurd")) return "goedgekeurd";
+  if (geldig.some((b) => b.status === "concept")) return "concept";
+  return "ingediend";
+}
+
+/** Tweede regel bij "uren nog boeken": bij één klus de plek, bij meer klussen geen adres van een willekeurige klus. */
+export function vergetenRegel(regels: MijnPlanningRegel[]): string {
+  const klussen = groepeerPerProject(regels);
+  if (klussen.length > 1) return "Controleer je klussen";
+  const r = klussen[0]?.regels[0];
+  return r ? (locatieVan(r) ?? r.project_naam) : "";
+}
+
+/** Tweede regel van een dag in Uren. De afkeurreden gaat voor; daarna de aanwijzing dat er nog een klus open staat. */
+export function dagMeta(o: { status: DagStatus; reden?: string | null; plek?: string; ookStukwerk: boolean; klusOpen: boolean }): string | undefined {
+  if (o.status === "afgekeurd") return `${o.reden || "Geen reden opgegeven"} · tik om opnieuw in te dienen`;
+  if (o.klusOpen && (o.status === "ingediend" || o.status === "goedgekeurd" || o.status === "concept")) return "Klus open · tik om uren te boeken";
+  return o.plek && o.ookStukwerk ? `${o.plek} · ook stukwerk` : o.plek;
+}

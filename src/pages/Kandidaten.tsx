@@ -1,3 +1,4 @@
+import { kopieerTekst } from "@/lib/klembord";
 import { foutTekst } from "@/lib/foutmelding";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -294,7 +295,7 @@ export default function Kandidaten() {
           <div className="flex items-center gap-2">
             <code className="text-[10px] break-all flex-1" style={{ color: "var(--accent)" }}>{link}</code>
             <button
-              onClick={() => { navigator.clipboard.writeText(link); toast.success("Link gekopieerd"); }}
+              onClick={async () => { if (await kopieerTekst(link)) toast.success("Link gekopieerd"); else toast.error("Kopiëren is niet gelukt. Selecteer de link hierboven en kopieer hem zelf."); }}
               className="shrink-0 px-2 py-1 rounded text-[10px] font-medium"
               style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
               Kopieer
@@ -633,8 +634,8 @@ export default function Kandidaten() {
                               return;
                             }
                             const link = `${window.location.origin}/contract/ondertekenen/${data.token}`;
-                            await navigator.clipboard.writeText(link);
-                            toast.success("Nieuwe link gekopieerd");
+                            if (await kopieerTekst(link)) toast.success("Nieuwe link gekopieerd");
+                            else toast.error("De nieuwe link is gemaakt, maar kopiëren is niet gelukt. Kopieer hem hier zelf.", { description: link, duration: 30000 });
                           }}
                           className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg font-medium"
                           style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)", border: "1px solid var(--planning-border-soft)" }}>
