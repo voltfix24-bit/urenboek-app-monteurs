@@ -12,19 +12,21 @@
 
 ## Moet er iets in de Planner veranderen?
 
-Ja, twee kleine dingen. De planning-uitvoer zelf (`list-planning-for-urenapp`) hoeft niet te veranderen.
+Ja, één ding, en dat regel jij zelf in het Planner-project. De planning-uitvoer (`list-planning-for-urenapp`) en de naam van de monteur in de Planner veranderen niet.
 
-1. Naam gelijk trekken: monteur "Khalil Ragdou" hernoemen naar "Khalil Rahdou" (of andersom in Urenboek, als Ragdou de juiste spelling is). Daarna werkt de bestaande koppelflow voor hem.
-2. `list-masterdata-for-matching` uitbreiden: per project ook `opdrachtgever_naam` meesturen (uit `opdrachtgevers.naam` via `projecten.opdrachtgever_id`). Zonder dat veld kan Urenboek niet zien welke Planner-projecten van Circet zijn.
+- `list-masterdata-for-matching` uitbreiden: per project ook `opdrachtgever_naam` meesturen (uit `opdrachtgevers.naam` via `projecten.opdrachtgever_id`). Zonder dat veld kan Urenboek niet zien welke Planner-projecten van Circet zijn.
+
+De Urenboek-kant bouw ik zo dat hij werkt zodra het veld er is. Zolang het ontbreekt, is de knop "Overnemen en koppelen" uitgeschakeld en staat erbij: "De Planner stuurt de opdrachtgever nog niet mee. Pas eerst de Planner aan; daarna verschijnen de Circet-projecten hier." Er wordt dan niets aangemaakt of gekoppeld.
 
 ## Khalil koppelen en Circet laten meekomen
 
 Ik kan zelf niet als manager handelen en de Planner-kant niet beschrijven. Daarom bouw ik het zo dat jij het met een paar tikken afrondt:
 
-1. Migratie zet opdrachtgever "Circet" klaar en zet stukwerk aan voor alleen Khalil.
-2. In Planner-koppeling komt een blok "Circet-projecten uit de Planner". Het toont de Planner-projecten met opdrachtgever Circet die nog geen Urenboek-project hebben. Eén knop "Overnemen en koppelen" maakt per project een Urenboek-project (casenummer, naam, straat, postcode, stad, opdrachtgever Circet) en koppelt beide kanten via de bestaande koppelfunctie, met terugdraaien als de Planner-kant faalt. Alleen managers; andere projecten worden niet aangeraakt.
-3. Jij koppelt Khalil met de bestaande knop bij Monteurs (na stap 1 van de Planner).
-4. Jij start de bestaande synchronisatie voor de gewenste periode. Andere ongekoppelde monteurs blijven ongekoppeld en komen niet mee.
+1. De naam van profiel 86fe7323-b620-4f55-bcda-813ea8d7bfdd gaat van "Khalil Rahdou" naar "Khalil Ragdou" (de juiste spelling). Verder verandert er niets aan zijn profiel. Daarna herkent de bestaande koppelflow hem.
+2. Migratie zet opdrachtgever "Circet" klaar en zet stukwerk aan voor alleen Khalil.
+3. In Planner-koppeling komt een blok "Circet-projecten uit de Planner". Het toont de Planner-projecten met opdrachtgever Circet die nog geen Urenboek-project hebben. Eén knop "Overnemen en koppelen" maakt per project een Urenboek-project (casenummer, naam, straat, postcode, stad, opdrachtgever Circet) en koppelt beide kanten via de bestaande koppelfunctie, met terugdraaien als de Planner-kant faalt. Alleen managers; andere projecten worden niet aangeraakt.
+4. Jij koppelt Khalil met de bestaande knop bij Monteurs.
+5. Jij start de bestaande synchronisatie voor de gewenste periode. Andere ongekoppelde monteurs blijven ongekoppeld en komen niet mee.
 
 ## Datamodel (nieuwe tabellen, geen wijziging aan bestaande kolommen)
 
@@ -82,14 +84,16 @@ Tests: één klus, twee klussen op één dag, twee bronregels in één cel, blok
 ## Controle na de bouw (alleen kijken)
 
 - Typecheck en alle tests.
-- Database lezen: stukwerk staat alleen aan voor Khalil; nieuwe tabellen zijn leeg; RLS en rechten kloppen; geen regels van anderen gewijzigd.
+- Database lezen: alleen de naam van Khalil is gewijzigd in zijn profiel; stukwerk staat alleen aan voor hem; nieuwe tabellen zijn leeg; RLS en rechten kloppen; geen regels van anderen gewijzigd.
 - Monteursweergave van een andere monteur is onveranderd (alleen als jij daar toestemming voor geeft; anders op code en tests).
 - Niet inloggen als Khalil, niets doorgeven. De schermen met echte Circet-gegevens zijn pas te zien nadat jij de koppeling en synchronisatie hebt gestart.
 - De draft "Circet | Mijn dagbon" blijft onaangeroerd; er wordt niets gepubliceerd.
 
-## Aannames, graag bevestigen of corrigeren
+## Vastgelegde afspraken
 
-1. "Rahdou" is de juiste spelling; de Planner wordt aangepast.
-2. Open melding blokkeert alleen de regels met extra stuks van die klus (zoals in het voorbeeld), niet de regels die volgens planning zijn.
-3. De locatie van een klus is het adres van het Circet-project in de Planner (straat, stad).
-4. Het bestaande project "0012 Circet" blijft zoals het is.
+1. De juiste spelling is "Ragdou". Urenboek wordt aangepast, de Planner niet.
+2. De Planner-aanpassing (`opdrachtgever_naam`) regel jij; Urenboek geeft een duidelijke melding zolang het veld ontbreekt.
+3. Een open melding blokkeert alleen de regels met extra stuks van die klus, niet de regels die volgens planning zijn.
+4. De locatie van een klus is het adres van het Circet-project (straat, stad).
+5. Het bestaande project "0012 Circet" blijft ongemoeid.
+6. Alles wordt in één keer gebouwd. Geen testaccounts, niet inloggen als Khalil, niets doorgeven namens hem.
