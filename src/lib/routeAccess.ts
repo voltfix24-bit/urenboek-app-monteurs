@@ -37,4 +37,7 @@ export const ROUTE_ACCESS: Record<string, AccessCheck> = {
 
   "/kandidaten": (p) => p.zietKandidaten,
   "/kandidaten/:kandidaatId/contract": (p) => p.magContractenBeheren,
+
+  // Proef "Mijn dagbon": alleen managers (beheer + keuren); alleen testgegevens.
+  "/proef/dagbon": (p) => p.zietBeheer && p.magUrenGoedkeuren,
 };

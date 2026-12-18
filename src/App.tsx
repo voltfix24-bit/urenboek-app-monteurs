@@ -52,6 +52,7 @@ const ContractOndertekenen = lazy(() => import("./pages/ContractOndertekenen"));
 const OnboardingWelkom = lazy(() => import("./pages/OnboardingWelkom"));
 const ZiekMelden = lazy(() => import("./pages/ZiekMelden"));
 const VerlofAanvragen = lazy(() => import("./pages/VerlofAanvragen"));
+const DagbonProef = lazy(() => import("./pages/DagbonProef"));
 const Vandaag = lazy(() => import("./pages/monteur/Vandaag"));
 const MonteurUren = lazy(() => import("./pages/monteur/MonteurUren"));
 const StukwerkDoorgeven = lazy(() => import("./pages/monteur/StukwerkDoorgeven"));
@@ -186,6 +187,8 @@ const App = () => (
               <Route path="/kandidaten" element={<RoleRoute check={ROUTE_ACCESS["/kandidaten"]}><L><Kandidaten /></L></RoleRoute>} />
               <Route path="/kandidaten/:kandidaatId/contract" element={<RoleRoute check={ROUTE_ACCESS["/kandidaten/:kandidaatId/contract"]}><L><ContractAanmaken /></L></RoleRoute>} />
               <Route path="/contract/ondertekenen/:token" element={<RB><Suspense fallback={<PageLoader />}><ContractOndertekenen /></Suspense></RB>} />
+
+              <Route path="/proef/dagbon" element={<RoleRoute check={ROUTE_ACCESS["/proef/dagbon"]}><L><DagbonProef /></L></RoleRoute>} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
