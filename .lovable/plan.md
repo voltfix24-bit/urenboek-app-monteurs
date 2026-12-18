@@ -4,7 +4,7 @@
 Iedereen zonder manager- of uitvoerdersrol ziet op elk schermformaat alleen nog de donkere monteursweergave: zelfde kop, menubalk, kleuren, lettertype, lucide-iconen, gegroepeerde lijsten, tegels en onderbladen. Alleen vorm en opbouw veranderen. Geen databasewijzigingen.
 
 ## Vragen aan de eigenaar
-Ik bouw met de voorgestelde keuze, tenzij je anders antwoordt.
+Zonder antwoord bouw ik met het voorstel.
 
 1. **Regel onder het inlogscherm.** Nu staat er "System Online", "v2.4.0-Tactical" en "Support: 0800-VOLT". Alle drie zijn vaste tekst; er bestaat geen support-instelling in de code. Voorstel: alleen het echte versienummer met bouwdatum tonen, de andere twee weg. Wil je wel een supportnummer, dan heb ik het echte nummer nodig.
 2. **Werkvoorbereider (wv).** Je noemt wv bij de monteurs, maar in de app telt wv nu als kantoor: zelfde rechten en schermen als de uitvoerder (weekplanning, projecten, overzicht). Er zijn op dit moment geen wv- of uitvoerdersaccounts. Voorstel: wv houdt de kantoorschermen. Anders verliest wv de weekplanning.
@@ -73,7 +73,7 @@ Mededelingen, Ziek melden, Vrij aanvragen en Mijn orders worden ook door manager
 2. De bestaande pagina gebruikt die hook en ziet er voor managers hetzelfde uit.
 3. Een nieuwe donkere pagina onder `src/pages/monteur/` gebruikt dezelfde hook.
 4. De route kiest de pagina met de regel uit fase 0.
-Zo bestaat elke validatie en opslag één keer.
+Zo bestaat elke validatie één keer.
 
 ### Onderaannemers
 De donkere Planning leest nu alleen de eigen regels via `get_mijn_planning_v1`. Die functie kan geen ploeglid kiezen. Voor een gekozen ploeglid lees ik de planning op dezelfde manier als de oude pagina nu doet (bestaande rechten, geen nieuwe functie) en zet ik die om naar hetzelfde formaat. Uren boeken voor een ploeglid gebruikt het gekozen ploeglid in plaats van het eigen profiel, zoals de oude pagina. Database en rechten blijven ongewijzigd.
@@ -81,7 +81,7 @@ De donkere Planning leest nu alleen de eigen regels via `get_mijn_planning_v1`. 
 ### Bestanden
 - **Aanpassen:** `src/App.tsx`, `src/hooks/useMonteurData.ts`, `src/components/monteur/MonteurShell.tsx`, `MonteurUI.tsx`, `src/components/BottomNav.tsx`, `src/index.css` (alleen `.monteur-dark`), `src/pages/Auth.tsx`, `Setup.tsx`, `ResetPassword.tsx`, `AuthCallback.tsx`, `Onboarding.tsx`, `OnboardingWelkom.tsx`, `ContractOndertekenen.tsx`, `NotFound.tsx`, `Mededelingen.tsx`, `ZiekMelden.tsx`, `VerlofAanvragen.tsx`, `MijnOrders.tsx`, `Profiel.tsx`, `src/pages/monteur/*` (Planning, Vandaag, Uren, Profiel), `src/components/monteur/UrenBoekenSheet.tsx`, `AppErrorBoundary.tsx`, `InstallPrompt.tsx`, `UpdatePrompt.tsx`, `VersionFooter.tsx`, `ui/sonner.tsx`, `ui/Spinner.tsx`, `MonteurSwitcher.tsx`.
 - **Nieuw:** donkere pagina's `MonteurBerichten`, `MonteurChat`, `MonteurZiekMelden`, `MonteurVrijAanvragen`, `MonteurOrders`; donkere onderdelen `profiel/CertificatenDonker`, `ContractDonker`, `FaceIdDonker`; de hooks hierboven; `src/lib/monteurRoutes.ts` (lijst van monteursroutes); tests.
-- **Ongewijzigd:** database, rechten, functies, alle kantoorpagina's, `Planning.tsx`.
+- **Ongewijzigd:** database, rechten, alle kantoorpagina's, `Planning.tsx`.
 - `CertificatenOverzicht`, `CertificatenForm`, `ContractSectie`, `PasskeyBeveiliging` en `HandtekeningCanvas` houden hun logica; waar managers ze ook gebruiken, krijgen ze een donkere weergave ernaast in plaats van een verbouwing.
 
 ### Tests
