@@ -6,12 +6,9 @@ Een uitsluitend leesbaar weekoverzicht voor Khalil en kantoor, automatisch samen
 Geen testaccounts, niet inloggen als Khalil of een andere monteur, niets doorgeven en geen medewerkersgegevens wijzigen. De losse dagbon-draft wordt niet samengevoegd of gepubliceerd.
 
 ## Vastgesteld in de huidige app
-- `useMijnStukwerk` leest eigen stukwerkplanning met correcties via `get_mijn_stukwerk_v1`. Deze leesfunctie geeft geen locatie of opdrachtgevernaam terug; die informatie is beschikbaar via de bestaande eigen-planningfunctie.
-- `useMijnMeldingen` leest de huidige melding en regels bij plannings-id's. Er is één melding per planningsregel en één regel per melding/type; er hoeft geen versiehistorie te worden opgeteld.
-- `useStukwerkKantoor` leest planning, meldingen, correcties, medewerkernaam en projectlocatie. De kantoorpagina haalt nu een vaste marge van drie weken rondom de werkweek op voor blokken.
-- `effectiefPlan` gebruikt de actuele notitie, met kantoorcorrecties als leidende vervanging. `blokPeriode` herkent de periode uit de notitie.
-- De bestaande blokcontrole in het doorgeven gebruikt dezelfde medewerker, hetzelfde project en dezelfde getrimde notitie. De huidige clienthelper `blokStatus` groepeert ruimer: blokregels van hetzelfde project binnen de periode. Het nieuwe leesoverzicht moet verschillende blokken of montages daarom niet onbedoeld samenvoegen.
-- Op alle vier stukwerktabellen staat rijbeveiliging aan: monteurs lezen hun eigen gegevens, managers mogen het kantooroverzicht lezen. Momenteel is alleen Khalil actief ingesteld voor Circet.
+De eigen leesfunctie geeft planning en correcties, maar geen locatie; de bestaande eigen-planningfunctie levert die. Kantoor leest deze gegevens al via `useStukwerkKantoor`. Er is één huidige melding per planning en één regel per melding/type. `effectiefPlan` gebruikt actuele notities met leidende kantoorcorrecties.
+
+De gecontroleerde rijbeveiliging laat eigen gegevens voor monteurs en kantoorlezing voor managers toe. Alleen Khalil staat nu actief voor Circet. De client herkent blokken ruimer dan de doorgeefcontrole; het weekoverzicht moet verschillende bloknotities niet samenvoegen.
 
 ## 1. Schermen en plaats
 
@@ -73,36 +70,33 @@ Beide schermen en de subregel op Planning gebruiken deze functie. De gegevensoph
 - Kantoor: bestaande manager-ophaalwijze hergebruiken, met actieve instellingen voor de filterlijst en een leesbare uitbreiding voor complete blokperiodes.
 - Begin met de geselecteerde week; lees daarna zo nodig de volledige herkende blokperiodes en de meldingen van de bijbehorende planningsregels. Alle leesresultaten ontdubbelen op plannings-id. De laatst geplande blokdag mag niet uit een onvolledige dataset worden afgeleid.
 - Geef laden en fouten expliciet weer. Een mislukte aanvraag mag niet als “0 klussen” of een compleet weektotaal worden getoond.
-- De eigen pagina controleert de actieve Circet-instelling vóór weergave. Andere monteurs zien geen knop en krijgen bij rechtstreeks openen geen overzicht. Bestaande rijbeveiliging blijft leidend voor de gegevens.
+- De eigen pagina vereist een actieve Circet-instelling. Andere monteurs zien geen knop en krijgen ook via de URL geen overzicht; rijbeveiliging blijft leidend.
 - Het kantoortabblad blijft manager-only. Geen verruiming van toegang voor uitvoerders of andere rollen.
 - Meldingen zonder bestaande planning: niet ongemerkt als nul gepland opnemen. Kantoor krijgt een apart aandachtspunt “Planning verwijderd”; bestaande uitgevoerde en akkoord-aantallen blijven herkenbaar op de bewaarde werkdatum. Het eigen overzicht blijft beperkt tot de eigen toegestane gegevens.
 
 ## 4. Technische uitwerking en bestanden
+Nieuw:
+- `src/lib/stukwerk/weekproductie.ts`: pure telling en resultaatmodel.
+- `src/hooks/useWeekproductie.ts`: alleen-lezen gegevenscompositie en actieve instellingen.
+- `src/pages/monteur/MijnWeekproductie.tsx`: donkere pagina.
+- `src/components/stukwerk/WeekproductieOverzicht.tsx` en `WeekproductieDetail.tsx`: gedeelde presentatie met donkere/lichte variant.
+- `src/test/weekproductie.test.ts` plus schermtests: telling, toegang en navigatie.
 
-### Nieuw
-- `src/lib/stukwerk/weekproductie.ts` — pure telling, blokgroepering en resultaatmodel.
-- `src/hooks/useWeekproductie.ts` — alleen-lezen gegevenscompositie voor eigen overzicht, kantoor en actieve instellingen.
-- `src/pages/monteur/MijnWeekproductie.tsx` — donker weekoverzicht en type-detail.
-- `src/components/stukwerk/WeekproductieOverzicht.tsx` — gedeelde presentatie met donkere/lichte variant.
-- `src/components/stukwerk/WeekproductieDetail.tsx` — gedeeld leesdetail.
-- `src/test/weekproductie.test.ts` — telregels met fictieve fixtures.
-- Gerichte schermtests voor knop/toegang, weekpijlen, kantoorfilter en type-detail.
+Aanpassen:
+- `MonteurPlanningMaand.tsx`: knop; kalender behouden.
+- `StukwerkKantoor.tsx`: tabbladen; Klussen-acties behouden.
+- `useStukwerk.ts`: leeshelpers hergebruiken, mutaties ongewijzigd.
+- `App.tsx`, `routeAccess.ts`, `access-control.test.ts`: route/toegang.
+- `src/index.css`: alleen noodzakelijke stijlen in bestaande thema's.
 
-### Aanpassen
-- `src/pages/monteur/MonteurPlanningMaand.tsx` — knop en subregel; kalender blijft behouden.
-- `src/pages/StukwerkKantoor.tsx` — tabbladen en weekproductie; bestaande Klussen-acties blijven behouden.
-- `src/hooks/useStukwerk.ts` — bestaande selecties/ophaalhulpen herbruikbaar maken waar nodig, zonder mutaties te veranderen.
-- `src/App.tsx`, `src/lib/routeAccess.ts`, `src/test/access-control.test.ts` — nieuwe eigen route en toegangstest.
-- `src/index.css` — alleen indien aanvullende stijlen nodig zijn binnen de bestaande donkere monteursstijl en lichte managerstijl.
-
-Week, tabblad, medewerkerfilter en geselecteerd type staan in de URL, zodat teruggaan en verversen dezelfde selectie behouden. Geen tweede berekening in schermcode.
+Week, tabblad, medewerkerfilter en geselecteerd type staan in de URL. Geen tweede berekening in schermcode.
 
 ## 5. Controle na de bouw
 - Tests voor alle gevraagde situaties: minder en extra binnen één type/week, twee klussen op één dag, blok binnen één week, blok over twee weken, onbekend zonder/met correctie, gewijzigde melding, niet doorgegeven, extra met open/goedgekeurd meerwerk.
 - Aanvullend: afgewezen extra met akkoord op het geplande deel, onbekende planning met bestaande melding, wijziging van gepland na doorgeven, jaargrens, lege week, en twee verschillende blokken binnen hetzelfde project.
 - Vergelijk dezelfde fixtures in het eigen en kantooroverzicht: identieke totalen en details.
 - Bestaande tests en foutcontrole uitvoeren in bouwmodus.
-- Visuele controles met uitsluitend fictieve gegevens in een geïsoleerde testomgeving; geen monteuraccount gebruiken en geen gegevens naar Lovable Cloud sturen.
+- Visuele controles met fictieve gegevens, zonder monteuraccount of verzending naar Lovable Cloud.
 - Als een bestaande managersessie beschikbaar is: alleen navigeren, weken/filter/type aanklikken en aantallen naast bestaande records bekijken. Geen akkoord, correctie of verzending uitvoeren.
 - Controleren dat het nieuwe overzicht geen schrijfacties aanroept en dat andere monteurs geen toegang krijgen.
 - Kort opleveren: gewijzigde bestanden, tests, geen databasewijzigingen en precies welke live/telefooncontroles niet mogelijk waren. Niet automatisch publiceren.
