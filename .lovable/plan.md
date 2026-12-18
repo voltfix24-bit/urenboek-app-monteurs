@@ -1,7 +1,7 @@
 # Eén stijl voor de hele monteursapp
 
 ## Doel
-Iedereen zonder manager- of uitvoerdersrol ziet op elk schermformaat alleen nog de donkere monteursweergave: zelfde kop, menubalk, kleuren, lettertype, lucide-iconen, gegroepeerde lijsten, tegels en onderbladen. Alleen vorm en opbouw veranderen. Geen databasewijzigingen.
+Iedereen zonder manager- of uitvoerdersrol ziet op elk schermformaat alleen nog de donkere monteursweergave. Alleen vorm en opbouw veranderen. Geen databasewijzigingen.
 
 ## Vragen aan de eigenaar
 Zonder antwoord bouw ik met het voorstel.
