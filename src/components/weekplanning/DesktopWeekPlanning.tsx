@@ -612,7 +612,7 @@ export default function DesktopWeekPlanning() {
       range: `${format(start, "d MMM", { locale: nl })} – ${format(eind, "d MMM", { locale: nl })}`,
     };
   }), [datums, weekDates, weeksCount]);
-  const weekUrenPerChunk = useMemo(() => weekChunks.map((chunk) => berekenWeekUren(celLijst.filter(celTelt), chunk, berekenUren)), [weekChunks, celLijst]);
+  const weekUrenPerChunk = useMemo(() => weekChunks.map((chunk) => berekenWeekUren(celLijst.filter(celTelt).filter((c) => !(c.project_id && stukwerkSleutels?.has(stukwerkSleutel(c.medewerker_id, c.project_id)))), chunk, berekenUren)), [weekChunks, celLijst, stukwerkSleutels]);
   const bovenWeekgrens = useCallback((medewerkerId: string) => weekChunks.some((chunk, i) => (weekUrenPerChunk[i].get(medewerkerId) ?? 0) > weekgrens), [weekChunks, weekUrenPerChunk, weekgrens]);
 
   // Stap 5: boekingen (alleen lezen) en lege dagen.

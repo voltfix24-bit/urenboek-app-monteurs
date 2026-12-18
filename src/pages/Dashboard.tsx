@@ -296,9 +296,10 @@ export default function Dashboard() {
                   <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                     {todayPlanning.map((m: any) => {
                       const hasBoeking = !!m.boeking;
-                      const chipColor = hasBoeking ? "var(--accent)" : "var(--warn-text)";
-                      const chipBg = hasBoeking ? "var(--accent-light)" : "var(--warn-light)";
-                      const chipLabel = hasBoeking ? `${m.boeking.uren}u GEBOEKT` : "GEEN UREN";
+                      // Stukwerk wordt in stuks doorgegeven en is dus nooit "geen uren".
+                      const chipColor = m.stukwerk ? "var(--text-muted)" : hasBoeking ? "var(--accent)" : "var(--warn-text)";
+                      const chipBg = m.stukwerk ? "var(--bg-surface-2)" : hasBoeking ? "var(--accent-light)" : "var(--warn-light)";
+                      const chipLabel = m.stukwerk ? "STUKWERK" : hasBoeking ? `${m.boeking.uren}u GEBOEKT` : "GEEN UREN";
                       const initials = m.naam?.split(" ").map((n: string) => n[0]).slice(0, 2).join("") || "XX";
                       return (
                         <div key={m.id} style={{ background: "var(--bg-surface)", borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>

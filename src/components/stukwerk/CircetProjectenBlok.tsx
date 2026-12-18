@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Kandidaat { planner_id: string; nummer: string; naam: string; straat: string | null; postcode: string | null; stad: string | null; jaar: number | null; status: string | null; blokkade: string | null }
-interface Resultaat { planner_id: string; uitkomst: "overgenomen" | "overgeslagen" | "teruggedraaid" | "fout"; reden?: string }
+interface Resultaat { planner_id: string; uitkomst: "overgenomen" | "overgeslagen" | "teruggedraaid" | "fout"; reden?: string; nummer?: string }
 
 const BLOKKADE: Record<string, string> = {
   geen_casenummer: "Geen casenummer in de Planner",
@@ -49,7 +49,9 @@ export function CircetProjectenBlok({ cardStyle }: { cardStyle: React.CSSPropert
       const d = await roep({ actie: "overnemen", planner_ids: over.slice(0, MAX).map((k) => k.planner_id) });
       const r = d.resultaten ?? [];
       const ok = r.filter((x) => x.uitkomst === "overgenomen").length;
-      const mis = r.length - ok;
+      const half = r.filter((x) => x.reden === "terugdraaien_mislukt");
+      const mis = r.length - ok - half.length;
+      if (half.length) toast.error(`Let op: ${half.map((x) => x.nummer ?? "een project").join(", ")} staat in Urenboek maar is niet gekoppeld aan de Planner. Verwijder het project of koppel het hieronder.`, { duration: 15000 });
       if (ok) toast.success(`${ok} Circet-${ok === 1 ? "project" : "projecten"} overgenomen en gekoppeld`);
       if (mis) toast.error(`${mis} niet overgenomen; er is niets half blijven staan`);
       await laad();

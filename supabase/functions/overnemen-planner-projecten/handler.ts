@@ -102,7 +102,7 @@ export function createHandler(deps: Deps) {
       if (error) console.error("audit insert error:", error.message);
     };
 
-    const resultaten: { planner_id: string; uitkomst: "overgenomen" | "overgeslagen" | "teruggedraaid" | "fout"; reden?: string; project_id?: string }[] = [];
+    const resultaten: { planner_id: string; uitkomst: "overgenomen" | "overgeslagen" | "teruggedraaid" | "fout"; reden?: string; project_id?: string; nummer?: string }[] = [];
     for (const id of parsed.data.planner_ids) {
       const k = kandidaten.find((x) => x.planner_id === id);
       if (!k) { resultaten.push({ planner_id: id, uitkomst: "overgeslagen", reden: "geen_circet_kandidaat" }); continue; }
@@ -122,7 +122,13 @@ export function createHandler(deps: Deps) {
       if (!gekoppeld) {
         // Terugdraaien: het zojuist aangemaakte project weghalen, zodat er geen halve koppeling blijft staan.
         const { error: delErr } = await admin.from("projects").delete().eq("id", nieuw.id).eq("planner_project_id", k.planner_id);
-        if (delErr) console.error("terugdraaien mislukt:", delErr.message);
+        if (delErr) {
+          // Het project staat er nog, zonder koppeling aan de Planner-kant: eerlijk melden.
+          console.error("terugdraaien mislukt:", delErr.message);
+          await audit(k.planner_id, nieuw.id, "geweigerd", "terugdraaien_mislukt");
+          resultaten.push({ planner_id: id, uitkomst: "fout", reden: "terugdraaien_mislukt", project_id: nieuw.id, nummer: k.nummer });
+          continue;
+        }
         await audit(k.planner_id, nieuw.id, "rolled_back", "planner_link_mislukt");
         resultaten.push({ planner_id: id, uitkomst: "teruggedraaid", reden: "planner_link_mislukt" });
         continue;

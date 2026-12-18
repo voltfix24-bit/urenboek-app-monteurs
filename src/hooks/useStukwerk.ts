@@ -142,7 +142,7 @@ export function useStukwerkKantoorActies() {
     if (error) throw error;
   };
   return {
-    akkoord: useMutation({ retry: false, mutationFn: (a: { regel: MeldingRegel; akkoord: boolean }) => rpc("stukwerk_akkoord_v1", { _regel_id: a.regel.id, _akkoord: a.akkoord }), onSuccess: klaar }),
+    akkoord: useMutation({ retry: false, mutationFn: (a: { regel: MeldingRegel; akkoord: boolean; geplandNu: number }) => rpc("stukwerk_akkoord_v2", { _regel_id: a.regel.id, _akkoord: a.akkoord, _gepland_nu: a.geplandNu }), onSuccess: klaar }),
     meerwerk: useMutation({ retry: false, mutationFn: (a: { regel: MeldingRegel; status: "goedgekeurd" | "afgewezen" | "open" }) => rpc("stukwerk_meerwerk_v1", { _regel_id: a.regel.id, _status: a.status }), onSuccess: klaar }),
     corrigeer: useMutation({ retry: false, mutationFn: (a: { planningId: string; regels: { type: StukType; aantal: number }[] }) => rpc("stukwerk_gepland_corrigeren_v1", { _planning_id: a.planningId, _regels: a.regels }), onSuccess: klaar }),
     overnemen: useMutation({ retry: false, mutationFn: (a: { meldingId: string; regels: { type: StukType; gepland: number }[] }) => rpc("stukwerk_gepland_overnemen_v1", { _melding_id: a.meldingId, _regels: a.regels }), onSuccess: klaar }),

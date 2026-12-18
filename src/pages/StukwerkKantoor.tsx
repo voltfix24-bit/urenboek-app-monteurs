@@ -58,11 +58,16 @@ function GeplandInvullen({ klus, reden }: { klus: KantoorKlus; reden: string | n
   );
 }
 
-function Controle({ regel, klus }: { regel: MeldingRegel; klus: KantoorKlus }) {
+/** `geplandNu` is wat er nu gepland staat; null als dat niet zeker is of afwijkt van de melding. */
+function Controle({ regel, klus, geplandNu }: { regel: MeldingRegel; klus: KantoorKlus; geplandNu: number | null }) {
   const { akkoord, meerwerk } = useStukwerkKantoorActies();
   const m = klus.melding!;
   const extra = heeftExtra(regel);
   const bezig = akkoord.isPending || meerwerk.isPending;
+  // Zolang gepland niet vaststaat, beslist kantoor niets: eerst het nieuwe aantal overnemen of invullen.
+  if (geplandNu === null) return regel.akkoord
+    ? <button type="button" disabled={bezig} className="text-xs underline" style={{ color: "var(--warn-text)" }} onClick={() => akkoord.mutate({ regel, akkoord: false, geplandNu: regel.gepland }, { onError: fout })}>Akkoord intrekken</button>
+    : <span className="text-xs" style={{ color: "var(--warn-text)" }}>Eerst gepland aantal bijwerken</span>;
   if (extra && !magMeerwerkBeoordelen(regel, m)) return <span className="text-xs" style={{ color: "var(--text-muted)" }}>Wacht op melding</span>;
   return (
     <div className="flex flex-wrap gap-2">
@@ -73,7 +78,7 @@ function Controle({ regel, klus }: { regel: MeldingRegel; klus: KantoorKlus }) {
         </>
       )}
       {magAkkoord(regel, m) && (
-        <button type="button" disabled={bezig} aria-pressed={regel.akkoord} onClick={() => akkoord.mutate({ regel, akkoord: !regel.akkoord }, { onError: fout })}
+        <button type="button" disabled={bezig} aria-pressed={regel.akkoord} onClick={() => akkoord.mutate({ regel, akkoord: !regel.akkoord, geplandNu }, { onError: fout })}
           style={{ ...knop, background: regel.akkoord ? "var(--accent-light)" : "var(--bg-surface)", color: regel.akkoord ? "var(--accent)" : "var(--text-primary)", border: `1px solid ${regel.akkoord ? "var(--accent-border)" : "var(--planning-border-soft)"}` }}>
           {regel.akkoord ? `Akkoord ✓${regel.akkoord_aantal != null && regel.akkoord_aantal !== regel.uitgevoerd ? ` (${regel.akkoord_aantal})` : ""}` : "Akkoord"}
         </button>
@@ -104,6 +109,8 @@ function KlusBlok({ klus, alle }: { klus: KantoorKlus; alle: KantoorKlus[] }) {
   const wachtBlok = !!blok && !blok.isLaatsteDag && !m;
   const chip: Chip = !klus.rij ? CHIP.weg : m ? (meldingOpen(m) ? CHIP.open : CHIP.ok) : wachtBlok ? CHIP.blok : plan?.controleren ? CHIP.controle : CHIP.wacht;
   const verschoven = m && plan && !plan.controleren ? planningVerschoven(plan.items.map((i) => ({ type: i.type, aantal: i.aantal })), m.regels) : [];
+  // Besluiten kunnen alleen als de planning nog bestaat, zeker te lezen is en gelijk is aan de melding.
+  const geplandVast = !!m && !!plan && !plan.controleren && verschoven.length === 0;
   const rijen: { type: StukType; gepland: number; regel: MeldingRegel | null }[] = m
     ? [...m.regels].sort((a, b) => STUK_TYPE_VOLGORDE.indexOf(a.type) - STUK_TYPE_VOLGORDE.indexOf(b.type)).map((r) => ({ type: r.type, gepland: r.gepland, regel: r }))
     : (plan?.items ?? []).map((i) => ({ type: i.type, gepland: i.aantal, regel: null }));
@@ -146,7 +153,7 @@ function KlusBlok({ klus, alle }: { klus: KantoorKlus; alle: KantoorKlus[] }) {
                     <td className="px-3 py-2.5 text-right font-bold" style={{ fontFamily: "DM Mono, monospace" }}>{regel ? regel.uitgevoerd : "–"}</td>
                     <td className="px-3 py-2.5 text-right font-bold" style={{ fontFamily: "DM Mono, monospace", color: d < 0 ? "var(--warn-text)" : d > 0 ? "var(--info-text, #4A3FB8)" : "var(--accent)" }}>{regel ? (d === 0 ? "0" : `${d > 0 ? "+" : "−"}${Math.abs(d)}`) : ""}</td>
                     <td className="px-3 py-2.5" style={{ color: t?.let ? "var(--warn-text)" : "var(--text-secondary)" }}>{t?.tekst ?? ""}</td>
-                    <td className="px-3 py-2.5">{regel ? <Controle regel={regel} klus={klus} /> : <span className="text-xs" style={{ color: "var(--text-muted)" }}>Wacht op {klus.medewerker_naam.split(" ")[0]}</span>}</td>
+                    <td className="px-3 py-2.5">{regel ? <Controle regel={regel} klus={klus} geplandNu={geplandVast ? regel.gepland : null} /> : <span className="text-xs" style={{ color: "var(--text-muted)" }}>Wacht op {klus.medewerker_naam.split(" ")[0]}</span>}</td>
                   </tr>
                 );
               })}
@@ -156,7 +163,8 @@ function KlusBlok({ klus, alle }: { klus: KantoorKlus; alle: KantoorKlus[] }) {
       )}
 
       {plan && plan.overig.length > 0 && !wachtBlok && <p className="px-3 py-2 text-xs" style={{ color: "var(--text-muted)", borderTop: "1px solid var(--planning-border-soft)" }}>Overig werk (telt niet als stuk): {plan.overig.join(", ")}</p>}
-      {m && plan?.controleren && <p className="px-3 py-2 text-xs" style={{ color: "var(--warn-text)", borderTop: "1px solid var(--planning-border-soft)" }}>De notitie is na het doorgeven gewijzigd en is niet meer zeker te lezen: {plan.controleReden}</p>}
+      {m && plan?.controleren && <div style={{ borderTop: "1px solid var(--planning-border-soft)" }}><GeplandInvullen klus={klus} reden={`De notitie is niet zeker te lezen (${plan.controleReden}).`} /></div>}
+      {m && !klus.rij && <p className="px-3 py-2 text-xs" style={{ color: "var(--warn-text)", borderTop: "1px solid var(--planning-border-soft)" }}>De planning van deze klus is verwijderd; het geplande aantal is niet meer te controleren.</p>}
       {m && verschoven.length > 0 && (
         <div className="px-3 py-2 flex items-center gap-3 flex-wrap text-sm" style={{ borderTop: "1px solid var(--planning-border-soft)", background: "var(--warn-bg, #FBEFC9)", color: "var(--warn-text)" }}>
           <span className="flex-1">Planning gewijzigd na doorgeven: {verschoven.map((v) => `${typeNaam(v.type)} was ${v.was}, nu ${v.nu}`).join("; ")}.</span>

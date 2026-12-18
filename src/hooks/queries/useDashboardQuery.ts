@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { queryKeys } from "@/lib/queryKeys";
 import { format, startOfISOWeek, addDays } from "date-fns";
 import { volledigAdres } from "@/lib/utils";
+import { laadStukwerkSleutels, stukwerkSleutel } from "@/lib/stukwerk/sleutels";
 
 interface ZonderOrderMonteur {
   id: string;
@@ -112,11 +113,12 @@ async function fetchDashboard(): Promise<DashboardData> {
     ]);
     const profMap = new Map((profs ?? []).map((p: any) => [p.id, p.full_name]));
     const projMap = new Map((projs ?? []).map((p: any) => [p.id, p]));
+    const stukwerk = await laadStukwerkSleutels();
     const boekMap = new Map<string, { uren: number; status: string }>();
     (boekData ?? []).forEach((b: any) => { boekMap.set(b.medewerker_id, { uren: Number(b.uren), status: b.status }); });
     todayPlanning = plan.map((p: any) => {
       const proj = projMap.get(p.project_id) || {};
-      return { ...p, naam: profMap.get(p.medewerker_id) || "Onbekend", project: (proj as any).naam || "Onbekend", projectAdres: volledigAdres(proj as any), starttijd: p.starttijd?.slice(0, 5), eindtijd: p.eindtijd?.slice(0, 5), activiteit: p.activiteit || null, activiteit_kleur: p.activiteit_kleur || null, boeking: boekMap.get(p.medewerker_id) || null };
+      return { ...p, naam: profMap.get(p.medewerker_id) || "Onbekend", project: (proj as any).naam || "Onbekend", projectAdres: volledigAdres(proj as any), starttijd: p.starttijd?.slice(0, 5), eindtijd: p.eindtijd?.slice(0, 5), activiteit: p.activiteit || null, activiteit_kleur: p.activiteit_kleur || null, boeking: boekMap.get(p.medewerker_id) || null, stukwerk: stukwerk.has(stukwerkSleutel(p.medewerker_id, p.project_id)) };
     });
   }
 

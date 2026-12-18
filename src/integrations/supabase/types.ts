@@ -3745,6 +3745,10 @@ export type Database = {
         Args: { _akkoord: boolean; _regel_id: string }
         Returns: undefined
       }
+      stukwerk_akkoord_v2: {
+        Args: { _akkoord: boolean; _gepland_nu: number; _regel_id: string }
+        Returns: undefined
+      }
       stukwerk_alsnog_gemeld_v1: {
         Args: { _gemeld_bij: string; _melding_id: string }
         Returns: undefined

@@ -141,6 +141,13 @@
       "when": 1797609710468,
       "tag": "0019_stukwerk_rechten_aanscherpen",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797609915946,
+      "tag": "0020_stukwerk_controles_aanscherpen",
+      "breakpoints": true
     }
   ]
 }
