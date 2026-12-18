@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { addDays, addMonths, endOfMonth, endOfISOWeek, format, startOfISOWeek, startOfMonth, isSameMonth, parseISO } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -7,8 +7,13 @@ import { MonteurShell, OpdrachtgeverPunt } from "@/components/monteur/MonteurShe
 import { ActiviteitRijen, useVraagPlanner } from "@/pages/monteur/Vandaag";
 import { Pil } from "@/components/monteur/MonteurUI";
 import { kaartenUrl, hhmm, type LocatieGroep } from "@/lib/monteurView";
-import { Navigation, MessageCircle, AlertTriangle } from "lucide-react";
-import { useGelezenStatus, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
+import { Navigation, MessageCircle, AlertTriangle, Clock, Users } from "lucide-react";
+import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
+import { PloegKiezer } from "@/components/monteur/PloegKiezer";
+import { UrenBoekenSheet } from "@/components/monteur/UrenBoekenSheet";
+import { LegeToestand } from "@/components/monteur/MonteurUI";
+import { fmtDuur } from "@/lib/monteurView";
+import { useDoelMedewerker, useGelezenStatus, useMijnBoekingen, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
 import { gewijzigdeDagen, groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
 import { useMijnMeldingen, useMijnStukwerk } from "@/hooks/useStukwerk";
 import { StukwerkKlusKaart } from "@/components/monteur/StukwerkKlusKaart";
@@ -26,6 +31,11 @@ export default function MonteurPlanningMaand() {
   const { data, isLoading, isError, refetch } = useMijnPlanning(van, tot);
   const { data: verlof = [] } = useMijnVerlof(van, tot);
   const gelezen = useGelezenStatus();
+  // Onderaannemers hebben geen tabblad Uren: zij boeken de uren van hun ploeg vanuit de dag in de planning.
+  const { isOnderaannemer, activeLid } = useActiveMedewerker();
+  const doel = useDoelMedewerker();
+  const { data: boekingen = [] } = useMijnBoekingen(van, tot);
+  const [boekDag, setBoekDag] = useState<string | null>(null);
   const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(van, tot);
   const regels = data?.regels ?? [];
   const gewijzigd = useMemo(() => gewijzigdeDagen(regels, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null), [regels, gelezen.data]);
@@ -60,7 +70,12 @@ export default function MonteurPlanningMaand() {
   const { data: meldingen = [] } = useMijnMeldingen(klussen.map((k) => k.id));
 
   return (
-    <MonteurShell titel="Planning">
+    <MonteurShell titel={isOnderaannemer ? <div className="flex items-center gap-3 min-w-0"><h1 style={{ fontSize: 22, fontWeight: 500 }}>Planning</h1><PloegKiezer /></div> : "Planning"}>
+      {doel.zonderPloeg && (
+        <div className="pt-4 pb-3">
+          <LegeToestand icon={Users} titel="Geen monteurs gekoppeld" tekst="Zodra een manager monteurs aan jouw account koppelt, zie je hier hun planning." />
+        </div>
+      )}
       <WeekproductieKnop />
       <div className="md-groep p-3">
       <div className="flex items-center justify-between mb-2">
@@ -116,9 +131,26 @@ export default function MonteurPlanningMaand() {
             {klussen.map((k, i) => <StukwerkKlusKaart key={k.id} regel={k} rij={stukPerId.get(k.id)!} alle={stukwerk} melding={meldingen.find((m) => m.planning_id === k.id) ?? null} index={i} totaal={klussen.length} vandaag={vandaag} />)}
             {groepen.length === 0 && klussen.length === 0 && !isVerlof(geselecteerd) && <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>}
             {groepen.map((g) => <DagDetail key={g.sleutel} groep={g} />)}
+            {isOnderaannemer && groepen.length > 0 && geselecteerd <= vandaag && (() => {
+              const geboekt = boekingen.filter((b) => b.datum === geselecteerd && b.status !== "afgekeurd").reduce((t, b) => t + b.uren, 0);
+              const afgekeurd = boekingen.some((b) => b.datum === geselecteerd && b.status === "afgekeurd");
+              return (
+                <div className="flex flex-col gap-2 mb-3">
+                  {afgekeurd && <Pil soort="afgekeurd" icon={AlertTriangle}>Uren afgekeurd, boek opnieuw</Pil>}
+                  <button type="button" className={geboekt > 0 ? "md-btn-sec w-full" : "md-btn-primair w-full"} onClick={() => setBoekDag(geselecteerd)}>
+                    <Clock size={20} strokeWidth={2} aria-hidden />
+                    {geboekt > 0 ? `Uren aanpassen (${fmtDuur(geboekt * 60)} geboekt)` : `Uren boeken${activeLid && !activeLid.is_self ? ` voor ${activeLid.full_name}` : ""}`}
+                  </button>
+                </div>
+              );
+            })()}
           </>
         )}
       </div>
+      <UrenBoekenSheet open={!!boekDag} onClose={() => setBoekDag(null)}
+        regels={boekDag ? (perDag.get(boekDag) ?? []).filter((r) => !stukPerId.has(r.id)) : []}
+        dagRegels={boekDag ? perDag.get(boekDag) ?? [] : []}
+        dagBoekingen={boekingen.filter((b) => b.datum === boekDag)} />
     </MonteurShell>
   );
 }

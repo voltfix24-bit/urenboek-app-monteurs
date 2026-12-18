@@ -47,13 +47,14 @@ export const PERMISSIES: Record<Rol, RolPermissies> = {
     magPlanningWijzigen: true, magUrenGoedkeuren: false, magProjectenWijzigen: false,
     magTeamBeheren: false, magMededelingenVersturen: false,
   },
+  // Werkvoorbereider gebruikt de monteursapp: zelfde rechten als monteur (besluit eigenaar, alleen in de app).
   wv: {
-    zietDashboard: true, zietUren: true, zietAlleUren: false, zietGoedkeuring: false,
-    zietOveruren: false, zietPlanning: true, zietManagerPlanning: true, zietProjecten: true,
+    zietDashboard: false, zietUren: true, zietAlleUren: false, zietGoedkeuring: false,
+    zietOveruren: false, zietPlanning: true, zietManagerPlanning: false, zietProjecten: false,
     zietProjectFinancien: false, zietFinancien: false, zietRapportage: false, zietTeam: false, zietMededelingen: true,
     zietProfiel: true, zietInkooporders: true, zietAlleInkooporders: false, zietBeheer: false,
     zietKandidaten: false, magContractenBeheren: false, zietEigenContract: true,
-    magPlanningWijzigen: true, magUrenGoedkeuren: false, magProjectenWijzigen: false,
+    magPlanningWijzigen: false, magUrenGoedkeuren: false, magProjectenWijzigen: false,
     magTeamBeheren: false, magMededelingenVersturen: false,
   },
   monteur: {

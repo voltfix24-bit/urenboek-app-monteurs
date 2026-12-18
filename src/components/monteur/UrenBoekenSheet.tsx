@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { supabase } from "@/integrations/supabase/client";
-import { useProfile } from "@/hooks/useProfile";
+import { useDoelMedewerker } from "@/hooks/useMonteurData";
 import { boekingsRuimte, magGeplandeDagBoeken } from "@/lib/planningHours";
 import { checkOveruren } from "@/lib/overurenCheck";
 import { fmtDuur, groepeerPerProject, hhmm, locatieVan, minuten, type MijnPlanningRegel } from "@/lib/monteurView";
@@ -35,7 +35,8 @@ interface Props {
 }
 
 export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen }: Props) {
-  const { profileId } = useProfile();
+  // Uren gaan op naam van jezelf, of van het gekozen ploeglid bij een onderaannemer.
+  const { id: profileId } = useDoelMedewerker();
   const qc = useQueryClient();
   const klussen = groepeerPerProject(regels);
   const [actiefProject, setActiefProject] = useState<string | null>(null);

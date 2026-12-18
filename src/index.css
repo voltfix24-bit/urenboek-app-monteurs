@@ -1253,8 +1253,62 @@ p, h1, h2, h3, span.selectable, input, textarea {
     width: 100%; height: 52px; border-radius: 14px; border: 1px solid #4A6F96; background: #123459; color: #fff;
     padding: 0 14px; font-size: 16px; outline: none; box-sizing: border-box;
   }
-  .monteur-dark .md-invoer:focus-visible { border-color: #18A84A; }
-  .monteur-dark .md-invoer::placeholder { color: #6F8DB0; }
   .monteur-dark .md-label { font-size: 12px; font-weight: 500; border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
   .monteur-dark .md-pil { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 }
+
+/* ── Monteursapp: toegankelijkheid, formulieren, meldingen ── */
+@layer components {
+  .monteur-dark :where(a, button, [role="button"], [role="radio"], [role="switch"], [tabindex]):focus-visible {
+    outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 12px;
+  }
+  .monteur-dark .md-invoer:focus-visible { border-color: #7BD99A; box-shadow: 0 0 0 2px #7BD99A; }
+  .monteur-dark .md-invoer::placeholder { color: #9DB8D6; opacity: 1; }
+  .monteur-dark .md-invoer-fout { border-color: #FF9C9C; }
+  .monteur-dark .md-invoer:disabled { opacity: .6; }
+  .monteur-dark .md-tekstvak { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
+  .monteur-dark input[type="date"].md-invoer, .monteur-dark input[type="time"].md-invoer { color-scheme: dark; }
+  .monteur-dark .md-btn-primair, .monteur-dark .md-btn-sec, .monteur-dark .md-btn-gevaar { cursor: pointer; text-align: center; }
+  .monteur-dark .md-btn-sec:disabled, .monteur-dark .md-btn-gevaar:disabled { opacity: .5; }
+  .monteur-dark .md-btn-gevaar {
+    min-height: 48px; border-radius: 14px; background: #C8343A; color: #fff; border: none;
+    font-weight: 500; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px;
+  }
+  .monteur-dark .md-link { color: #7BD99A; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; }
+  .monteur-dark .md-draaier {
+    width: 32px; height: 32px; border-radius: 9999px; border: 3px solid #1A4675; border-top-color: #7BD99A; animation: spin 0.9s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) { .monteur-dark .md-draaier { animation-duration: 2.4s; } }
+}
+/* Meldingen (toasts) op monteurschermen: vaste donkere stijl, boven de menubalk. */
+body.monteur-dark [data-sonner-toaster] { bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; font-family: "Plus Jakarta Sans", "Hanken Grotesk", system-ui, sans-serif; }
+body.monteur-dark [data-sonner-toast] { background: #14385E !important; color: #ffffff !important; border: 1px solid #4A6F96 !important; border-radius: 14px !important; font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,0.4) !important; }
+body.monteur-dark [data-sonner-toast] [data-description] { color: #C9DDF2 !important; }
+body.monteur-dark [data-sonner-toast][data-type="error"] { border-color: #FF9C9C !important; }
+body.monteur-dark [data-sonner-toast][data-type="success"] { border-color: #7BD99A !important; }
+
+
+/* Kalender (react-day-picker) in de monteursstijl: doorlopende periode, tikdoelen van 44px. */
+.monteur-dark .md-kalender { --rdp-cell-size: 44px; --rdp-accent-color: #18A84A; --rdp-background-color: #1A4675; margin: 0; }
+.monteur-dark .md-kalender .rdp-months { justify-content: center; }
+.monteur-dark .md-kalender .rdp-month { width: 100%; }
+.monteur-dark .md-kalender .rdp-table { width: 100%; max-width: 100%; border-collapse: separate; border-spacing: 0; }
+.monteur-dark .md-kalender .rdp-caption { padding: 4px 6px 12px; }
+.monteur-dark .md-kalender .rdp-caption_label { font-weight: 500; font-size: 17px; color: #fff; text-transform: capitalize; }
+.monteur-dark .md-kalender .rdp-nav_button { color: #fff; background: #1A4675; border: none; width: 44px; height: 44px; border-radius: 12px; }
+.monteur-dark .md-kalender .rdp-head_cell { color: #9DB8D6; font-weight: 400; font-size: 12px; text-transform: lowercase; padding: 4px 0 8px; }
+.monteur-dark .md-kalender .rdp-cell { padding: 2px 0; position: relative; }
+.monteur-dark .md-kalender .rdp-day { color: #fff; font-weight: 400; font-size: 15px; border-radius: 9999px; width: 44px; height: 44px; font-variant-numeric: tabular-nums; }
+.monteur-dark .md-kalender .rdp-day:hover:not([disabled]):not(.rdp-day_selected) { background: #1A4675; }
+.monteur-dark .md-kalender .rdp-day:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.monteur-dark .md-kalender .rdp-day_today:not(.rdp-day_selected) { box-shadow: inset 0 0 0 2px #fff; font-weight: 500; }
+.monteur-dark .md-kalender .rdp-day_disabled, .monteur-dark .md-kalender .rdp-day_outside { color: #9DB8D6 !important; opacity: 0.55; }
+.monteur-dark .md-kalender .rdp-day_range_middle { background: #1A4675 !important; color: #fff !important; border-radius: 0 !important; width: 100% !important; box-shadow: none !important; }
+.monteur-dark .md-kalender .rdp-cell:has(.rdp-day_range_middle) { background: #1A4675; }
+.monteur-dark .md-kalender .rdp-cell:has(.rdp-day_range_start):not(:has(.rdp-day_range_end)) { background: linear-gradient(to right, transparent 50%, #1A4675 50%); }
+.monteur-dark .md-kalender .rdp-cell:has(.rdp-day_range_end):not(:has(.rdp-day_range_start)) { background: linear-gradient(to right, #1A4675 50%, transparent 50%); }
+.monteur-dark .md-kalender .rdp-day_range_start, .monteur-dark .md-kalender .rdp-day_range_end,
+.monteur-dark .md-kalender .rdp-day_selected:not(.rdp-day_range_middle) {
+  background: #18A84A !important; color: #081C33 !important; font-weight: 500 !important; border-radius: 9999px !important; width: 44px !important; height: 44px !important; position: relative; z-index: 1; opacity: 1;
+}
+.monteur-dark .md-kalender .rdp-cell:has(.rdp-day_range_start.rdp-day_range_end) { background: transparent !important; }

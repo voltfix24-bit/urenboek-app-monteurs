@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
 import type { MijnPlanningRegel, BoekingKort } from "@/lib/monteurView";
+import { isMonteurStijl } from "@/lib/monteurStijl";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
@@ -19,24 +20,51 @@ export function useIsDesktop(): boolean {
   return desktop;
 }
 
-/** True voor monteurs (geen manager/uitvoerder/wv) op een scherm smaller dan lg. */
-export function useMonteurMobiel(): boolean {
+/** Monteursstijl: iedereen behalve managers en uitvoerders, op elk schermformaat. */
+export function useMonteurStijl(): boolean {
   const { isManager, isUitvoerder } = useAuth();
-  const { profile } = useProfile();
-  const { isOnderaannemer } = useActiveMedewerker();
-  const desktop = useIsDesktop();
-  // Onboarding-accounts en onderaannemers (met monteurwisselaar) houden de bestaande weergave.
-  return !isManager && !isUitvoerder && !desktop && profile?.account_status !== "onboarding" && !isOnderaannemer;
+  return isMonteurStijl({ isManager, isUitvoerder });
 }
 
-/**
- * Het donkere profiel geldt voor iedereen zonder manager- of uitvoerdersrol op mobiel,
- * dus ook voor onboarding-accounts en onderaannemers: zij hebben wel een profiel, geen monteurtabs.
- */
-export function useMonteurProfielDonker(): boolean {
-  const { isManager, isUitvoerder } = useAuth();
-  const desktop = useIsDesktop();
-  return !isManager && !isUitvoerder && !desktop;
+/** De medewerker van wie planning en uren worden getoond: jijzelf, of het gekozen ploeglid van een onderaannemer. */
+export function useDoelMedewerker(): { id: string | null; isAnder: boolean; zonderPloeg: boolean } {
+  const { profileId } = useProfile();
+  const { isOnderaannemer, team, activeProfileId } = useActiveMedewerker();
+  if (!isOnderaannemer) return { id: profileId, isAnder: false, zonderPloeg: false };
+  if (team.length <= 1) return { id: null, isAnder: false, zonderPloeg: true };
+  const id = activeProfileId || profileId;
+  return { id, isAnder: !!id && id !== profileId, zonderPloeg: false };
+}
+
+const PLOEG_KOLOMMEN = "id, datum, starttijd, eindtijd, project_id, activiteit, collega_ids, werklocatie, contactpersoon, contact_telefoon, updated_at";
+
+/** Planning van een ploeglid, gelezen zoals de bestaande onderaannemersweergave (bestaande rechten, geen opdrachtgever). */
+async function laadPloegPlanning(medewerkerId: string, van: string, tot: string): Promise<MijnPlanningRegel[]> {
+  const { data, error } = await supabase.from("planning").select(PLOEG_KOLOMMEN)
+    .eq("medewerker_id", medewerkerId).gte("datum", van).lte("datum", tot).order("datum").order("starttijd");
+  if (error) throw error;
+  const rijen = data ?? [];
+  const ids = [...new Set(rijen.map((r) => r.project_id))];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const projecten = new Map<string, any>();
+  if (ids.length) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: ps, error: pe } = await supabase.from("projects_monteur" as any).select("id, naam, nummer, straat, postcode, stad, adres").in("id", ids);
+    if (pe) throw pe;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ((ps ?? []) as any[]).forEach((p) => projecten.set(p.id, p));
+  }
+  return rijen.map((r) => {
+    const p = projecten.get(r.project_id);
+    return {
+      id: r.id, datum: r.datum, starttijd: r.starttijd, eindtijd: r.eindtijd, project_id: r.project_id,
+      project_naam: p?.naam ?? "Project", project_nummer: p?.nummer ?? "",
+      straat: p?.straat ?? null, postcode: p?.postcode ?? null, stad: p?.stad ?? null, adres: p?.adres ?? null,
+      werklocatie: r.werklocatie, contactpersoon: r.contactpersoon, contact_telefoon: r.contact_telefoon,
+      activiteit: r.activiteit, collega_ids: r.collega_ids, updated_at: r.updated_at,
+      opdrachtgever_id: null, opdrachtgever_naam: null, opdrachtgever_rang: null,
+    };
+  });
 }
 
 const CACHE_PREFIX = "tv_mijn_planning_";
@@ -46,18 +74,24 @@ export interface MijnPlanningResultaat { regels: MijnPlanningRegel[]; offline: b
 /** Eigen gepubliceerde planning (tabel planning, nooit concepten) met lokale cache voor offline gebruik. */
 export function useMijnPlanning(van: string, tot: string) {
   const { user } = useAuth();
-  const key = `${CACHE_PREFIX}${user?.id}_${van}_${tot}`;
+  const doel = useDoelMedewerker();
+  const ander = doel.isAnder ? doel.id : null;
+  const key = `${CACHE_PREFIX}${user?.id}_${ander ?? "zelf"}_${van}_${tot}`;
   return useQuery<MijnPlanningResultaat>({
-    queryKey: ["mijn-planning", user?.id, van, tot],
-    enabled: !!user,
+    queryKey: ["mijn-planning", user?.id, ander, van, tot],
+    enabled: !!user && !doel.zonderPloeg,
     networkMode: "always",
     retry: (n) => navigator.onLine && n < 2,
     queryFn: async () => {
       try {
         if (!navigator.onLine) throw new Error("offline");
-        const { data, error } = await supabase.rpc("get_mijn_planning_v1", { _van: van, _tot: tot });
-        if (error) throw error;
-        const regels = (data ?? []) as unknown as MijnPlanningRegel[];
+        let regels: MijnPlanningRegel[];
+        if (ander) regels = await laadPloegPlanning(ander, van, tot);
+        else {
+          const { data, error } = await supabase.rpc("get_mijn_planning_v1", { _van: van, _tot: tot });
+          if (error) throw error;
+          regels = (data ?? []) as unknown as MijnPlanningRegel[];
+        }
         const nu = Date.now();
         try { localStorage.setItem(key, JSON.stringify({ regels, t: nu })); } catch { /* opslag vol */ }
         return { regels, offline: false, bijgewerktOp: nu };
@@ -76,7 +110,7 @@ export function useMijnPlanning(van: string, tot: string) {
 export interface MijnBoeking extends BoekingKort { id: string; project_id: string; type: string; beschrijving: string }
 
 export function useMijnBoekingen(van: string, tot: string) {
-  const { profileId } = useProfile();
+  const { id: profileId } = useDoelMedewerker();
   return useQuery<MijnBoeking[]>({
     queryKey: ["mijn-boekingen", profileId, van, tot],
     enabled: !!profileId,
@@ -91,7 +125,7 @@ export function useMijnBoekingen(van: string, tot: string) {
 }
 
 export function useMijnVerlof(van: string, tot: string) {
-  const { profileId } = useProfile();
+  const { id: profileId } = useDoelMedewerker();
   return useQuery({
     queryKey: ["mijn-verlof", profileId, van, tot],
     enabled: !!profileId,

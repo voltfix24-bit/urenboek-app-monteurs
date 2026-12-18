@@ -94,8 +94,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const permissies = useMemo(() => getPermissies(roles), [roles]);
   const rolLabel = useMemo(() => getRolLabel(roles), [roles]);
   const isManager = roles.includes("manager");
-  const isUitvoerder = roles.includes("uitvoerder") || roles.includes("wv");
-  const canManagePlanning = isManager || roles.includes("uitvoerder") || roles.includes("wv");
+  // wv gebruikt de monteursapp en telt dus niet als uitvoerder (kantoor).
+  const isUitvoerder = roles.includes("uitvoerder");
+  const canManagePlanning = isManager || isUitvoerder;
 
   return (
     <AuthContext.Provider value={{ session, user, profile, roles, isManager, isUitvoerder, canManagePlanning, permissies, rolLabel, loading, signOut }}>

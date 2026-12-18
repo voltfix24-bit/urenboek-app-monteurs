@@ -23,7 +23,7 @@ import { triggerInstallPrompt, canShowInstallPrompt } from "@/components/Install
 import { PasskeyBeveiliging } from "@/components/PasskeyBeveiliging";
 import { MonteurContractSection } from "@/components/profiel/ContractSectie";
 import MonteurProfiel from "@/pages/monteur/MonteurProfiel";
-import { useMonteurProfielDonker } from "@/hooks/useMonteurData";
+import { useMonteurStijl } from "@/hooks/useMonteurData";
 
 interface ProfileData { id: string; full_name: string; telefoon: string; adres: string; rijbewijs: boolean; vaste_vrije_dagen: number[]; kvk_nummer?: string | null; btw_nummer?: string | null; iban?: string | null; bedrijfsnaam?: string | null; contactpersoon?: string | null; email?: string | null; uurtarief?: number | null; betalingstermijn?: number; factuuradres?: string | null; geboortedatum?: string | null; account_status?: string; is_onderaannemer?: boolean; }
 interface Certificaat { id: string; type: string; naam: string; vervaldatum: string | null; subtype?: string | null; ggi_gebieden?: string[] | null; bestand_url?: string | null; }
@@ -86,9 +86,9 @@ function ManagerHandtekeningSection({ profileId }: { profileId: string | null })
 }
 
 
-/** Monteurs op mobiel krijgen het donkere profiel; managers, uitvoerders en desktop houden deze pagina. */
+/** Iedereen behalve manager en uitvoerder krijgt het donkere profiel; kantoor houdt deze pagina. */
 export default function Profiel() {
-  return useMonteurProfielDonker() ? <MonteurProfiel /> : <ProfielKlassiek />;
+  return useMonteurStijl() ? <MonteurProfiel /> : <ProfielKlassiek />;
 }
 
 function ProfielKlassiek() {

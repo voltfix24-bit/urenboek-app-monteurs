@@ -57,18 +57,22 @@ describe("uitvoerder — operationeel, geen beheer", () => {
   ])("geen toegang tot %s", (r) => expect(allow(r, roles)).toBe(false));
 });
 
-describe("wv (werkvoorbereider) — zelfde scope als uitvoerder", () => {
+describe("wv (werkvoorbereider) — gebruikt de monteursapp, geen kantoorschermen", () => {
   const roles = ["wv"];
   it.each([
-    "/dashboard", "/manager-planning", "/projecten",
-    "/projecten/:projectId/planning",
+    "/planning", "/vandaag", "/uren", "/mededelingen", "/mijn-orders", "/mijn-weekproductie",
   ])("wel toegang tot %s", (r) => expect(allow(r, roles)).toBe(true));
 
   it.each([
+    "/dashboard", "/manager-planning", "/projecten", "/projecten/:projectId/planning",
     "/beheer/intake-regels", "/beheer/tarieven", "/beheer/bedrijf",
     "/medewerkers", "/onderaannemers", "/kandidaten",
-    "/inkooporders", "/goedkeuring", "/rapportage",
+    "/inkooporders", "/goedkeuring", "/rapportage", "/stukwerk",
   ])("geen toegang tot %s", (r) => expect(allow(r, roles)).toBe(false));
+
+  it("heeft exact de rechten van een monteur", () => {
+    expect(getPermissies(roles)).toEqual(getPermissies(["monteur"]));
+  });
 });
 
 describe("manager — alles toegestaan", () => {

@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Spinner } from "@/components/ui/Spinner";
-import terrevoltLogo from "@/assets/terrevolt-logo.svg";
+import { MonteurKaal } from "@/components/monteur/MonteurShell";
+import { FoutBlok, Laden } from "@/components/monteur/MonteurUI";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -89,25 +89,18 @@ export default function AuthCallback() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6" style={{ background: "var(--app-navy)" }}>
-        <div className="w-full text-center" style={{ maxWidth: 440 }}>
-          <img src={terrevoltLogo} alt="TerreVolt BV" className="h-12 mx-auto mb-4" />
-          <div className="rounded-2xl p-6 space-y-3" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
-            <p className="text-sm font-semibold" style={{ color: "var(--danger)" }}>Link verlopen of ongeldig</p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Vraag je manager om een nieuwe uitnodiging.</p>
-            <button onClick={() => navigate("/login")} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
-              Terug naar inloggen
-            </button>
-          </div>
+      <MonteurKaal midden>
+        <div className="flex flex-col gap-3">
+          <FoutBlok tekst={<><span className="block" style={{ fontWeight: 500 }}>Link verlopen of ongeldig</span><span style={{ color: "#C9DDF2" }}>Vraag je manager om een nieuwe uitnodiging.</span></>} />
+          <button type="button" onClick={() => navigate("/login")} className="md-btn-sec w-full">Terug naar inloggen</button>
         </div>
-      </div>
+      </MonteurKaal>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: "var(--app-navy)" }}>
-      <Spinner />
-      <p className="text-sm mt-4" style={{ color: "var(--text-muted)" }}>Account activeren...</p>
-    </div>
+    <MonteurKaal midden>
+      <Laden label="Account activeren..." />
+    </MonteurKaal>
   );
 }

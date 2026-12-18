@@ -1,5 +1,14 @@
 # Roadmap
 
+## Eén stijl voor de hele monteursapp (plan 18 dec 2026)
+- [ ] Fase 0 – fundament: één regel voor de monteursstijl, drie vormen van het raamwerk, menubalk (ook onderaannemers, ook grote schermen), wv naar monteursrechten, bouwstenen, routetest
+- [ ] Fase 1 – inloggen/wachtwoord/setup/callback, mededelingen en chat, ziek melden, vrij aanvragen, profiel-subpagina's
+- [ ] Fase 2 – onboarding, onboarding-welkom, contract ondertekenen, mijn orders
+- [ ] Fase 3 – computer, onderaannemers met monteurwisselaar, onboarding-accounts
+- [ ] Fase 4 – laden, fout, 404, installeren, bijwerken, versieregel, toasts; nalopen op Material Symbols en lichte kleuren
+- [ ] Controle door te kijken (390 px en 1280 px) en eindrapport
+
+
 - [x] Weekproductie stukwerk Circet (alleen lezen): knop bij Planning, pagina `/mijn-weekproductie`, tabblad Weekproductie op `/stukwerk` met monteurfilter en detail per type; één gedeelde telling. Tests slagen; opmaak bekeken met verzonnen gegevens, niet met echte Circet-gegevens of als ingelogde gebruiker.
 
 - [x] Profiel monteurs donker (mobiel): identiteitskaart, gele kaart met stap-voor-stap invullen, groepen Mijn gegevens/Werk/Afwezig/App, uitloggen met bevestiging, geen themakiezer. 354 tests geslaagd (ook een schermtest met voorbeeldgegevens); niet op een echte telefoon of als monteur bekeken.

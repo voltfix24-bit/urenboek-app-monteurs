@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 const passkeyKnop = () => screen.getByRole("button", { name: /Inloggen met passkey/i });
-const inlogKnop = () => screen.getByRole("button", { name: /INLOGGEN|Bezig/ });
+const inlogKnop = () => screen.getByRole("button", { name: /^(Inloggen|Bezig\.\.\.)$/ });
 
 describe("Inlogscherm", () => {
   it("passkeyknop verborgen als backend uit staat, wachtwoordlogin blijft", () => {

@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import terrevoltLogo from "@/assets/terrevolt-logo.svg";
-import { Spinner } from "@/components/ui/Spinner";
+import { ArrowRight, ChevronLeft, Mail, ShieldCheck, User } from "lucide-react";
+import { MonteurKaal } from "@/components/monteur/MonteurShell";
+import { Groep, Invoer, Laden, Rij, Veld } from "@/components/monteur/MonteurUI";
 
 export default function Setup() {
   const navigate = useNavigate();
@@ -86,124 +87,67 @@ export default function Setup() {
     setSubmitting(false);
   };
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--app-navy)" }}>
-      <Spinner center={false} />
-    </div>
-  );
+  if (loading) return <MonteurKaal midden><Laden /></MonteurKaal>;
 
   const strength = passwordStrength();
+  const sterkte = strength.label === "Te kort" ? 25 : strength.label === "Matig" ? 50 : strength.label === "Goed" ? 75 : 100;
+  const ongelijk = !!form.passwordConfirm && form.password !== form.passwordConfirm;
+  const zet = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6" style={{ background: "var(--app-navy)" }}>
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full opacity-[0.07] blur-3xl" style={{ background: "var(--accent)" }} />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full opacity-[0.07] blur-3xl" style={{ background: "var(--accent)" }} />
-      </div>
-
-      <div className="w-full relative" style={{ maxWidth: 440 }}>
-        <div className="text-center mb-8">
-          <img src={terrevoltLogo} alt="TerreVolt BV" className="h-16 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>Welkom bij TerreVolt</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Maak je manager account aan om te beginnen.</p>
+    <MonteurKaal>
+      <div className="flex flex-col gap-5 pt-4">
+        <div>
+          <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Welkom bij TerreVolt</h1>
+          <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 8 }}>Maak je manager account aan om te beginnen.</p>
         </div>
+        <p className="md-num" style={{ fontSize: 13, color: "#9DB8D6" }}>Stap {step} van 2 · {step === 1 ? "Jouw gegevens" : "Bevestigen"}</p>
 
-        {/* Step indicator */}
-        <div className="flex items-center justify-center gap-3 mb-6">
-          {[1, 2].map(s => (
-            <div key={s} className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{
-                background: step > s ? "var(--accent)" : step === s ? "var(--accent)" : "var(--bg-surface-2)",
-                color: step >= s ? "#fff" : "var(--text-muted)",
-              }}>
-                {step > s ? "✓" : s}
-              </div>
-              <span className="text-xs font-medium" style={{ color: step === s ? "var(--text-primary)" : "var(--text-muted)" }}>
-                {s === 1 ? "Jouw gegevens" : "Bevestigen"}
-              </span>
-              {s < 2 && <div className="w-8 h-px" style={{ background: "var(--planning-border-soft)" }} />}
+        {step === 1 && (
+          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (isStep1Valid) setStep(2); }}>
+            <div className="grid grid-cols-2 gap-3">
+              <Veld id="setup-voornaam" label="Voornaam"><Invoer id="setup-voornaam" autoComplete="given-name" value={form.firstName} onChange={zet("firstName")} placeholder="Jan" /></Veld>
+              <Veld id="setup-achternaam" label="Achternaam"><Invoer id="setup-achternaam" autoComplete="family-name" value={form.lastName} onChange={zet("lastName")} placeholder="Jansen" /></Veld>
             </div>
-          ))}
-        </div>
-
-        <div className="rounded-2xl p-6 space-y-5" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
-          {step === 1 && (
-            <>
-              <div className="space-y-3">
-                <div className="flex gap-3">
-                  <div className="flex-1 space-y-1">
-                    <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Voornaam</label>
-                    <input value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })} placeholder="Jan" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Achternaam</label>
-                    <input value={form.lastName} onChange={e => setForm({ ...form, lastName: e.target.value })} placeholder="Jansen" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-                  </div>
+            <Veld id="setup-email" label="E-mailadres"><Invoer id="setup-email" type="email" autoComplete="email" value={form.email} onChange={zet("email")} placeholder="jan@terrevolt.nl" /></Veld>
+            <Veld id="setup-wachtwoord" label="Wachtwoord" hint="Minimaal 8 tekens">
+              <Invoer id="setup-wachtwoord" type="password" autoComplete="new-password" value={form.password} onChange={zet("password")} />
+            </Veld>
+            {form.password && (
+              <div className="flex items-center gap-2" aria-live="polite">
+                <div className="flex-1 overflow-hidden" style={{ height: 6, borderRadius: 9999, background: "#1A4675" }}>
+                  <div style={{ height: "100%", width: `${sterkte}%`, borderRadius: 9999, background: sterkte <= 25 ? "#FF9C9C" : sterkte === 50 ? "#F5B400" : "#7BD99A", transition: "width .3s" }} />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>E-mailadres</label>
-                  <input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="jan@terrevolt.nl" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Wachtwoord</label>
-                  <input type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="Min. 8 tekens" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-                  {form.password && (
-                    <div className="flex items-center gap-2 mt-1">
-                      <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: "var(--bg-surface-2)" }}>
-                        <div className="h-full rounded-full transition-all duration-300" style={{
-                          width: strength.label === "Te kort" ? "25%" : strength.label === "Matig" ? "50%" : strength.label === "Goed" ? "75%" : "100%",
-                          background: strength.color,
-                        }} />
-                      </div>
-                      <span className="text-[10px] font-semibold" style={{ color: strength.color }}>{strength.label}</span>
-                    </div>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Wachtwoord herhalen</label>
-                  <input type="password" value={form.passwordConfirm} onChange={e => setForm({ ...form, passwordConfirm: e.target.value })} placeholder="Herhaal wachtwoord" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-                  {form.passwordConfirm && form.password !== form.passwordConfirm && (
-                    <p className="text-[10px] font-medium" style={{ color: "var(--danger)" }}>Wachtwoorden komen niet overeen</p>
-                  )}
-                </div>
+                <span style={{ fontSize: 13, color: "#C9DDF2" }}>{strength.label}</span>
               </div>
-              <button onClick={() => setStep(2)} disabled={!isStep1Valid} className="w-full py-3 rounded-xl text-sm font-bold disabled:opacity-40" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-                Volgende →
-              </button>
-            </>
-          )}
+            )}
+            <Veld id="setup-herhaal" label="Wachtwoord herhalen" fout={ongelijk ? "Wachtwoorden komen niet overeen" : null}>
+              <Invoer id="setup-herhaal" type="password" autoComplete="new-password" value={form.passwordConfirm} onChange={zet("passwordConfirm")} fout={ongelijk} />
+            </Veld>
+            <button type="submit" disabled={!isStep1Valid} className="md-btn-primair w-full">Volgende <ArrowRight size={20} strokeWidth={2} aria-hidden /></button>
+          </form>
+        )}
 
-          {step === 2 && (
-            <>
-              <div className="space-y-3">
-                <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Samenvatting</p>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>Naam</span><span style={{ color: "var(--text-primary)" }}>{fullName}</span></div>
-                  <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>E-mail</span><span style={{ color: "var(--text-primary)" }}>{form.email}</span></div>
-                  <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>Rol</span><span className="font-semibold" style={{ color: "var(--accent)" }}>Manager</span></div>
-                </div>
-                <label className="flex items-start gap-2 pt-2 cursor-pointer">
-                  <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} className="mt-0.5 accent-[var(--accent)]" />
-                  <span className="text-xs" style={{ color: "var(--text-muted)" }}>Ik ben de eerste beheerder van TerreVolt Urenregistratie</span>
-                </label>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => setStep(1)} className="flex-1 py-3 rounded-xl text-sm font-semibold" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-muted)" }}>
-                  ← Terug
-                </button>
-                <button onClick={handleSubmit} disabled={!confirmed || submitting} className="flex-1 py-3 rounded-xl text-sm font-bold disabled:opacity-40" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-                  {submitting ? "Bezig..." : "Account aanmaken"}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+        {step === 2 && (
+          <div className="flex flex-col gap-4">
+            <Groep kop="Samenvatting">
+              <Rij icon={User} titel={fullName} meta="Naam" />
+              <Rij icon={Mail} titel={form.email} meta="E-mail" />
+              <Rij icon={ShieldCheck} titel="Manager" meta="Rol" />
+            </Groep>
+            <label className="md-groep flex items-center gap-3 p-4" style={{ minHeight: 56, cursor: "pointer" }}>
+              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} style={{ width: 22, height: 22, accentColor: "#18A84A" }} />
+              <span style={{ fontSize: 15, lineHeight: 1.4 }}>Ik ben de eerste beheerder van TerreVolt Urenregistratie</span>
+            </label>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setStep(1)} className="md-btn-sec flex-1"><ChevronLeft size={18} strokeWidth={2} aria-hidden /> Terug</button>
+              <button type="button" onClick={handleSubmit} disabled={!confirmed || submitting} className="md-btn-primair flex-1">{submitting ? "Bezig..." : "Account aanmaken"}</button>
+            </div>
+          </div>
+        )}
 
-        <p className="text-center text-xs mt-6">
-          <button onClick={() => navigate("/login")} className="font-medium" style={{ color: "var(--accent)" }}>Al een account? → Inloggen</button>
-        </p>
-        <p className="text-center text-[11px] mt-4" style={{ color: "var(--text-muted)" }}>© {new Date().getFullYear()} TerreVolt BV · Alle rechten voorbehouden</p>
+        <button type="button" onClick={() => navigate("/login")} className="md-link self-center">Al een account? Inloggen</button>
       </div>
-    </div>
+    </MonteurKaal>
   );
 }

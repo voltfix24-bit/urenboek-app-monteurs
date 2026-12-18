@@ -1,7 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
-import { toast } from "sonner";
-import { groepeerOrdersPerWeek, downloadWeekPdfs, laadRegelsVoorOrders } from "@/lib/inkooporderWeekDownload";
+import { useWeekDownloads } from "@/hooks/useMijnOrders";
 import { euroDecimals as euro } from "@/lib/formatting";
 import { format, parseISO } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -15,21 +13,7 @@ interface Props {
 }
 
 export function WeekDownloadList({ orders, toonNaam = false, toonBedrag = true }: Props) {
-  const [ordersMetRegels, setOrdersMetRegels] = useState<Array<{ order: any; regels: any[] }>>([]);
-  const [loading, setLoading] = useState(true);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    laadRegelsVoorOrders(orders)
-      .then(res => { if (!cancelled) setOrdersMetRegels(res); })
-      .catch(err => { console.error("laadRegelsVoorOrders", err); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [orders]);
-
-  const groepen = useMemo(() => groepeerOrdersPerWeek(ordersMetRegels), [ordersMetRegels]);
+  const { groepen, loading, busyKey, handleDownload } = useWeekDownloads(orders);
 
   if (loading) {
     return (
@@ -40,19 +24,6 @@ export function WeekDownloadList({ orders, toonNaam = false, toonBedrag = true }
     );
   }
   if (groepen.length === 0) return null;
-
-  const handleDownload = async (key: string, weekItems: Array<{ order: any; regels: any[] }>) => {
-    setBusyKey(key);
-    try {
-      await downloadWeekPdfs(weekItems);
-      toast.success(`${weekItems.length} PDF${weekItems.length === 1 ? "" : "'s"} gedownload`);
-    } catch (e) {
-      console.error(e);
-      toast.error("Download mislukt");
-    } finally {
-      setBusyKey(null);
-    }
-  };
 
   return (
     <div className="space-y-2">

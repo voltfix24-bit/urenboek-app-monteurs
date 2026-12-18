@@ -1,7 +1,9 @@
 import { ReactNode, useEffect } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { Bell, Sun, CalendarDays, Clock, User } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Bell, Sun, CalendarDays, Clock, User, FileText, ChevronLeft, Zap, type LucideIcon } from "lucide-react";
 import { useNavBadges } from "@/hooks/useNavBadges";
+import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
+import { schermDonker } from "@/lib/monteurStijl";
 
 /** TerreVolt-symbool als lijntekening (bliksem met aardingsstreepjes). */
 export function TerreVoltWatermerk() {
@@ -15,35 +17,49 @@ export function TerreVoltWatermerk() {
   );
 }
 
-const TABS = [
-  { to: "/vandaag", label: "Vandaag", icon: Sun },
-  { to: "/planning", label: "Planning", icon: CalendarDays },
-  { to: "/uren", label: "Uren", icon: Clock },
-  { to: "/profiel", label: "Profiel", icon: User },
-] as const;
+interface Tab { to: string; label: string; icon: LucideIcon; badge?: number }
+
+/** Menu van de monteursapp. Onderaannemers houden hun eigen vier onderdelen. */
+export function monteurTabs(isOnderaannemer: boolean, badges: { afgekeurdeUren?: number; nieuweOrders?: number; ongelezen?: number }): Tab[] {
+  if (isOnderaannemer) return [
+    { to: "/planning", label: "Planning", icon: CalendarDays, badge: badges.afgekeurdeUren },
+    { to: "/mijn-orders", label: "Orders", icon: FileText, badge: badges.nieuweOrders },
+    { to: "/mededelingen", label: "Berichten", icon: Bell, badge: badges.ongelezen },
+    { to: "/profiel", label: "Profiel", icon: User },
+  ];
+  return [
+    { to: "/vandaag", label: "Vandaag", icon: Sun },
+    { to: "/planning", label: "Planning", icon: CalendarDays },
+    { to: "/uren", label: "Uren", icon: Clock, badge: (badges.afgekeurdeUren || 0) + (badges.nieuweOrders || 0) },
+    { to: "/profiel", label: "Profiel", icon: User },
+  ];
+}
 
 export function MonteurNav() {
   const { badges } = useNavBadges();
-  const urenBadge = (badges.afgekeurdeUren || 0) + (badges.nieuweOrders || 0);
+  const { isOnderaannemer } = useActiveMedewerker();
+  const tabs = monteurTabs(isOnderaannemer, badges);
   return (
-    <nav aria-label="Hoofdnavigatie" className="monteur-dark lg:hidden fixed bottom-0 inset-x-0 z-50 flex"
+    <nav aria-label="Hoofdnavigatie" className="monteur-dark fixed bottom-0 inset-x-0 z-50"
       style={{ background: "#0A2440", borderTop: "1px solid #1F4A75", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-      {TABS.map((t) => (
-        <NavLink key={t.to} to={t.to} className="flex-1 flex items-center justify-center" style={{ height: 64 }}>
-          {({ isActive }) => (
-            <span className="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl" style={{ minWidth: 72, height: 52, background: isActive ? "#18406A" : "transparent" }}>
-              <span className="relative">
-                <t.icon size={22} strokeWidth={2} color={isActive ? "#18A84A" : "#9DB8D6"} />
-                {t.to === "/uren" && urenBadge > 0 && (
-                  <span className="md-num absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[12px] flex items-center justify-center"
-                    style={{ background: "#F5B400", color: "#081C33", fontWeight: 500 }}>{urenBadge}</span>
-                )}
+      <div className="flex mx-auto" style={{ maxWidth: KOLOM }}>
+        {tabs.map((t) => (
+          <NavLink key={t.to} to={t.to} className="flex-1 flex items-center justify-center" style={{ height: 64 }}>
+            {({ isActive }) => (
+              <span className="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl" style={{ minWidth: 72, height: 52, background: isActive ? "#18406A" : "transparent" }}>
+                <span className="relative">
+                  <t.icon size={22} strokeWidth={2} color={isActive ? "#18A84A" : "#9DB8D6"} aria-hidden />
+                  {(t.badge ?? 0) > 0 && (
+                    <span className="md-num absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[12px] flex items-center justify-center"
+                      style={{ background: "#F5B400", color: "#081C33", fontWeight: 500 }}>{t.badge}</span>
+                  )}
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 500, color: isActive ? "#fff" : "#9DB8D6" }}>{t.label}</span>
               </span>
-              <span style={{ fontSize: 12, fontWeight: 500, color: isActive ? "#fff" : "#9DB8D6" }}>{t.label}</span>
-            </span>
-          )}
-        </NavLink>
-      ))}
+            )}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }
@@ -53,37 +69,89 @@ export function MonteurNav() {
  * Zo blijft er geen lichte strook onder de menubalk en erven onderbladen het donkere thema.
  */
 export function useDonkereOndergrond() {
-  useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const oudeKleur = meta?.getAttribute("content") ?? null;
-    const oudeAchtergrond = document.documentElement.style.backgroundColor;
-    document.body.classList.add("monteur-dark");
-    document.documentElement.style.backgroundColor = "#0A2440";
-    meta?.setAttribute("content", "#0C2A4A");
-    return () => {
-      document.body.classList.remove("monteur-dark");
-      document.documentElement.style.backgroundColor = oudeAchtergrond;
-      if (meta && oudeKleur) meta.setAttribute("content", oudeKleur);
-    };
-  }, []);
+  useEffect(() => schermDonker(), []);
 }
 
-export function MonteurShell({ titel, children, nav }: { titel: ReactNode; children: ReactNode; nav?: ReactNode }) {
+/** Breedte van de inhoudskolom; op grote schermen dezelfde gecentreerde kolom als op de telefoon. */
+export const KOLOM = 560;
+
+const knopStijl = { width: 44, height: 44, background: "#1A4675" } as const;
+
+interface ShellProps {
+  titel: ReactNode;
+  children: ReactNode;
+  /** Eigen menubalk; `null` laat de menubalk weg (bijvoorbeeld bij een vaste voet). */
+  nav?: ReactNode | null;
+  /** Terugknop links van de titel: een route of een actie. */
+  terug?: string | (() => void);
+  terugLabel?: string;
+  /** Kleine regel onder de titel. */
+  sub?: ReactNode;
+  /** Vaste voet boven de safe area (alleen zonder menubalk). */
+  voet?: ReactNode;
+  /** Inhoud zonder zijmarge en zonder ondermarge (bijvoorbeeld chat). */
+  vol?: boolean;
+}
+
+/** Raamwerk van elk monteurscherm: donkere kop met belletje, gecentreerde kolom en de menubalk onderaan. */
+export function MonteurShell({ titel, children, nav, terug, terugLabel = "Terug", sub, voet, vol }: ShellProps) {
   const navigate = useNavigate();
   const { badges } = useNavBadges();
   useDonkereOndergrond();
+  const metNav = nav !== null;
+  const kop = typeof titel === "string"
+    ? <div className="min-w-0"><h1 className="truncate" style={{ fontSize: 22, fontWeight: 500 }}>{titel}</h1>{sub && <p className="truncate" style={{ fontSize: 13, color: "#C9DDF2" }}>{sub}</p>}</div>
+    : titel;
   return (
-    <div className="monteur-dark min-h-screen relative" style={{ minHeight: "100dvh", paddingBottom: "calc(64px + env(safe-area-inset-bottom, 0px) + 24px)" }}>
+    <div data-monteur-scherm className="monteur-dark min-h-screen relative flex flex-col" style={{ minHeight: "100dvh", paddingBottom: metNav && !vol ? "calc(64px + env(safe-area-inset-bottom, 0px) + 24px)" : metNav ? "calc(64px + env(safe-area-inset-bottom, 0px))" : 0 }}>
       <TerreVoltWatermerk />
-      <header className="sticky top-0 z-30 flex items-center justify-between px-4" style={{ background: "#0C2A4A", paddingTop: "env(safe-area-inset-top, 0px)", minHeight: 60 }}>
-        <div className="py-3">{typeof titel === "string" ? <h1 style={{ fontSize: 22, fontWeight: 500 }}>{titel}</h1> : titel}</div>
-        <button type="button" className="relative inline-flex items-center justify-center rounded-xl" style={{ width: 44, height: 44, background: "#1A4675" }} aria-label={badges.ongelezen ? `Berichten, ${badges.ongelezen} ongelezen` : "Berichten"} onClick={() => navigate("/mededelingen")}>
-          <Bell size={20} strokeWidth={2} color="#fff" />
-          {badges.ongelezen > 0 && <span aria-hidden style={{ position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: 9999, background: "#F5B400", border: "2px solid #0C2A4A" }} />}
-        </button>
+      <header className="sticky top-0 z-30" style={{ background: "#0C2A4A", paddingTop: "env(safe-area-inset-top, 0px)" }}>
+        <div className="flex items-center justify-between gap-3 px-4 mx-auto" style={{ maxWidth: KOLOM, minHeight: 60 }}>
+          <div className="flex items-center gap-2 min-w-0 py-2">
+            {terug && (typeof terug === "string"
+              ? <Link to={terug} aria-label={terugLabel} className="inline-flex items-center justify-center rounded-xl shrink-0" style={knopStijl}><ChevronLeft size={20} strokeWidth={2} aria-hidden /></Link>
+              : <button type="button" aria-label={terugLabel} onClick={terug} className="inline-flex items-center justify-center rounded-xl shrink-0" style={knopStijl}><ChevronLeft size={20} strokeWidth={2} aria-hidden /></button>)}
+            {kop}
+          </div>
+          <button type="button" className="relative inline-flex items-center justify-center rounded-xl shrink-0" style={knopStijl} aria-label={badges.ongelezen ? `Berichten, ${badges.ongelezen} ongelezen` : "Berichten"} onClick={() => navigate("/mededelingen")}>
+            <Bell size={20} strokeWidth={2} color="#fff" aria-hidden />
+            {badges.ongelezen > 0 && <span aria-hidden style={{ position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: 9999, background: "#F5B400", border: "2px solid #0C2A4A" }} />}
+          </button>
+        </div>
       </header>
-      <main className="relative z-10 px-4 mx-auto" style={{ maxWidth: 480 }}>{children}</main>
-      {nav ?? <MonteurNav />}
+      <main className={`relative z-10 mx-auto w-full flex-1 ${vol ? "flex flex-col" : "px-4"}`} style={{ maxWidth: KOLOM }}>{children}</main>
+      {voet && <footer className="sticky bottom-0 z-20 px-4 pt-3 mx-auto w-full flex flex-col gap-2" style={{ maxWidth: KOLOM, background: "#0C2A4A", borderTop: "1px solid #1C4570", paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}>{voet}</footer>}
+      {nav === undefined ? <MonteurNav /> : nav}
+    </div>
+  );
+}
+
+/** TerreVolt-beeldmerk met naam, voor schermen zonder menubalk. */
+export function TerreVoltLogo({ groot }: { groot?: boolean }) {
+  const maat = groot ? 56 : 36;
+  return (
+    <span className="inline-flex items-center gap-3">
+      <span className="inline-flex items-center justify-center" style={{ width: maat, height: maat, borderRadius: groot ? 18 : 12, background: "#18A84A" }}>
+        <Zap size={groot ? 30 : 20} strokeWidth={2} color="#081C33" fill="#081C33" aria-hidden />
+      </span>
+      <span style={{ fontSize: groot ? 28 : 20, fontWeight: 500, letterSpacing: "-0.01em" }}>TerreVolt</span>
+    </span>
+  );
+}
+
+/** Kaal raamwerk zonder menubalk en belletje: inloggen, onboarding, contract tekenen, fout- en laadschermen. */
+export function MonteurKaal({ children, kop = true, breed, midden }: { children: ReactNode; kop?: boolean; breed?: boolean; midden?: boolean }) {
+  useDonkereOndergrond();
+  return (
+    <div data-monteur-scherm className="monteur-dark min-h-screen relative flex flex-col" style={{ minHeight: "100dvh" }}>
+      <TerreVoltWatermerk />
+      {kop && (
+        <header className="relative z-10" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+          <div className="flex items-center px-4 mx-auto" style={{ maxWidth: breed ? 720 : KOLOM, minHeight: 60 }}><TerreVoltLogo /></div>
+        </header>
+      )}
+      <main className={`relative z-10 mx-auto w-full flex-1 px-4 flex flex-col ${midden ? "justify-center" : ""}`}
+        style={{ maxWidth: breed ? 720 : KOLOM, paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))" }}>{children}</main>
     </div>
   );
 }

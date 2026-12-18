@@ -1,45 +1,12 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useProfile } from "@/hooks/useProfile";
-import { toast } from "sonner";
-import { mutate } from "@/lib/supabaseHelpers";
+import { useZiekmelding, TERREVOLT_TEL } from "@/hooks/useZiekmelding";
 import { BottomNav } from "@/components/BottomNav";
 import { useNavBadges } from "@/hooks/useNavBadges";
 
-const TERREVOLT_TEL = "0624469136";
-
 export default function ZiekMelden() {
   const navigate = useNavigate();
-  const { profile, profileId } = useProfile();
   const { badges } = useNavBadges();
-  const [success, setSuccess] = useState(false);
-  const [datumTerug, setDatumTerug] = useState("");
-  const [opmerking, setOpmerking] = useState("");
-  const [sending, setSending] = useState(false);
-
-  const now = new Date();
-  const vandaag = now.toISOString().split("T")[0];
-  const tijdstip = now.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-  const vandaagLabel = now.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
-
-  const handleVerstuur = async () => {
-    if (!profileId) return;
-    setSending(true);
-    const ok = await mutate(
-      supabase.from("beschikbaarheid").insert({
-        medewerker_id: profileId,
-        type: "ziek",
-        datum_van: vandaag,
-        datum_tot: datumTerug || vandaag,
-        reden: opmerking || null,
-        status: "goedgekeurd",
-      } as any)
-    );
-    setSending(false);
-    if (ok) setSuccess(true);
-    else toast.error("Dat ging niet goed. Probeer het nog een keer.");
-  };
+  const { profileId, success, datumTerug, setDatumTerug, opmerking, setOpmerking, sending, vandaag, tijdstip, vandaagLabel, handleVerstuur } = useZiekmelding();
 
   /* ── SUCCESS SCREEN ── */
   if (success) {
