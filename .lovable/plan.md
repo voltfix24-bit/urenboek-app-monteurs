@@ -12,7 +12,7 @@ Ik bouw met de voorgestelde keuze, tenzij je anders antwoordt.
 4. **Menu van onderaannemers.** Nu: Planning, Orders, Berichten, Profiel. Voorstel: die vier blijven, in de donkere menubalk, met de monteurwisselaar in de kop van Planning. Vandaag en Uren komen er niet bij.
 
 ## Inventaris
-Gecontroleerd in de routes en in de code. Aanvullingen op jouw lijst staan gemarkeerd met (nieuw).
+Gecontroleerd in de routes en de code. Aanvullingen op jouw lijst: (nieuw).
 
 ### Al in de stijl
 Vandaag, Planning, Uren, Stukwerk doorgeven, Mijn weekproductie, Profiel. Alleen op smal scherm, en Vandaag/Planning/Uren niet voor onderaannemers en onboarding-accounts.
@@ -46,8 +46,6 @@ Vandaag, Planning, Uren, Stukwerk doorgeven, Mijn weekproductie, Profiel. Alleen
 Alle kantoorschermen. De oude `Planning.tsx` blijft bestaan voor managers en uitvoerders die hun eigen planning openen; monteurs komen er niet meer.
 
 ## Fases
-Elke fase is op zichzelf af en getest.
-
 **Fase 0 – Fundament**
 - Eén regel "krijgt dit account de monteursstijl": geen manager- of uitvoerdersrol, los van schermformaat. Die vervangt de twee huidige regels (alleen mobiel, zonder onderaannemers en onboarding).
 - `MonteurShell` krijgt drie vormen: met menubalk, als subpagina met terugknop, en kaal (alleen logo) voor inloggen, onboarding en contract.
@@ -101,6 +99,3 @@ Zonder in te loggen als monteur of kandidaat, zonder testaccounts en zonder gege
 - Managerschermen op de gedeelde routes: onveranderd.
 
 Wat ik niet kan controleren en dus zal melden: een echte telefoon, een echt ingelogd monteur-, onderaannemer- of kandidaataccount, en het daadwerkelijk opslaan van een ziekmelding, verlofaanvraag, bericht of handtekening.
-
-## Daarna
-De vaste regel in het projectgeheugen ("donker alleen op mobiel voor monteurs") wordt bijgewerkt naar "donker voor alle monteursschermen op elk formaat".
