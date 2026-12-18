@@ -29,19 +29,12 @@ De gecontroleerde rijbeveiliging laat eigen gegevens voor monteurs en kantoorlez
 - Geen akkoord-, correctie- of meerwerkknoppen op dit tabblad. Besluiten blijven bij Klussen.
 
 ### Gedeelde inhoud
-- Voortgang: **x van y klussen doorgegeven** met balk; een blok telt als één klus in zijn telweek.
-- **Akkoord kantoor: a van b stuks**, waarbij b het uitgevoerde totaal is.
-- Aparte groepen Laagspanning (LS) en Middenspanning (MS), in de volgorde uit het voorbeeld.
-- Per type: **Gepland | Uitgevoerd | Verschil | Akkoord kantoor**, plus open aantallen en toelichting.
-- Let op: Nog niet doorgegeven, Aantal niet bekend, blok dat in een andere week meetelt.
-- Detail per klus: werkdatum of blokperiode met aantal geplande dagen, locatie, montage, gepland, uitgevoerd, akkoord, mofcodes en status.
-- Minder werk toont de reden. Extra werk toont gemeld/niet gemeld, naam uitvoerder en meerwerkstatus. Altijd duidelijk: gemeld is nog niet goedgekeurd.
-- De HTML bepaalt opbouw, teksten en gedrag; de verzonnen meldingen en datum uit het voorbeeld worden geen appgegevens.
+De opbouw, teksten, LS-/MS-volgorde en details volgen het HTML-voorbeeld. Beide schermen tonen voortgang, akkoord van uitgevoerd, de vier kolommen en de Let op-lijst. Details bevatten datum/blok, locatie, montage, mofcodes, status, minderreden en melding/meerwerkstatus. Gemeld is niet goedgekeurd. De voorbeeldmeldingen en voorbeelddatum worden geen appgegevens.
 
 ## 2. Eén gedeelde pure telfunctie
 Nieuw: `src/lib/stukwerk/weekproductie.ts`, met `berekenWeekproductie` en getypeerde resultaten voor samenvatting, typen, klusdetails en aandachtspunten. Geen gegevens ophalen, opslag of schermspecifieke berekeningen in deze functie.
 
-Beide schermen en de subregel op Planning gebruiken deze functie. De gegevensophalers leveren dezelfde genormaliseerde invoer: medewerker, planningsregel, actuele notitie, correcties, locatie en huidige melding met regels.
+Beide schermen en de Planning-subregel gebruiken deze functie met dezelfde genormaliseerde invoer.
 
 ### Telregels
 1. **Werkweek:** maandag tot en met zondag, op basis van `planning.datum`, met ISO-weeknummer én weekjaar. De instuurdatum bepaalt nooit de week. De huidige week volgt de datum in Nederland.
