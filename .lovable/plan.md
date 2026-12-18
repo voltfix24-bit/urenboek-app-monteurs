@@ -1,15 +1,14 @@
 # Eén stijl voor de hele monteursapp
 
 ## Doel
-Iedereen zonder manager- of uitvoerdersrol ziet op elk schermformaat alleen nog de donkere monteursweergave. Alleen vorm en opbouw veranderen. Geen databasewijzigingen.
+Iedereen behalve managers en uitvoerders (dus ook wv) ziet op elk schermformaat alleen nog de donkere monteursweergave. Alleen vorm en opbouw veranderen. Geen databasewijzigingen.
 
-## Vragen aan de eigenaar
-Zonder antwoord bouw ik met het voorstel.
-
-1. **Regel onder het inlogscherm.** Nu staat er "System Online", "v2.4.0-Tactical" en "Support: 0800-VOLT". Alle drie zijn vaste tekst; er bestaat geen support-instelling in de code. Voorstel: alleen het echte versienummer met bouwdatum tonen, de andere twee weg. Wil je wel een supportnummer, dan heb ik het echte nummer nodig.
-2. **Werkvoorbereider (wv).** Je noemt wv bij de monteurs, maar in de app telt wv nu als kantoor: zelfde rechten en schermen als de uitvoerder (weekplanning, projecten, overzicht). Er zijn op dit moment geen wv- of uitvoerdersaccounts. Voorstel: wv houdt de kantoorschermen. Anders verliest wv de weekplanning.
-3. **Grote schermen.** Voorstel: de inhoud in een gecentreerde kolom (max. 560 px) en het menu met dezelfde vier onderdelen als smalle balk links. Alternatief: het menu ook op de computer onderaan.
-4. **Menu van onderaannemers.** Nu: Planning, Orders, Berichten, Profiel. Voorstel: die vier blijven, in de donkere menubalk, met de monteurwisselaar in de kop van Planning. Vandaag en Uren komen er niet bij.
+## Besluiten van de eigenaar
+1. **Inlogregel:** alleen het echte versienummer met bouwdatum. "System Online" en "Support: 0800-VOLT" gaan weg.
+2. **Grote schermen:** zoals op de telefoon: inhoud in een gecentreerde kolom, menu onderaan. Geen menubalk links.
+3. **Werkvoorbereider (wv):** krijgt de monteursapp: zelfde stijl, menu en schermen als monteurs. De kantoorschermen verdwijnen voor wv uit menu en toegang. Alleen in de code (rollen/rechten), geen databasewijziging. Er zijn nu geen wv-accounts.
+4. **Onderaannemers:** eigen vier menu-onderdelen (Planning, Orders, Berichten, Profiel) in de donkere menubalk, met de monteurwisselaar in de kop van Planning.
+5. **Bouw:** na goedkeuring alle fases achter elkaar. Geen testaccounts, niet inloggen als monteur of kandidaat, geen gegevens wijzigen.
 
 ## Inventaris
 Gecontroleerd in de routes en de code. Aanvullingen op jouw lijst: (nieuw).
@@ -35,7 +34,8 @@ Vandaag, Planning, Uren, Stukwerk doorgeven, Mijn weekproductie, Profiel. Alleen
 | Profiel › Wachtwoord wijzigen (nieuw) | Oude opbouw in donker blad | `MonteurUI`-velden |
 | Planning voor onderaannemers, met monteurwisselaar (nieuw) | Oude lichte Planning | Donkere Planning met wisselaar |
 | Planning voor onboarding-accounts: "Account nog niet actief" (nieuw) | Oude lichte Planning | Donkere melding met knop naar onboarding |
-| Monteur op de computer: Planning, Vandaag, Uren, Profiel | Oude lichte Planning; Vandaag en Uren sturen daarheen; licht profiel | Donker op elk formaat |
+| Monteur op de computer: Planning, Vandaag, Uren, Profiel | Oude lichte Planning; Vandaag en Uren sturen daarheen; licht profiel | Donker op elk formaat, menu onderaan |
+| Werkvoorbereider (nieuw) | Kantoorschermen als de uitvoerder | Monteursapp |
 | Laadschermen (app-start, per pagina) | Licht | Donker binnen monteurschermen en vóór het inloggen |
 | Foutschermen (`RouteErrorBoundary`, `AppErrorBoundary`), 404 | Licht | Donker binnen monteurschermen en vóór het inloggen; managers houden de lichte versie |
 | `InstallPrompt`, `UpdatePrompt`, `VersionFooter` | Eigen opmaak | Donkere variant op monteurschermen; versieregel staat niet meer over de menubalk |
@@ -47,9 +47,10 @@ Alle kantoorschermen. De oude `Planning.tsx` blijft bestaan voor managers en uit
 
 ## Fases
 **Fase 0 – Fundament**
-- Eén regel "krijgt dit account de monteursstijl": geen manager- of uitvoerdersrol, los van schermformaat. Die vervangt de twee huidige regels (alleen mobiel, zonder onderaannemers en onboarding).
+- Eén regel "krijgt dit account de monteursstijl": geen manager en geen uitvoerder, los van schermformaat; wv valt eronder. Die vervangt de twee huidige regels (alleen mobiel, zonder onderaannemers en onboarding).
 - `MonteurShell` krijgt drie vormen: met menubalk, als subpagina met terugknop, en kaal (alleen logo) voor inloggen, onboarding en contract.
-- Menubalk: monteurs houden Vandaag, Planning, Uren, Profiel; onderaannemers hun eigen vier onderdelen. Indeling voor grote schermen.
+- Menubalk: monteurs houden Vandaag, Planning, Uren, Profiel; onderaannemers hun eigen vier onderdelen. Op grote schermen blijft de menubalk onderaan, met de inhoud in een gecentreerde kolom.
+- Wv: de rechten van wv in `src/lib/permissions.ts` worden gelijk aan die van monteur, en wv telt in `useAuth` niet meer als uitvoerder. Kantoorroutes sturen wv dan terug naar de monteursapp.
 - Ontbrekende bouwstenen in `MonteurUI`: invoerveld met label en foutregel, keuzelijst, datumveld, uploadveld, bevestigingsblad, lege toestand, foutmelding, laadindicator, primaire en secundaire knop. Klikdoelen minstens 44 px, zichtbare focusrand, contrast minstens 4,5:1 (gemeten, niet geschat).
 - De routetest (zie Tests).
 
@@ -75,17 +76,20 @@ Mededelingen, Ziek melden, Vrij aanvragen en Mijn orders worden ook door manager
 4. De route kiest de pagina met de regel uit fase 0.
 Zo bestaat elke validatie één keer.
 
+### Werkvoorbereider
+De wijziging zit alleen in de app. In de database mag de rol wv de planningsgegevens voor kantoor nog steeds lezen; dat blijft staan omdat er geen databasewijziging mag komen. Via de app is het niet meer bereikbaar. De toegangstest krijgt de nieuwe verwachting voor wv.
+
 ### Onderaannemers
 De donkere Planning leest nu alleen de eigen regels via `get_mijn_planning_v1`. Die functie kan geen ploeglid kiezen. Voor een gekozen ploeglid lees ik de planning op dezelfde manier als de oude pagina nu doet (bestaande rechten, geen nieuwe functie) en zet ik die om naar hetzelfde formaat. Uren boeken voor een ploeglid gebruikt het gekozen ploeglid in plaats van het eigen profiel, zoals de oude pagina. Database en rechten blijven ongewijzigd.
 
 ### Bestanden
-- **Aanpassen:** `src/App.tsx`, `src/hooks/useMonteurData.ts`, `src/components/monteur/MonteurShell.tsx`, `MonteurUI.tsx`, `src/components/BottomNav.tsx`, `src/index.css` (alleen `.monteur-dark`), `src/pages/Auth.tsx`, `Setup.tsx`, `ResetPassword.tsx`, `AuthCallback.tsx`, `Onboarding.tsx`, `OnboardingWelkom.tsx`, `ContractOndertekenen.tsx`, `NotFound.tsx`, `Mededelingen.tsx`, `ZiekMelden.tsx`, `VerlofAanvragen.tsx`, `MijnOrders.tsx`, `Profiel.tsx`, `src/pages/monteur/*` (Planning, Vandaag, Uren, Profiel), `src/components/monteur/UrenBoekenSheet.tsx`, `AppErrorBoundary.tsx`, `InstallPrompt.tsx`, `UpdatePrompt.tsx`, `VersionFooter.tsx`, `ui/sonner.tsx`, `ui/Spinner.tsx`, `MonteurSwitcher.tsx`.
+- **Aanpassen:** `src/App.tsx`, `src/lib/permissions.ts`, `src/hooks/useAuth.tsx`, `src/test/access-control.test.ts`, `src/hooks/useMonteurData.ts`, `src/components/monteur/MonteurShell.tsx`, `MonteurUI.tsx`, `src/components/BottomNav.tsx`, `src/index.css` (alleen `.monteur-dark`), `src/pages/Auth.tsx`, `Setup.tsx`, `ResetPassword.tsx`, `AuthCallback.tsx`, `Onboarding.tsx`, `OnboardingWelkom.tsx`, `ContractOndertekenen.tsx`, `NotFound.tsx`, `Mededelingen.tsx`, `ZiekMelden.tsx`, `VerlofAanvragen.tsx`, `MijnOrders.tsx`, `Profiel.tsx`, `src/pages/monteur/*` (Planning, Vandaag, Uren, Profiel), `src/components/monteur/UrenBoekenSheet.tsx`, `AppErrorBoundary.tsx`, `InstallPrompt.tsx`, `UpdatePrompt.tsx`, `VersionFooter.tsx`, `ui/sonner.tsx`, `ui/Spinner.tsx`, `MonteurSwitcher.tsx`.
 - **Nieuw:** donkere pagina's `MonteurBerichten`, `MonteurChat`, `MonteurZiekMelden`, `MonteurVrijAanvragen`, `MonteurOrders`; donkere onderdelen `profiel/CertificatenDonker`, `ContractDonker`, `FaceIdDonker`; de hooks hierboven; `src/lib/monteurRoutes.ts` (lijst van monteursroutes); tests.
 - **Ongewijzigd:** database, rechten, alle kantoorpagina's, `Planning.tsx`.
 - `CertificatenOverzicht`, `CertificatenForm`, `ContractSectie`, `PasskeyBeveiliging` en `HandtekeningCanvas` houden hun logica; waar managers ze ook gebruiken, krijgen ze een donkere weergave ernaast in plaats van een verbouwing.
 
 ### Tests
-- **Routetest (nieuw):** voor elke route in `monteurRoutes.ts` wordt het scherm getoond als monteur, onderaannemer en onboarding-account, op smal en breed scherm. De test eist dat de inhoud binnen `.monteur-dark` staat en dat er geen Material Symbols in zitten. Een tweede controle vergelijkt de lijst met de routes in `App.tsx`: een nieuwe route zonder indeling (monteur of kantoor) laat de test falen.
+- **Routetest (nieuw):** voor elke route in `monteurRoutes.ts` wordt het scherm getoond als monteur, wv, onderaannemer en onboarding-account, op smal en breed scherm. De test eist dat de inhoud binnen `.monteur-dark` staat en dat er geen Material Symbols in zitten. Een tweede controle vergelijkt de lijst met de routes in `App.tsx`: een nieuwe route zonder indeling (monteur of kantoor) laat de test falen.
 - Dezelfde test bevestigt dat een manager op gedeelde routes het bestaande scherm houdt.
 - Per omgezet scherm een korte test op de bestaande werking: inloggen en passkeyknop, gesprek openen en bericht versturen, ziekmelding en verlofaanvraag met validatie, order openen, certificaat toevoegen.
 - Contrasttest op de vaste kleurparen van `.monteur-dark`.
