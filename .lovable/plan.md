@@ -82,17 +82,16 @@ De donkere Planning leest nu alleen de eigen regels via `get_mijn_planning_v1`. 
 - **Aanpassen:** `src/App.tsx`, `src/lib/permissions.ts`, `src/hooks/useAuth.tsx`, `src/test/access-control.test.ts`, `src/hooks/useMonteurData.ts`, `src/components/monteur/MonteurShell.tsx`, `MonteurUI.tsx`, `src/components/BottomNav.tsx`, `src/index.css` (alleen `.monteur-dark`), `src/pages/Auth.tsx`, `Setup.tsx`, `ResetPassword.tsx`, `AuthCallback.tsx`, `Onboarding.tsx`, `OnboardingWelkom.tsx`, `ContractOndertekenen.tsx`, `NotFound.tsx`, `Mededelingen.tsx`, `ZiekMelden.tsx`, `VerlofAanvragen.tsx`, `MijnOrders.tsx`, `Profiel.tsx`, `src/pages/monteur/*` (Planning, Vandaag, Uren, Profiel), `src/components/monteur/UrenBoekenSheet.tsx`, `AppErrorBoundary.tsx`, `InstallPrompt.tsx`, `UpdatePrompt.tsx`, `VersionFooter.tsx`, `ui/sonner.tsx`, `ui/Spinner.tsx`, `MonteurSwitcher.tsx`.
 - **Nieuw:** donkere pagina's `MonteurBerichten`, `MonteurChat`, `MonteurZiekMelden`, `MonteurVrijAanvragen`, `MonteurOrders`; donkere onderdelen `profiel/CertificatenDonker`, `ContractDonker`, `FaceIdDonker`; de hooks hierboven; `src/lib/monteurRoutes.ts` (lijst van monteursroutes); tests.
 - **Ongewijzigd:** database, rechten, alle kantoorpagina's, `Planning.tsx`.
-- `CertificatenOverzicht`, `CertificatenForm`, `ContractSectie`, `PasskeyBeveiliging` en `HandtekeningCanvas` houden hun logica; waar managers ze ook gebruiken, krijgen ze een donkere weergave ernaast in plaats van een verbouwing.
+- Gedeelde onderdelen (certificaten, contract, passkey, handtekening) houden hun logica en krijgen een donkere weergave ernaast.
 
 ### Tests
 - **Routetest (nieuw):** voor elke route in `monteurRoutes.ts` wordt het scherm getoond als monteur, wv, onderaannemer en onboarding-account, op smal en breed scherm. De test eist dat de inhoud binnen `.monteur-dark` staat en dat er geen Material Symbols in zitten. Een tweede controle vergelijkt de lijst met de routes in `App.tsx`: een nieuwe route zonder indeling (monteur of kantoor) laat de test falen.
 - Dezelfde test bevestigt dat een manager op gedeelde routes het bestaande scherm houdt.
-- Per omgezet scherm een korte test op de bestaande werking: inloggen en passkeyknop, gesprek openen en bericht versturen, ziekmelding en verlofaanvraag met validatie, order openen, certificaat toevoegen.
+- Per omgezet scherm een korte test op de bestaande werking.
 - Contrasttest op de vaste kleurparen van `.monteur-dark`.
 - Alle 392 bestaande tests blijven groen.
 
 ## Controle na de bouw (alleen kijken)
-Zonder in te loggen als monteur of kandidaat, zonder testaccounts en zonder gegevens te wijzigen:
 - Inloggen, wachtwoord vergeten, resetten en 404 in de preview op 390 px en 1280 px: donker, geen witte stroken, echte versie in de voetregel.
 - De overige schermen met verzonnen gegevens in een tijdelijke voorbeeldpagina, op beide breedtes; die pagina verwijder ik daarna.
 - Toetsenbordbediening: zichtbare focus op knoppen, rijen en velden.
