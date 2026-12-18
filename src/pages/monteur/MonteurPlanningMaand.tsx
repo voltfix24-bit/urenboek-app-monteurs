@@ -12,6 +12,7 @@ import { useGelezenStatus, useMijnPlanning, useMijnVerlof } from "@/hooks/useMon
 import { gewijzigdeDagen, groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
 import { useMijnMeldingen, useMijnStukwerk } from "@/hooks/useStukwerk";
 import { StukwerkKlusKaart } from "@/components/monteur/StukwerkKlusKaart";
+import { WeekproductieKnop } from "@/components/monteur/WeekproductieKnop";
 
 export default function MonteurPlanningMaand() {
   const [params, setParams] = useSearchParams();
@@ -60,6 +61,7 @@ export default function MonteurPlanningMaand() {
 
   return (
     <MonteurShell titel="Planning">
+      <WeekproductieKnop />
       <div className="md-groep p-3">
       <div className="flex items-center justify-between mb-2">
         <button type="button" className="md-icon-btn" aria-label="Vorige maand" onClick={() => zet({ maand: format(addMonths(maand, -1), "yyyy-MM-dd"), dag: null })}><ChevronLeft size={24} strokeWidth={2} /></button>

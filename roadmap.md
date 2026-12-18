@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Weekproductie stukwerk Circet (alleen lezen): knop bij Planning, pagina `/mijn-weekproductie`, tabblad Weekproductie op `/stukwerk` met monteurfilter en detail per type; één gedeelde telling. Tests slagen; opmaak bekeken met verzonnen gegevens, niet met echte Circet-gegevens of als ingelogde gebruiker.
+
 - [x] Profiel monteurs donker (mobiel): identiteitskaart, gele kaart met stap-voor-stap invullen, groepen Mijn gegevens/Werk/Afwezig/App, uitloggen met bevestiging, geen themakiezer. 354 tests geslaagd (ook een schermtest met voorbeeldgegevens); niet op een echte telefoon of als monteur bekeken.
 
 - [x] Proef "Mijn dagbon" (Circet stukwerk, 20/21 jan 2027) op `/proef/dagbon`: alleen managers, alleen testgegevens, niets opgeslagen; unit- en telefoon-browsertest geslaagd. Vervolg wacht op accountkoppeling, tarieven en orderbewaking (docs/dagbon-proef.md).

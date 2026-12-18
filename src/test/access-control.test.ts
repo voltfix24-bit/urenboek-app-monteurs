@@ -25,7 +25,7 @@ describe("monteur — minimale toegang", () => {
     "/beheer/intake-regels", "/beheer/tarieven", "/beheer/bedrijf", "/beheer/planner-koppeling", "/stukwerk",
   ])("geen toegang tot %s", (r) => expect(allow(r, roles)).toBe(false));
 
-  it.each(["/planning", "/mededelingen", "/mijn-orders", "/stukwerk/:planningId"])(
+  it.each(["/planning", "/mededelingen", "/mijn-orders", "/stukwerk/:planningId", "/mijn-weekproductie"])(
     "wel toegang tot %s", (r) => expect(allow(r, roles)).toBe(true),
   );
 });

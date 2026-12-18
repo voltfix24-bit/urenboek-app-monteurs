@@ -8,7 +8,7 @@ import type { MijnPlanningRegel, BoekingKort } from "@/lib/monteurView";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-function useIsDesktop(): boolean {
+export function useIsDesktop(): boolean {
   const [desktop, setDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia(DESKTOP_QUERY).matches);
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP_QUERY);

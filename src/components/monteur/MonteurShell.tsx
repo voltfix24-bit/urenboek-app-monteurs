@@ -52,7 +52,7 @@ export function MonteurNav() {
  * Zet ook de ondergrond van de pagina (body, statusbalk) donker zolang een monteurscherm open is.
  * Zo blijft er geen lichte strook onder de menubalk en erven onderbladen het donkere thema.
  */
-function useDonkereOndergrond() {
+export function useDonkereOndergrond() {
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const oudeKleur = meta?.getAttribute("content") ?? null;

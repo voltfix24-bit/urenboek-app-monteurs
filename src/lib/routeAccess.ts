@@ -12,6 +12,7 @@ export const ROUTE_ACCESS: Record<string, AccessCheck> = {
   "/uren": (p) => p.zietPlanning,
   "/stukwerk/:planningId": (p) => p.zietPlanning,
   "/stukwerk": (p) => p.zietFinancien,
+  "/mijn-weekproductie": (p) => p.zietPlanning,
   "/mededelingen": (p) => p.zietMededelingen,
   "/mijn-orders": (p) => p.zietInkooporders,
 

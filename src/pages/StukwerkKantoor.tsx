@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageShell } from "@/components/PageShell";
 import { useStukwerkKantoor, useStukwerkKantoorActies, type KantoorKlus } from "@/hooks/useStukwerk";
 import { STUK_TYPE_VOLGORDE, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
+import { KantoorWeekproductie } from "@/components/stukwerk/KantoorWeekproductie";
 import { blokStatus, effectiefPlan, heeftExtra, magAkkoord, magMeerwerkBeoordelen, meldingOpen, planningVerschoven, type MeldingRegel } from "@/lib/stukwerk/regels";
 
 const kaart = { background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", borderRadius: 16 } as const;
@@ -185,7 +186,9 @@ export default function StukwerkKantoor() {
   // Ruimer ophalen zodat een blok dat over de weekgrens loopt compleet is.
   const { data = [], isLoading, isError, refetch } = useStukwerkKantoor(format(addDays(start, -21), "yyyy-MM-dd"), format(addDays(start, 27), "yyyy-MM-dd"));
   const week = data.filter((k) => k.datum >= van && k.datum <= tot);
-  const zetWeek = (d: Date) => setParams((p) => { const n = new URLSearchParams(p); n.set("week", format(d, "yyyy-MM-dd")); return n; }, { replace: true });
+  const zetWeek = (d: Date) => setParams((p) => { const n = new URLSearchParams(p); n.set("week", format(d, "yyyy-MM-dd")); n.delete("type"); return n; }, { replace: true });
+  const weekTab = params.get("tab") === "week";
+  const zetTab = (week: boolean) => setParams((p) => { const n = new URLSearchParams(p); if (week) n.set("tab", "week"); else { n.delete("tab"); n.delete("type"); n.delete("monteur"); } return n; }, { replace: true });
 
   const tel = { gepland: 0, gedaan: 0, afwijkingen: 0, open: 0 };
   week.forEach((k) => {
@@ -202,7 +205,7 @@ export default function StukwerkKantoor() {
 
   return (
     <PageShell mobileConstrained={false}>
-      <div className="space-y-4 p-4 lg:p-6" style={{ maxWidth: 1100 }}>
+      <div className="space-y-4 p-4 lg:p-6" style={{ maxWidth: weekTab ? 1280 : 1100 }}>
         <header className="flex items-start gap-3 flex-wrap">
           <div className="flex-1 min-w-0">
             <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--text-primary)" }}>Stukwerk Circet</h1>
@@ -215,6 +218,14 @@ export default function StukwerkKantoor() {
           </div>
         </header>
 
+        <div role="tablist" aria-label="Weergave" className="inline-flex gap-1 p-1 rounded-xl" style={{ background: "var(--bg-surface-2)" }}>
+          {[{ week: false, naam: "Klussen" }, { week: true, naam: "Weekproductie" }].map((t) => (
+            <button key={t.naam} type="button" role="tab" aria-selected={weekTab === t.week} onClick={() => zetTab(t.week)} className="rounded-lg px-4 text-sm"
+              style={{ minHeight: 40, fontWeight: weekTab === t.week ? 700 : 600, background: weekTab === t.week ? "var(--bg-surface)" : "transparent", color: weekTab === t.week ? "var(--text-primary)" : "var(--text-muted)", border: weekTab === t.week ? "1px solid var(--planning-border-soft)" : "1px solid transparent" }}>{t.naam}</button>
+          ))}
+        </div>
+
+        {weekTab ? <KantoorWeekproductie weekStart={van} /> : <>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Teller label="Gepland" waarde={tel.gepland} eenheid="stuks" />
           <Teller label="Doorgegeven" waarde={tel.gedaan} eenheid="stuks" />
@@ -230,6 +241,7 @@ export default function StukwerkKantoor() {
         <p className="text-sm rounded-xl px-4 py-3" style={{ background: "var(--bg-surface-2)", color: "var(--text-secondary)", lineHeight: 1.45 }}>
           Gemeld bij de uitvoerder is nog geen goedkeuring. Extra stuks tellen pas mee voor de afrekening als Circet het meerwerk heeft goedgekeurd.
         </p>
+        </>}
       </div>
     </PageShell>
   );

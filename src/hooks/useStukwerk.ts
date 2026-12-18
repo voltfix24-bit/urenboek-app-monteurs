@@ -8,7 +8,7 @@ import type { StukType } from "@/lib/stukwerk/notitie";
 import { laadStukwerkSleutels } from "@/lib/stukwerk/sleutels";
 
 const CACHE = "tv_mijn_stukwerk_";
-const MELDING_KOLOMMEN = "id, planning_id, medewerker_id, project_id, datum, activiteit, reden_minder, extra_gemeld, gemeld_bij, doorgegeven_op, updated_at, regels:stukwerk_melding_regels(id, type, gepland_bij_doorgeven, gepland, uitgevoerd, akkoord, akkoord_aantal, meerwerk_status)";
+export const MELDING_KOLOMMEN = "id, planning_id, medewerker_id, project_id, datum, activiteit, reden_minder, extra_gemeld, gemeld_bij, doorgegeven_op, updated_at, regels:stukwerk_melding_regels(id, type, gepland_bij_doorgeven, gepland, uitgevoerd, akkoord, akkoord_aantal, meerwerk_status)";
 
 /** Eigen planningsregels die stukwerk zijn (leeg voor iedereen zonder stukwerk). Met lokale kopie voor offline. */
 export function useMijnStukwerk(van: string, tot: string) {
@@ -54,7 +54,7 @@ export interface DoorgeefArgs { planningId: string; regels: { type: StukType; ge
 
 export function useStukwerkDoorgeven() {
   const qc = useQueryClient();
-  const ververs = () => { qc.invalidateQueries({ queryKey: ["mijn-stukwerk-meldingen"] }); qc.invalidateQueries({ queryKey: ["stukwerk-kantoor"] }); };
+  const ververs = () => ["mijn-stukwerk-meldingen", "stukwerk-kantoor", "mijn-weekproductie", "kantoor-weekproductie"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   const doorgeven = useMutation({
     retry: false,
     mutationFn: async (a: DoorgeefArgs) => {
@@ -80,11 +80,8 @@ export interface KantoorKlus {
   rij: StukwerkRij | null; melding: Melding | null;
 }
 
-/** Kantooroverzicht (alleen managers): stukwerkklussen in de periode met hun melding. */
-export function useStukwerkKantoor(van: string, tot: string) {
-  return useQuery<KantoorKlus[]>({
-    queryKey: ["stukwerk-kantoor", van, tot],
-    queryFn: async () => {
+/** Leest (alleen voor managers) de stukwerkklussen in de periode met hun melding. Schrijft niets. */
+export async function laadStukwerkKantoor(van: string, tot: string): Promise<KantoorKlus[]> {
       const [sm, pr, pf] = await Promise.all([
         supabase.from("stukwerk_medewerkers").select("medewerker_id, opdrachtgever_id").eq("actief", true),
         adminProjects(),
@@ -125,18 +122,22 @@ export function useStukwerkKantoor(van: string, tot: string) {
         melding: perPlanning.get(r.id) ?? null,
       }));
       // Meldingen waarvan de planning inmiddels is verwijderd blijven zichtbaar.
-      meldingen.filter((m) => !m.planning_id).forEach((m) => klussen.push({
+      const metPlanning = new Set(rijen.map((r) => r.id));
+      meldingen.filter((m) => !m.planning_id || !metPlanning.has(m.planning_id)).forEach((m) => klussen.push({
         sleutel: m.id, planning_id: null, datum: m.datum, medewerker_id: m.medewerker_id, medewerker_naam: naam.get(m.medewerker_id) ?? "Onbekend",
         project_id: m.project_id, ...info(m.project_id), activiteit: m.activiteit, rij: null, melding: m,
       }));
       return klussen.sort((a, b) => a.datum.localeCompare(b.datum) || a.sleutel.localeCompare(b.sleutel));
-    },
-  });
+}
+
+/** Kantooroverzicht (alleen managers): stukwerkklussen in de periode met hun melding. */
+export function useStukwerkKantoor(van: string, tot: string) {
+  return useQuery<KantoorKlus[]>({ queryKey: ["stukwerk-kantoor", van, tot], queryFn: () => laadStukwerkKantoor(van, tot) });
 }
 
 export function useStukwerkKantoorActies() {
   const qc = useQueryClient();
-  const klaar = () => qc.invalidateQueries({ queryKey: ["stukwerk-kantoor"] });
+  const klaar = () => { qc.invalidateQueries({ queryKey: ["stukwerk-kantoor"] }); qc.invalidateQueries({ queryKey: ["kantoor-weekproductie"] }); };
   const rpc = async (naam: string, args: Record<string, unknown>) => {
     const { error } = await (supabase.rpc as any)(naam, args);
     if (error) throw error;
