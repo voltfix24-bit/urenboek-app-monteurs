@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { CERT_CONFIG } from "@/lib/certificaten";
+import { CERT_CONFIG, certWaarschuwingen, openCertificaatBestand } from "@/lib/certificaten";
 import { differenceInDays, parseISO, format } from "date-fns";
 import { nl } from "date-fns/locale";
 import { Pencil, Paperclip, ExternalLink, ChevronRight, AlertTriangle } from "lucide-react";
@@ -47,21 +46,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
     setInitialType(undefined);
   };
 
-  const openFile = async (path: string) => {
-    // Open een tab synchroon zodat iOS Safari de popup-blocker niet triggert
-    const newWin = window.open("", "_blank");
-    const { data, error } = await supabase.storage.from("certificaten").createSignedUrl(path, 3600);
-    if (error || !data?.signedUrl) {
-      if (newWin) newWin.close();
-      return;
-    }
-    if (newWin) {
-      newWin.location.href = data.signedUrl;
-    } else {
-      // Fallback (popup-blocker actief): navigeer in dezelfde tab
-      window.location.href = data.signedUrl;
-    }
-  };
+  const openFile = openCertificaatBestand;
 
   if (showForm && medewerker_id) {
     return (
@@ -88,29 +73,8 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
   const aanwezig = CERT_CONFIG.filter(cfg => (grouped[cfg.type]?.length ?? 0) > 0).length;
   const ontbreekt = totaal - aanwezig;
 
-  // ── WAARSCHUWING: certificaten verlopen of binnen 60 dagen ──
-  // Per type alleen de meest urgente registratie (laagste resterende dagen) meenemen.
-  const WAARSCHUWING_DAGEN = 60;
-  const nu = new Date();
-  type Waarschuwing = { type: string; label: string; dagen: number; vervaldatum: string };
-  const waarschuwingen: Waarschuwing[] = CERT_CONFIG
-    .map(cfg => {
-      const items = (grouped[cfg.type] ?? []).filter(c => c.vervaldatum);
-      if (items.length === 0) return null;
-      const meestUrgent = items.reduce((min, c) =>
-        parseISO(c.vervaldatum!).getTime() < parseISO(min.vervaldatum!).getTime() ? c : min
-      );
-      const dagen = differenceInDays(parseISO(meestUrgent.vervaldatum!), nu);
-      if (dagen > WAARSCHUWING_DAGEN) return null;
-      return {
-        type: cfg.type,
-        label: cfg.kortLabel || cfg.label,
-        dagen,
-        vervaldatum: meestUrgent.vervaldatum!,
-      } as Waarschuwing;
-    })
-    .filter((w): w is Waarschuwing => w !== null)
-    .sort((a, b) => a.dagen - b.dagen);
+  // Waarschuwingen (verlopen of binnen 60 dagen): gedeelde berekening met het donkere overzicht.
+  const waarschuwingen = certWaarschuwingen(certificaten);
 
   const heeftVerlopen = waarschuwingen.some(w => w.dagen < 0);
   const stripBg = heeftVerlopen ? "rgba(255,113,108,0.08)" : "var(--warn-light)";

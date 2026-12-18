@@ -1,11 +1,14 @@
 /**
  * Klein versie-label onderaan elke pagina.
- * Handig voor support: zo zie je direct welke versie een monteur draait.
+ * Handig voor support: zo zie je direct welke versie iemand draait.
+ * Op monteurschermen staat de versie onder het profiel en op het inlogscherm (zie VersieRegel);
+ * dit vaste label is daar verborgen, zodat het niet over de menubalk valt.
  */
 export function VersionFooter() {
   return (
     <div
       aria-hidden="true"
+      className="versie-voet"
       style={{
         position: "fixed",
         bottom: 2,

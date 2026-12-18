@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { X, Share, Plus, Download } from "lucide-react";
+import { X, Share, Plus, Download , Rocket, Smartphone, LayoutGrid } from "lucide-react";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 
 const STORAGE_KEY = "terrevolt_install_prompt_dismissed";
 const SHOW_DELAY_MS = 8000;
@@ -130,6 +131,57 @@ export function InstallPrompt() {
   };
 
   if (!show || !platform) return null;
+
+  // Monteurschermen: zelfde stappen en knoppen, in de monteursstijl.
+  if (document.body.classList.contains("monteur-dark")) {
+    const kanDirect = platform === "android" && !!(deferred || cachedDeferred);
+    const stappen: React.ReactNode[] = platform === "ios"
+      ? [<>Tik op de <strong>Deel</strong>-knop onderin Safari</>, <>Kies <strong>Zet op beginscherm</strong></>, <>Tik op <strong>Voeg toe</strong>, klaar</>]
+      : platform === "android"
+        ? [<>Tik op het <strong>menu (⋮)</strong> rechtsboven in Chrome</>, <>Kies <strong>App installeren</strong> of <strong>Toevoegen aan startscherm</strong></>, <>Bevestig met <strong>Installeren</strong>, klaar</>]
+        : [<>Klik in Chrome of Edge op het <strong>installeer-icoon</strong> in de adresbalk</>, <>Bevestig met <strong>Installeren</strong></>];
+    return (
+      <BottomSheet open onClose={() => dismiss(false)} className="monteur-dark" ariaLabel="Installeer TerreVolt" topRadius={24}>
+        <div className="flex flex-col gap-4 pb-2">
+          <div className="flex items-center gap-3">
+            <img src="/app-icon-192.png" alt="" width={56} height={56} className="rounded-2xl shrink-0" style={{ width: 56, height: 56 }} />
+            <div className="min-w-0">
+              <h2 style={{ fontSize: 20, fontWeight: 500 }}>Installeer TerreVolt</h2>
+              <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.4 }}>Werkt sneller en voelt als een echte app op je beginscherm.</p>
+            </div>
+          </div>
+          <div className="md-groep">
+            {[
+              { icon: Rocket, titel: "Sneller opstarten", tekst: "Direct vanaf je beginscherm, zonder eerst een browser te openen." },
+              { icon: Smartphone, titel: "Voelt als een echte app", tekst: "Geen adres- of menubalk meer, volledig schermgebruik." },
+              { icon: LayoutGrid, titel: "Altijd binnen handbereik", tekst: "Eigen app-icoon naast je andere apps, één tik en je bent in TerreVolt." },
+            ].map((b) => (
+              <div key={b.titel} className="md-rij">
+                <span className="md-tegel"><b.icon size={18} strokeWidth={2} color="#C9DDF2" aria-hidden /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block" style={{ fontSize: 15, fontWeight: 500 }}>{b.titel}</span>
+                  <span className="block" style={{ fontSize: 13, color: "#9DB8D6", lineHeight: 1.4 }}>{b.tekst}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          {kanDirect ? (
+            <button type="button" onClick={installAndroid} className="md-btn-primair w-full"><Download size={20} strokeWidth={2} aria-hidden /> Installeer app</button>
+          ) : (
+            <ol className="md-groep">
+              {stappen.map((st, i) => (
+                <li key={i} className="md-rij">
+                  <span aria-hidden className="md-tegel md-num" style={{ fontSize: 15, fontWeight: 500, color: "#fff" }}>{i + 1}</span>
+                  <span className="flex-1" style={{ fontSize: 15, lineHeight: 1.4 }}>{st}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <button type="button" onClick={() => dismiss(true)} className="md-btn-sec w-full">{platform === "desktop" ? "Sluiten" : "Niet meer tonen"}</button>
+        </div>
+      </BottomSheet>
+    );
+  }
 
   return (
     <div

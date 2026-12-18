@@ -4,10 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { toast } from "sonner";
-import { ChevronLeft, Check } from "lucide-react";
-import terrevoltLogo from "@/assets/terrevolt-logo.svg";
-import CertificatenForm from "@/components/CertificatenForm";
-import { Spinner } from "@/components/ui/Spinner";
+import { ArrowRight, BadgeCheck, Car, ChevronLeft, Check, Mail, Phone, User } from "lucide-react";
+import { MonteurKaal } from "@/components/monteur/MonteurShell";
+import { Groep, Invoer, Laden, Rij, Veld } from "@/components/monteur/MonteurUI";
+import { CertificatenFormDonker } from "@/components/monteur/profiel/CertificatenFormDonker";
 
 const DAGEN = [
   { key: 1, label: "Ma" }, { key: 2, label: "Di" }, { key: 3, label: "Wo" },
@@ -137,198 +137,125 @@ export default function Onboarding() {
     navigate("/");
   };
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--app-navy)" }}>
-      <Spinner center={false} />
-    </div>
-  );
+  if (loading) return <MonteurKaal midden><Laden /></MonteurKaal>;
 
   const progress = (step / TOTAL_STEPS) * 100;
+  const wisFout = (k: string) => { if (zzpErrors[k]) setZzpErrors((prev) => { const n = { ...prev }; delete n[k]; return n; }); };
+  const kop = { fontSize: 20, fontWeight: 500 } as const;
+  const uitleg = { fontSize: 15, color: "#C9DDF2", lineHeight: 1.5 } as const;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--app-navy)" }}>
-      {/* Progress bar */}
-      <div className="w-full h-1" style={{ background: "var(--bg-surface-2)" }}>
-        <div className="h-full rounded-r-full transition-all duration-300 ease-out" style={{ width: `${progress}%`, background: "var(--accent)" }} />
-      </div>
+    <MonteurKaal>
+      <div className="flex flex-col gap-5 pt-2">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3" style={{ minHeight: 44 }}>
+            {step > 1
+              ? <button type="button" onClick={() => setStep(step - 1)} className="md-link gap-1"><ChevronLeft size={18} strokeWidth={2} aria-hidden />Terug</button>
+              : <span />}
+            <span className="md-num" style={{ fontSize: 13, color: "#C9DDF2" }}>Stap {step} van {TOTAL_STEPS} · {STAPPEN[step - 1]}</span>
+          </div>
+          <div role="progressbar" aria-label="Voortgang onboarding" aria-valuemin={0} aria-valuemax={TOTAL_STEPS} aria-valuenow={step} style={{ height: 6, borderRadius: 9999, background: "#1A4675" }}>
+            <div style={{ height: "100%", width: `${progress}%`, borderRadius: 9999, background: "#18A84A", transition: "width .3s ease-out" }} />
+          </div>
+        </div>
 
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4">
-        {step > 1 ? (
-          <button onClick={() => setStep(step - 1)} className="flex items-center gap-1 text-sm" style={{ color: "var(--text-muted)" }}>
-            <ChevronLeft className="h-4 w-4" /> Terug
-          </button>
-        ) : <div />}
-        <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>Stap {step} van {TOTAL_STEPS}</span>
-      </div>
-
-      <div className="flex-1 flex flex-col items-center px-6 pb-8" style={{ maxWidth: 440, margin: "0 auto", width: "100%" }}>
-        <img src={terrevoltLogo} alt="TerreVolt" className="h-10 mb-4" />
-        <h1 className="text-xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
-          Welkom, {profileData?.full_name?.split(" ")[0]}!
-        </h1>
+        <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Welkom, {profileData?.full_name?.split(" ")[0]}!</h1>
 
         {step === 1 && (
-          <div className="w-full space-y-4 mt-6">
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-              Je account is aangemaakt door je manager. Laten we je profiel even completeren. Dit duurt minder dan 2 minuten.
-            </p>
-            <div className="rounded-2xl p-4 space-y-2" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
-              <div className="flex items-center gap-2"><Check className="h-4 w-4" style={{ color: "var(--accent)" }} /><span className="text-sm" style={{ color: "var(--text-primary)" }}>Naam: {profileData?.full_name}</span></div>
-              <div className="flex items-center gap-2"><Check className="h-4 w-4" style={{ color: "var(--accent)" }} /><span className="text-sm" style={{ color: "var(--text-primary)" }}>E-mail: {user?.email}</span></div>
-              <div className="flex items-center gap-2"><Check className="h-4 w-4" style={{ color: "var(--accent)" }} /><span className="text-sm" style={{ color: "var(--text-primary)" }}>Rol: {roles[0] || "medewerker"}</span></div>
-              {profileData?.telefoon && <div className="flex items-center gap-2"><Check className="h-4 w-4" style={{ color: "var(--accent)" }} /><span className="text-sm" style={{ color: "var(--text-primary)" }}>Telefoon: {profileData.telefoon}</span></div>}
-            </div>
-            <button onClick={() => setStep(2)} className="w-full py-3 rounded-xl text-sm font-bold" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-              Starten →
-            </button>
+          <div className="flex flex-col gap-4">
+            <p style={uitleg}>Je account is aangemaakt door je manager. Laten we je profiel even completeren. Dit duurt minder dan 2 minuten.</p>
+            <Groep>
+              <Rij icon={User} titel={profileData?.full_name} meta="Naam" />
+              <Rij icon={Mail} titel={user?.email} meta="E-mail" />
+              <Rij icon={BadgeCheck} titel={<span className="capitalize">{roles[0] || "medewerker"}</span>} meta="Rol" />
+              {profileData?.telefoon && <Rij icon={Phone} titel={profileData.telefoon} meta="Telefoon" />}
+            </Groep>
+            <button type="button" onClick={() => setStep(2)} className="md-btn-primair w-full">Starten <ArrowRight size={20} strokeWidth={2} aria-hidden /></button>
           </div>
         )}
 
         {step === 2 && (
-          <div className="w-full space-y-4 mt-6">
-            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Jouw gegevens controleren</p>
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Telefoonnummer</label>
-                <input value={form.telefoon} onChange={e => setForm({ ...form, telefoon: e.target.value })} placeholder="06-12345678" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Adres</label>
-                <input value={form.adres} onChange={e => setForm({ ...form, adres: e.target.value })} placeholder="Straat 1, Stad" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-sm" style={{ color: "var(--text-primary)" }}>Rijbewijs</span>
-                <button onClick={() => setForm({ ...form, rijbewijs: !form.rijbewijs })} className="w-12 h-7 rounded-full transition-colors" style={{ background: form.rijbewijs ? "var(--accent)" : "var(--bg-surface-2)" }}>
-                  <div className="w-5 h-5 rounded-full bg-white shadow transition-transform" style={{ transform: form.rijbewijs ? "translateX(22px)" : "translateX(3px)" }} />
-                </button>
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Noodcontact naam</label>
-                <input value={form.noodcontact_naam} onChange={e => setForm({ ...form, noodcontact_naam: e.target.value })} placeholder="Naam" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Noodcontact telefoon</label>
-                <input value={form.noodcontact_tel} onChange={e => setForm({ ...form, noodcontact_tel: e.target.value })} placeholder="06-12345678" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-              </div>
+          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); saveStep2(); }}>
+            <h2 style={kop}>Jouw gegevens controleren</h2>
+            <Veld id="ob-telefoon" label="Telefoonnummer"><Invoer id="ob-telefoon" type="tel" autoComplete="tel" value={form.telefoon} onChange={(e) => setForm({ ...form, telefoon: e.target.value })} placeholder="06-12345678" /></Veld>
+            <Veld id="ob-adres" label="Adres"><Invoer id="ob-adres" autoComplete="street-address" value={form.adres} onChange={(e) => setForm({ ...form, adres: e.target.value })} placeholder="Straat 1, Stad" /></Veld>
+            <div className="md-groep">
+              <button type="button" role="switch" aria-checked={form.rijbewijs} className="md-rij" onClick={() => setForm({ ...form, rijbewijs: !form.rijbewijs })}>
+                <span className="md-tegel"><Car size={18} strokeWidth={2} color="#C9DDF2" aria-hidden /></span>
+                <span className="flex-1" style={{ fontSize: 15, fontWeight: 500 }}>Rijbewijs</span>
+                <span aria-hidden style={{ width: 52, height: 32, borderRadius: 9999, background: form.rijbewijs ? "#18A84A" : "#1A4675", padding: 4, transition: "background .15s" }}>
+                  <span style={{ display: "block", width: 24, height: 24, borderRadius: 9999, background: "#fff", transform: form.rijbewijs ? "translateX(20px)" : "none", transition: "transform .15s" }} />
+                </span>
+              </button>
             </div>
-            <button onClick={saveStep2} className="w-full py-3 rounded-xl text-sm font-bold" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-              Opslaan & volgende →
-            </button>
-          </div>
+            <Veld id="ob-nood-naam" label="Noodcontact naam"><Invoer id="ob-nood-naam" value={form.noodcontact_naam} onChange={(e) => setForm({ ...form, noodcontact_naam: e.target.value })} placeholder="Naam" /></Veld>
+            <Veld id="ob-nood-tel" label="Noodcontact telefoon"><Invoer id="ob-nood-tel" type="tel" value={form.noodcontact_tel} onChange={(e) => setForm({ ...form, noodcontact_tel: e.target.value })} placeholder="06-12345678" /></Veld>
+            <button type="submit" className="md-btn-primair w-full">Opslaan en volgende <ArrowRight size={20} strokeWidth={2} aria-hidden /></button>
+          </form>
         )}
 
         {step === 3 && (
-          <div className="w-full space-y-4 mt-6">
-            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Jouw ZZP gegevens</p>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-              TerreVolt heeft deze gegevens nodig om een inkooporder op jouw naam te kunnen opstellen. Je ontvangt dit document als basis voor je factuur.
-            </p>
-
-            {/* Info blokje */}
-            <div className="rounded-xl p-3" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)" }}>
-              <p className="text-xs font-semibold mb-1" style={{ color: "var(--accent)" }}>✓ Wat is een inkooporder?</p>
-              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Als jouw uren zijn goedgekeurd, maakt TerreVolt een inkooporder voor je aan. Jij stuurt daarna een factuur naar TerreVolt op basis van dat document.
-              </p>
+          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); saveZzp(); }}>
+            <h2 style={kop}>Jouw ZZP gegevens</h2>
+            <p style={uitleg}>TerreVolt heeft deze gegevens nodig om een inkooporder op jouw naam te kunnen opstellen. Je ontvangt dit document als basis voor je factuur.</p>
+            <div className="md-groep p-4">
+              <p style={{ fontSize: 15, fontWeight: 500 }}>Wat is een inkooporder?</p>
+              <p style={{ ...uitleg, marginTop: 4 }}>Als jouw uren zijn goedgekeurd, maakt TerreVolt een inkooporder voor je aan. Jij stuurt daarna een factuur naar TerreVolt op basis van dat document.</p>
             </div>
-
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Bedrijfsnaam</label>
-                <input value={zzpForm.bedrijfsnaam} onChange={e => setZzpForm({ ...zzpForm, bedrijfsnaam: e.target.value })} placeholder="Hassan el Garrat Elektrotechniek" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-                <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Of je volledige naam als je geen apart bedrijf hebt</p>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: zzpErrors.kvk_nummer ? "var(--danger)" : "var(--text-muted)" }}>KVK-nummer *</label>
-                <input value={zzpForm.kvk_nummer} onChange={e => { setZzpForm({ ...zzpForm, kvk_nummer: e.target.value }); if (zzpErrors.kvk_nummer) setZzpErrors(prev => { const n = { ...prev }; delete n.kvk_nummer; return n; }); }} placeholder="12345678" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: zzpErrors.kvk_nummer ? "1.5px solid var(--danger)" : "1px solid var(--planning-border-soft)", color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }} />
-                <p className="text-[10px]" style={{ color: zzpErrors.kvk_nummer ? "var(--danger)" : "var(--text-muted)" }}>{zzpErrors.kvk_nummer || "8 cijfers, te vinden op kvk.nl"}</p>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: zzpErrors.btw_nummer ? "var(--danger)" : "var(--text-muted)" }}>BTW-nummer</label>
-                <input value={zzpForm.btw_nummer} onChange={e => { setZzpForm({ ...zzpForm, btw_nummer: e.target.value }); if (zzpErrors.btw_nummer) setZzpErrors(prev => { const n = { ...prev }; delete n.btw_nummer; return n; }); }} placeholder="NL123456789B01" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: zzpErrors.btw_nummer ? "1.5px solid var(--danger)" : "1px solid var(--planning-border-soft)", color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }} />
-                <p className="text-[10px]" style={{ color: zzpErrors.btw_nummer ? "var(--danger)" : "var(--text-muted)" }}>{zzpErrors.btw_nummer || "Te vinden op kvk.nl of belastingdienst.nl (optioneel)"}</p>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: zzpErrors.iban ? "var(--danger)" : "var(--text-muted)" }}>IBAN *</label>
-                <input value={zzpForm.iban} onChange={e => { setZzpForm({ ...zzpForm, iban: e.target.value }); if (zzpErrors.iban) setZzpErrors(prev => { const n = { ...prev }; delete n.iban; return n; }); }} placeholder="NL49INGB0113028776" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: zzpErrors.iban ? "1.5px solid var(--danger)" : "1px solid var(--planning-border-soft)", color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }} />
-                <p className="text-[10px]" style={{ color: zzpErrors.iban ? "var(--danger)" : "var(--text-muted)" }}>{zzpErrors.iban || "Bankrekening waarop je betaald wilt worden"}</p>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Factuuradres</label>
-                <input value={zzpForm.factuuradres} onChange={e => setZzpForm({ ...zzpForm, factuuradres: e.target.value })} placeholder="Zelfde als woonadres" className="w-full px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
-                <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Laat leeg als hetzelfde als je woonadres</p>
-              </div>
-
-              {/* Betalingstermijn */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Betalingstermijn</label>
-                <div className="flex gap-2">
-                  {[14, 21, 30].map(d => (
-                    <button key={d} onClick={() => setZzpForm({ ...zzpForm, betalingstermijn: d })}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
-                      style={{
-                        background: zzpForm.betalingstermijn === d ? "var(--accent-light)" : "var(--bg-surface)",
-                        border: zzpForm.betalingstermijn === d ? "1.5px solid var(--accent-border)" : "1px solid var(--planning-border-soft)",
-                        color: zzpForm.betalingstermijn === d ? "var(--accent)" : "var(--text-muted)",
-                        fontWeight: zzpForm.betalingstermijn === d ? 700 : 400,
-                      }}>
-                      {d} dagen
-                    </button>
-                  ))}
-                </div>
+            <Veld id="ob-bedrijf" label="Bedrijfsnaam" hint="Of je volledige naam als je geen apart bedrijf hebt">
+              <Invoer id="ob-bedrijf" autoComplete="organization" value={zzpForm.bedrijfsnaam} onChange={(e) => setZzpForm({ ...zzpForm, bedrijfsnaam: e.target.value })} placeholder="Hassan el Garrat Elektrotechniek" />
+            </Veld>
+            <Veld id="ob-kvk" label="KVK-nummer *" hint="8 cijfers, te vinden op kvk.nl" fout={zzpErrors.kvk_nummer}>
+              <Invoer id="ob-kvk" className="md-num" inputMode="numeric" value={zzpForm.kvk_nummer} fout={!!zzpErrors.kvk_nummer} onChange={(e) => { setZzpForm({ ...zzpForm, kvk_nummer: e.target.value }); wisFout("kvk_nummer"); }} placeholder="12345678" />
+            </Veld>
+            <Veld id="ob-btw" label="BTW-nummer" hint="Te vinden op kvk.nl of belastingdienst.nl (optioneel)" fout={zzpErrors.btw_nummer}>
+              <Invoer id="ob-btw" className="md-num" value={zzpForm.btw_nummer} fout={!!zzpErrors.btw_nummer} onChange={(e) => { setZzpForm({ ...zzpForm, btw_nummer: e.target.value }); wisFout("btw_nummer"); }} placeholder="NL123456789B01" />
+            </Veld>
+            <Veld id="ob-iban" label="IBAN *" hint="Bankrekening waarop je betaald wilt worden" fout={zzpErrors.iban}>
+              <Invoer id="ob-iban" className="md-num" value={zzpForm.iban} fout={!!zzpErrors.iban} onChange={(e) => { setZzpForm({ ...zzpForm, iban: e.target.value }); wisFout("iban"); }} placeholder="NL49INGB0113028776" />
+            </Veld>
+            <Veld id="ob-factuuradres" label="Factuuradres" hint="Laat leeg als hetzelfde als je woonadres">
+              <Invoer id="ob-factuuradres" value={zzpForm.factuuradres} onChange={(e) => setZzpForm({ ...zzpForm, factuuradres: e.target.value })} placeholder="Zelfde als woonadres" />
+            </Veld>
+            <div className="flex flex-col gap-1.5">
+              <span id="ob-termijn" style={{ fontSize: 13, color: "#C9DDF2" }}>Betalingstermijn</span>
+              <div role="radiogroup" aria-labelledby="ob-termijn" className="grid grid-cols-3 gap-1 p-1" style={{ background: "#123459", borderRadius: 16 }}>
+                {[14, 21, 30].map((d) => {
+                  const aan = zzpForm.betalingstermijn === d;
+                  return <button key={d} type="button" role="radio" aria-checked={aan} onClick={() => setZzpForm({ ...zzpForm, betalingstermijn: d })} className="md-num" style={{ minHeight: 48, borderRadius: 12, fontSize: 15, fontWeight: 500, background: aan ? "#18A84A" : "transparent", color: aan ? "#081C33" : "#fff" }}>{d} dagen</button>;
+                })}
               </div>
             </div>
-
-            <button onClick={saveZzp} className="w-full py-3 rounded-xl text-sm font-bold" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-              Opslaan & doorgaan →
-            </button>
-            <button onClick={skipZzp} className="block mx-auto text-xs underline mt-2" style={{ color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer" }}>
-              Overslaan
-            </button>
-          </div>
+            <button type="submit" className="md-btn-primair w-full">Opslaan en doorgaan <ArrowRight size={20} strokeWidth={2} aria-hidden /></button>
+            <button type="button" onClick={skipZzp} className="md-btn-sec w-full">Overslaan</button>
+          </form>
         )}
 
         {step === 4 && profileData && (
-          <div className="w-full space-y-4 mt-6">
-            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Jouw certificaten</p>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-              Vink aan welke certificaten je hebt en voeg de geldigheidsdata toe.
-            </p>
-            <CertificatenForm
-              medewerker_id={profileData.id}
-              onSaved={() => setStep(5)}
-              onCancel={() => setStep(5)}
-            />
+          <div className="flex flex-col gap-4">
+            <h2 style={kop}>Jouw certificaten</h2>
+            <p style={uitleg}>Vink aan welke certificaten je hebt en voeg de geldigheidsdata toe.</p>
+            <CertificatenFormDonker medewerkerId={profileData.id} onSaved={() => setStep(5)} onCancel={() => setStep(5)} />
           </div>
         )}
 
         {step === 5 && (
-          <div className="w-full space-y-4 mt-6">
-            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Vaste vrije dagen</p>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>Welke dagen ben je standaard niet beschikbaar?</p>
-            <div className="flex gap-2">
-              {DAGEN.map(d => {
+          <div className="flex flex-col gap-4">
+            <h2 style={kop}>Vaste vrije dagen</h2>
+            <p style={uitleg}>Welke dagen ben je standaard niet beschikbaar?</p>
+            <div role="group" aria-label="Vaste vrije dagen" className="grid grid-cols-7 gap-1.5">
+              {DAGEN.map((d) => {
                 const active = vrijeDagen.includes(d.key);
                 return (
-                  <button key={d.key} onClick={() => setVrijeDagen(active ? vrijeDagen.filter(v => v !== d.key) : [...vrijeDagen, d.key])} className="flex-1 py-3 rounded-xl text-sm font-semibold" style={{
-                    background: active ? "var(--accent-light)" : "var(--bg-surface)",
-                    border: active ? "1px solid var(--accent-border)" : "1px solid var(--planning-border-soft)",
-                    color: active ? "var(--accent)" : "var(--text-muted)",
-                  }}>{d.label}</button>
+                  <button key={d.key} type="button" aria-pressed={active} onClick={() => setVrijeDagen(active ? vrijeDagen.filter((v) => v !== d.key) : [...vrijeDagen, d.key])}
+                    style={{ minHeight: 52, borderRadius: 12, fontSize: 15, fontWeight: 500, background: active ? "#18A84A" : "#123459", color: active ? "#081C33" : "#fff" }}>{d.label}</button>
                 );
               })}
             </div>
-            <button onClick={finish} className="w-full py-3 rounded-xl text-sm font-bold" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-              Voltooien ✓
-            </button>
+            <button type="button" onClick={finish} className="md-btn-primair w-full"><Check size={20} strokeWidth={2} aria-hidden /> Voltooien</button>
           </div>
         )}
       </div>
-    </div>
+    </MonteurKaal>
   );
 }

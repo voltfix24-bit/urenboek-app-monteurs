@@ -2,7 +2,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-export function WachtwoordWijzigen({ onKlaar }: { onKlaar?: () => void } = {}) {
+/** Wachtwoord wijzigen met dezelfde regels (minimaal 8 tekens, twee keer gelijk) voor het bestaande en het donkere formulier. */
+export function useWachtwoordWijzigen(onKlaar?: () => void) {
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [saving, setSaving] = useState(false);
@@ -16,6 +17,12 @@ export function WachtwoordWijzigen({ onKlaar }: { onKlaar?: () => void } = {}) {
     else { toast.success("Wachtwoord gewijzigd ✓"); setNewPw(""); setConfirmPw(""); onKlaar?.(); }
     setSaving(false);
   };
+
+  return { newPw, setNewPw, confirmPw, setConfirmPw, saving, handleChange };
+}
+
+export function WachtwoordWijzigen({ onKlaar }: { onKlaar?: () => void } = {}) {
+  const { newPw, setNewPw, confirmPw, setConfirmPw, saving, handleChange } = useWachtwoordWijzigen(onKlaar);
 
   return (
     <div className="pt-2 space-y-2">

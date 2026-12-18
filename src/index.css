@@ -1312,3 +1312,13 @@ body.monteur-dark [data-sonner-toast][data-type="success"] { border-color: #7BD9
   background: #18A84A !important; color: #081C33 !important; font-weight: 500 !important; border-radius: 9999px !important; width: 44px !important; height: 44px !important; position: relative; z-index: 1; opacity: 1;
 }
 .monteur-dark .md-kalender .rdp-cell:has(.rdp-day_range_start.rdp-day_range_end) { background: transparent !important; }
+
+/* Handtekeningvlak op monteurschermen: het vlak blijft wit met donkere inkt (gelijk aan de PDF), de knoppen volgen de monteursstijl. */
+.monteur-dark .ht-knop { min-height: 48px; border-radius: 14px !important; font-size: 15px !important; font-weight: 500; }
+.monteur-dark .ht-wissen { background: #1A4675 !important; color: #fff !important; border: none !important; }
+.monteur-dark .ht-gebruik { background: #18A84A !important; color: #081C33 !important; }
+.monteur-dark .ht-gebruik:disabled { background: #1A4675 !important; color: #C9DDF2 !important; opacity: 1 !important; }
+
+body.monteur-dark .versie-voet { display: none; }
+body.monteur-dark [data-sonner-toast] [data-button] { background: #18A84A !important; color: #081C33 !important; min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+body.monteur-dark [data-sonner-toast] [data-close-button] { background: #1A4675 !important; color: #fff !important; border-color: #4A6F96 !important; }

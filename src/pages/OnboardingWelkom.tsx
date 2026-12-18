@@ -5,10 +5,9 @@ import { useProfile } from "@/hooks/useProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { mutate } from "@/lib/supabaseHelpers";
-import { Spinner } from "@/components/ui/Spinner";
-import terrevoltLogo from "@/assets/terrevolt-logo.svg";
-import { Check, ChevronRight, Download, AlertTriangle } from "lucide-react";
-import { formatDatum } from "@/lib/formatting";
+import { ArrowRight, Check, CheckCircle2, ChevronRight, Download, Hourglass } from "lucide-react";
+import { MonteurKaal } from "@/components/monteur/MonteurShell";
+import { Laden, LetOp, Pil } from "@/components/monteur/MonteurUI";
 import { CONTRACT_STATUS_CONFIG } from "@/lib/contractStatus";
 
 interface OnboardingProfile {
@@ -49,7 +48,7 @@ export default function OnboardingWelkom() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--app-navy)" }}><Spinner center={false} /></div>;
+  if (loading) return <MonteurKaal midden><Laden /></MonteurKaal>;
   if (!profile) return null;
 
   const voornaam = profile.full_name.split(" ")[0];
@@ -110,130 +109,93 @@ export default function OnboardingWelkom() {
 
   const stappenData = [
     { label: "Persoonlijke gegevens", sub: "Naam, adres, geboortedatum", compleet: stap1, link: "/profiel" },
-    { label: "Certificaten", sub: "VCA, BEI, rijbewijs etc.", compleet: stap2, link: "/profiel" },
+    { label: "Certificaten", sub: "VCA, BEI, rijbewijs etc.", compleet: stap2, link: "/profiel?deel=certificaten" },
     { label: "Voorkeursinstellingen", sub: "Vaste vrije dagen, rijbewijs", compleet: stap3, link: "/profiel" },
   ];
 
+  const Nummer = ({ klaar, n }: { klaar: boolean; n: number }) => (
+    <span aria-hidden className="md-num inline-flex items-center justify-center shrink-0" style={{ width: 36, height: 36, borderRadius: 11, background: klaar ? "#18A84A" : "#1A4675", color: klaar ? "#081C33" : "#C9DDF2", fontSize: 15, fontWeight: 500 }}>
+      {klaar ? <Check size={18} strokeWidth={2.5} /> : n}
+    </span>
+  );
+  const contractCfg = contract ? CONTRACT_STATUS_CONFIG[contract.status] : null;
+
   return (
-    <div className="min-h-screen" style={{ background: "var(--app-navy)" }}>
-      <div className="mx-auto px-5 py-8 space-y-6" style={{ maxWidth: 480 }}>
-        {/* Header */}
-        <div className="text-center space-y-3">
-          <img src={terrevoltLogo} alt="TerreVolt" className="h-10 mx-auto" />
-          <h1 className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>Welkom, {voornaam}! 👋</h1>
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>Vul je gegevens aan om aan de slag te kunnen.</p>
+    <MonteurKaal>
+      <div className="flex flex-col gap-5 pt-2">
+        <div>
+          <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Welkom, {voornaam}!</h1>
+          <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 6 }}>Vul je gegevens aan om aan de slag te kunnen.</p>
         </div>
 
-        {/* Progress */}
-        <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>{voltooid} van 4 stappen voltooid</span>
-            <span className="text-sm font-bold" style={{ color: "var(--accent)", fontFamily: "DM Mono, monospace" }}>{percentage}%</span>
+        <div className="md-groep p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between md-num">
+            <span style={{ fontSize: 15, color: "#C9DDF2" }}>{voltooid} van 4 stappen voltooid</span>
+            <span style={{ fontSize: 17, fontWeight: 500 }}>{percentage}%</span>
           </div>
-          <div className="w-full rounded-full overflow-hidden" style={{ height: 8, background: "var(--bg-surface-2)" }}>
-            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${percentage}%`, background: "var(--accent)" }} />
+          <div role="progressbar" aria-label="Voortgang" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage} style={{ height: 8, borderRadius: 9999, background: "#1A4675" }}>
+            <div style={{ height: "100%", width: `${percentage}%`, borderRadius: 9999, background: "#18A84A", transition: "width .5s" }} />
           </div>
         </div>
 
-        {/* Step cards */}
-        <div className="space-y-3">
-          {stappenData.map((s, i) => (
-            <button key={i} onClick={() => navigate(s.link)} className="w-full flex items-center gap-3 p-4 rounded-2xl text-left transition-all active:scale-[0.98]" style={{
-              background: s.compleet ? "var(--accent-light)" : "var(--bg-surface)",
-              border: s.compleet ? "1px solid var(--accent-border)" : "1px solid var(--planning-border-soft)",
-            }}>
-              <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{
-                background: s.compleet ? "var(--accent)" : "var(--bg-surface-2)",
-                color: s.compleet ? "#fff" : "var(--text-muted)",
-              }}>
-                {s.compleet ? <Check className="h-4 w-4" /> : <span className="text-xs font-bold">{i + 1}</span>}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{s.label}</p>
-                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>{s.sub}</p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "var(--text-muted)" }} />
+        <div className="md-groep">
+          {stappenData.map((st, i) => (
+            <button key={i} type="button" className="md-rij" onClick={() => navigate(st.link)} aria-label={`${st.label}${st.compleet ? ", compleet" : ", nog invullen"}`}>
+              <Nummer klaar={st.compleet} n={i + 1} />
+              <span className="flex-1 min-w-0">
+                <span className="block" style={{ fontSize: 15, fontWeight: 500 }}>{st.label}</span>
+                <span className="block" style={{ fontSize: 13, color: "#9DB8D6" }}>{st.sub}</span>
+              </span>
+              <ChevronRight size={18} strokeWidth={2} color="#9DB8D6" aria-hidden />
             </button>
           ))}
-
-          {/* Step 4: Afronden */}
-          <div className="p-4 rounded-2xl space-y-3" style={{
-            background: stap4 ? "var(--accent-light)" : "var(--bg-surface)",
-            border: stap4 ? "1px solid var(--accent-border)" : "1px solid var(--planning-border-soft)",
-            opacity: allesKlaar || stap4 ? 1 : 0.5,
-          }}>
+          <div className="md-rij" style={{ flexDirection: "column", alignItems: "stretch", gap: 12 }}>
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{
-                background: stap4 ? "var(--accent)" : "var(--bg-surface-2)",
-                color: stap4 ? "#fff" : "var(--text-muted)",
-              }}>
-                {stap4 ? <Check className="h-4 w-4" /> : <span className="text-xs font-bold">4</span>}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Profiel afronden</p>
-                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  {stap4 ? "Afgerond — wacht op verificatie" : allesKlaar ? "Klaar om in te dienen" : "Voltooi eerst stap 1-3"}
-                </p>
-              </div>
+              <Nummer klaar={stap4} n={4} />
+              <span className="flex-1 min-w-0">
+                <span className="block" style={{ fontSize: 15, fontWeight: 500 }}>Profiel afronden</span>
+                <span className="block" style={{ fontSize: 13, color: "#9DB8D6" }}>{stap4 ? "Afgerond, wacht op verificatie" : allesKlaar ? "Klaar om in te dienen" : "Voltooi eerst stap 1-3"}</span>
+              </span>
             </div>
-            {!stap4 && allesKlaar && (
-              <button onClick={handleAfronden} disabled={afronden} className="w-full py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50" style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
-                {afronden ? "Bezig..." : "Afronden →"}
-              </button>
-            )}
+            {!stap4 && allesKlaar && <button type="button" onClick={handleAfronden} disabled={afronden} className="md-btn-primair w-full">{afronden ? "Bezig..." : "Afronden"}</button>}
           </div>
         </div>
 
-        {/* Status banner */}
         {!profile.onboarding_voltooid ? (
-          <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>
-            <span className="text-lg">⏳</span>
-            <div>
-              <p className="text-sm font-semibold" style={{ color: "var(--warn-text)" }}>Je account is nog niet actief</p>
-              <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Vul alle stappen in zodat je manager je kan verifiëren.</p>
-            </div>
-          </div>
+          <LetOp icon={Hourglass}>
+            <p style={{ fontWeight: 500 }}>Je account is nog niet actief</p>
+            <p style={{ color: "#C9DDF2" }}>Vul alle stappen in zodat je manager je kan verifiëren.</p>
+          </LetOp>
         ) : profile.account_status === "onboarding" ? (
-          <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: "rgba(110,155,255,0.1)", border: "1px solid rgba(110,155,255,0.3)" }}>
-            <span className="text-lg">✓</span>
+          <div className="md-groep p-4 flex items-start gap-3">
+            <CheckCircle2 size={20} strokeWidth={2} color="#85B7EB" className="shrink-0 mt-0.5" aria-hidden />
             <div>
-              <p className="text-sm font-semibold" style={{ color: "var(--info)" }}>Profiel ingediend</p>
-              <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Je manager verifieert je gegevens. Je ontvangt een bericht zodra je account actief is.</p>
+              <p style={{ fontSize: 15, fontWeight: 500 }}>Profiel ingediend</p>
+              <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Je manager verifieert je gegevens. Je ontvangt een bericht zodra je account actief is.</p>
             </div>
           </div>
         ) : null}
 
-        {/* Contract section */}
         {contract && (
-          <div className="rounded-2xl p-4 space-y-2" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
-            <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Contract</p>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{contract.contract_nummer}</span>
-              {(() => {
-                const cfg = CONTRACT_STATUS_CONFIG[contract.status];
-                return cfg ? <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>{cfg.icoon} {cfg.label}</span> : null;
-              })()}
+          <section>
+            <h2 className="md-kop" style={{ marginTop: 0 }}>Contract</h2>
+            <div className="md-groep p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="md-num" style={{ fontSize: 15 }}>{contract.contract_nummer}</span>
+                {contractCfg && <Pil soort={contract.status === "ondertekend_beiden" ? "goedgekeurd" : "neutraal"}>{contractCfg.label}</Pil>}
+              </div>
+              {contract.pdf_path && <button type="button" onClick={downloadPdf} className="md-btn-sec w-full"><Download size={18} strokeWidth={2} aria-hidden /> Download contract PDF</button>}
             </div>
-            {contract.pdf_path && (
-              <button onClick={downloadPdf} className="flex items-center gap-1.5 text-xs font-medium" style={{ color: "var(--accent)" }}>
-                <Download className="h-3.5 w-3.5" /> Download contract PDF
-              </button>
-            )}
-          </div>
+          </section>
         )}
 
-        {/* Navigate to app */}
-        <div className="text-center pt-2">
-          <button onClick={() => {
-            if (!profile.onboarding_voltooid && profile.account_status === "onboarding") {
-              toast("Je account is nog niet actief. Je kunt nog geen uren boeken of worden ingepland.", { icon: "⚠️" });
-            }
-            navigate("/");
-          }} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
-            Ga naar de app →
-          </button>
-        </div>
+        <button type="button" className="md-btn-sec w-full" onClick={() => {
+          if (!profile.onboarding_voltooid && profile.account_status === "onboarding") {
+            toast("Je account is nog niet actief. Je kunt nog geen uren boeken of worden ingepland.");
+          }
+          navigate("/");
+        }}>Ga naar de app <ArrowRight size={18} strokeWidth={2} aria-hidden /></button>
       </div>
-    </div>
+    </MonteurKaal>
   );
 }

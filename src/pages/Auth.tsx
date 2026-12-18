@@ -6,13 +6,8 @@ import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { classifyPasskeyError, isEchteSessie, PASSKEY_FOUTTEKST, PASSKEY_ORIGIN } from "@/lib/passkeys";
 import { toast } from "sonner";
 import { ArrowRight, ChevronLeft, ChevronRight, KeyRound, Mail, MailCheck, ScanFace, User } from "lucide-react";
-import { MonteurKaal, TerreVoltLogo } from "@/components/monteur/MonteurShell";
+import { MonteurKaal, TerreVoltLogo, VersieRegel } from "@/components/monteur/MonteurShell";
 import { Invoer, Veld, Groep, Rij, LetOp } from "@/components/monteur/MonteurUI";
-
-/** Echte versie en bouwdatum van deze app (uit de build); geen verzonnen regels. */
-export function VersieRegel() {
-  return <p className="md-num text-center" style={{ fontSize: 12, color: "#9DB8D6" }}>v{__APP_VERSION__} · {__BUILD_DATE__}</p>;
-}
 
 function DevLoginPicker() {
   const selectUser = (devUser: DevUser) => {

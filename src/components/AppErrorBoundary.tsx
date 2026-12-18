@@ -4,6 +4,10 @@ import {
   formatErrorSummary,
   tryAutoRecoverChunkError,
 } from '@/lib/chunkRecovery';
+import { MonteurFoutScherm } from '@/components/monteur/MonteurShell';
+
+/** Monteurschermen en het inlogscherm zetten de ondergrond donker; het foutscherm volgt dat. */
+const isDonker = () => typeof document !== 'undefined' && document.body.classList.contains('monteur-dark');
 
 interface Props {
   children: ReactNode;
@@ -39,6 +43,16 @@ export class AppErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       const summary = formatErrorSummary(this.state.error);
+      if (isDonker()) {
+        return (
+          <MonteurFoutScherm volledig tekst="De app heeft een fout ondervonden. Je gegevens zijn veilig. Probeer opnieuw te laden."
+            details={<>{import.meta.env.DEV && this.state.error && <span className="block" style={{ color: '#FF9C9C' }}>{this.state.error.message}</span>}{summary && <span>{summary} · v{__APP_VERSION__}</span>}</>}
+            acties={[
+              { label: 'Opnieuw laden', onClick: this.handleReset, primair: true },
+              { label: 'Toch doorgaan', onClick: () => this.setState({ hasError: false, error: null }) },
+            ]} />
+        );
+      }
       return (
         <div style={{
           minHeight: '100vh',
@@ -147,6 +161,16 @@ export class RouteErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       const summary = formatErrorSummary(this.state.error);
+      if (isDonker()) {
+        return (
+          <MonteurFoutScherm tekst="Deze pagina kon niet worden geladen."
+            details={summary ? <span>{summary} · v{__APP_VERSION__}</span> : undefined}
+            acties={[
+              { label: 'Probeer opnieuw', onClick: () => this.setState({ hasError: false, error: null }), primair: true },
+              { label: 'App verversen', onClick: () => { void clearAppCachesAndReload('/'); } },
+            ]} />
+        );
+      }
       return (
         <div style={{
           display: 'flex',

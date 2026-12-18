@@ -25,7 +25,7 @@ export function HandtekeningCanvas({ onSave, bestaande, readonly = false, hoogte
 
     if (!bestaande) {
       ctx.font = '14px sans-serif';
-      ctx.fillStyle = '#d0d0d0';
+      ctx.fillStyle = '#6b7280';
       ctx.textAlign = 'center';
       ctx.fillText('Teken hier je handtekening', canvas.offsetWidth / 2, hoogte / 2);
     }
@@ -102,7 +102,7 @@ export function HandtekeningCanvas({ onSave, bestaande, readonly = false, hoogte
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.offsetWidth, hoogte);
     ctx.font = '14px sans-serif';
-    ctx.fillStyle = '#d0d0d0';
+    ctx.fillStyle = '#6b7280';
     ctx.textAlign = 'center';
     ctx.fillText('Teken hier je handtekening', canvas.offsetWidth / 2, hoogte / 2);
     setIsEmpty(true);
@@ -131,10 +131,10 @@ export function HandtekeningCanvas({ onSave, bestaande, readonly = false, hoogte
       </div>
       {!readonly && (
         <div className="flex gap-2">
-          <button onClick={wissen} className="flex-1 py-2 rounded-lg text-xs font-medium" style={{ border: '1px solid var(--planning-border-soft)', color: 'var(--text-muted)', background: 'var(--bg-surface)' }}>
+          <button type="button" onClick={wissen} className="ht-knop ht-wissen flex-1 py-2 rounded-lg text-xs font-medium" style={{ border: '1px solid var(--planning-border-soft)', color: 'var(--text-muted)', background: 'var(--bg-surface)' }}>
             ✕ Wissen
           </button>
-          <button onClick={opslaan} className="flex-1 py-2 rounded-lg text-xs font-medium" style={{ background: isEmpty ? 'var(--bg-surface-2)' : 'var(--accent)', color: isEmpty ? 'var(--text-muted)' : 'var(--on-accent)', border: 'none', opacity: isEmpty ? 0.5 : 1 }} disabled={isEmpty}>
+          <button type="button" onClick={opslaan} className="ht-knop ht-gebruik flex-1 py-2 rounded-lg text-xs font-medium" style={{ background: isEmpty ? 'var(--bg-surface-2)' : 'var(--accent)', color: isEmpty ? 'var(--text-muted)' : 'var(--on-accent)', border: 'none', opacity: isEmpty ? 0.5 : 1 }} disabled={isEmpty}>
             ✓ Handtekening gebruiken
           </button>
         </div>

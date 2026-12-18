@@ -1,7 +1,6 @@
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { isValid, parseISO } from "date-fns";
-import { ChevronLeft } from "lucide-react";
-import { TerreVoltWatermerk, useDonkereOndergrond } from "@/components/monteur/MonteurShell";
+import { MonteurShell } from "@/components/monteur/MonteurShell";
 import { WeekproductieDetail } from "@/components/stukwerk/WeekproductieDetail";
 import { WeekKiezer, WeekproductieOverzicht, weekBereik } from "@/components/stukwerk/WeekproductieOverzicht";
 import { useMijnStukwerkInstelling, useMijnWeekproductie } from "@/hooks/useWeekproductie";
@@ -9,12 +8,10 @@ import { STUK_TYPES, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
 import { vandaagNL, weekNummerVan, weekStartVan } from "@/lib/stukwerk/weekproductie";
 
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
-const terugKnop = { width: 48, height: 48, background: "#1A4675" } as const;
 
 /** Leesoverzicht van het eigen stukwerk per werkweek. Alleen voor wie een actieve stukwerkinstelling heeft. */
 export default function MijnWeekproductie() {
   const [params, setParams] = useSearchParams();
-  useDonkereOndergrond();
   const ruw = params.get("week");
   const weekStart = weekStartVan(ruw && DATUM.test(ruw) && isValid(parseISO(ruw)) ? ruw : vandaagNL());
   const instelling = useMijnStukwerkInstelling();
@@ -35,18 +32,9 @@ export default function MijnWeekproductie() {
   const opdrachtgever = data?.opdrachtgevers.length ? `${data.opdrachtgevers.join(", ")} · stukwerk` : "Stukwerk";
 
   return (
-    <div className="monteur-dark min-h-screen relative flex flex-col" style={{ minHeight: "100dvh" }}>
-      <TerreVoltWatermerk />
-      <header className="sticky top-0 z-30 flex items-center gap-3 px-4" style={{ background: "#0C2A4A", paddingTop: "env(safe-area-inset-top, 0px)", minHeight: 64 }}>
-        {regel
-          ? <button type="button" aria-label="Terug naar de week" className="inline-flex items-center justify-center rounded-xl shrink-0" style={terugKnop} onClick={() => zet({ type: null })}><ChevronLeft size={22} strokeWidth={2} /></button>
-          : <Link to="/planning" aria-label="Terug naar planning" className="inline-flex items-center justify-center rounded-xl shrink-0" style={terugKnop}><ChevronLeft size={22} strokeWidth={2} /></Link>}
-        <div className="min-w-0 py-2">
-          <h1 style={{ fontSize: 22, fontWeight: 500 }}>{regel ? typeNaam(regel.type) : "Mijn weekproductie"}</h1>
-          <p className="truncate md-num" style={{ fontSize: 13, color: "#C9DDF2" }}>{regel ? week : opdrachtgever}</p>
-        </div>
-      </header>
-      <main className="relative z-10 flex-1 px-4 mx-auto w-full flex flex-col gap-3" style={{ maxWidth: 480, paddingBottom: "calc(24px + env(safe-area-inset-bottom, 0px))" }}>
+    <MonteurShell titel={regel ? typeNaam(regel.type) : "Mijn weekproductie"} sub={<span className="md-num">{regel ? week : opdrachtgever}</span>}
+      terug={regel ? () => zet({ type: null }) : "/planning"} terugLabel={regel ? "Terug naar de week" : "Terug naar planning"}>
+      <div className="flex flex-col gap-3">
         {!regel && <WeekKiezer weekStart={weekStart} thema="donker" onWeek={(w) => zet({ week: w, type: null })} />}
         {fout ? (
           <div className="md-groep p-4" role="alert">
@@ -60,7 +48,7 @@ export default function MijnWeekproductie() {
         ) : (
           <WeekproductieOverzicht wp={wp} thema="donker" onKies={(t) => zet({ type: t })} />
         )}
-      </main>
-    </div>
+      </div>
+    </MonteurShell>
   );
 }

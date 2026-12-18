@@ -10,7 +10,6 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
-import { useNavBadges } from "@/hooks/useNavBadges";
 import { useMijnPlanning } from "@/hooks/useMonteurData";
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { mutate } from "@/lib/supabaseHelpers";
@@ -18,17 +17,16 @@ import { formatDatum } from "@/lib/formatting";
 import {
   aandachtTitel, certificatenSamenvatting, initialenVan, ontbrekendeNamen, ontbrekendeVelden, type GegevenVeld,
 } from "@/lib/profielGegevens";
-import { MonteurShell } from "@/components/monteur/MonteurShell";
-import { Groep, Rij, Pil } from "@/components/monteur/MonteurUI";
+import { MonteurShell, VersieRegel } from "@/components/monteur/MonteurShell";
+import { Groep, Rij, Pil, Laden } from "@/components/monteur/MonteurUI";
 import { GegevenSheet } from "@/components/monteur/profiel/GegevenSheet";
 import { ZzpSheet } from "@/components/monteur/profiel/ZzpSheet";
-import { BottomNav } from "@/components/BottomNav";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { Spinner } from "@/components/ui/Spinner";
-import CertificatenOverzicht from "@/components/CertificatenOverzicht";
-import { MonteurContractSection, laadMijnContract } from "@/components/profiel/ContractSectie";
-import { WachtwoordWijzigen } from "@/components/profiel/WachtwoordWijzigen";
-import { PasskeyBeveiliging } from "@/components/PasskeyBeveiliging";
+import { laadMijnContract } from "@/components/profiel/ContractSectie";
+import { CertificatenDonker } from "@/components/monteur/profiel/CertificatenDonker";
+import { ContractDonker } from "@/components/monteur/profiel/ContractDonker";
+import { FaceIdDonker } from "@/components/monteur/profiel/FaceIdDonker";
+import { WachtwoordDonker } from "@/components/monteur/profiel/WachtwoordDonker";
 import { triggerInstallPrompt, canShowInstallPrompt } from "@/components/InstallPrompt";
 
 const PROFIEL_KOLOMMEN = "id, full_name, telefoon, adres, rijbewijs, vaste_vrije_dagen, kvk_nummer, btw_nummer, iban, bedrijfsnaam, contactpersoon, betalingstermijn, factuuradres, geboortedatum, account_status, is_onderaannemer, noodcontact_naam, noodcontact_tel";
@@ -67,7 +65,6 @@ function periode(van: string, tot: string) {
 export default function MonteurProfiel() {
   const { user, rolLabel, signOut } = useAuth();
   const { refetch: ververContext } = useProfile();
-  const { badges } = useNavBadges();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const deel = (params.get("deel") && params.get("deel")! in DELEN ? params.get("deel") : null) as Deel | null;
@@ -145,10 +142,10 @@ export default function MonteurProfiel() {
     return { ok, compleet: ontbrekendeVelden(nieuw.data).length === 0 };
   };
 
-  if (profielQ.isLoading) return <MonteurShell titel="Profiel" nav={<BottomNav badges={badges} />}><div className="flex justify-center py-16"><Spinner center={false} /></div></MonteurShell>;
+  if (profielQ.isLoading) return <MonteurShell titel="Profiel"><Laden hoog /></MonteurShell>;
   if (!profiel) {
     return (
-      <MonteurShell titel="Profiel" nav={<BottomNav badges={badges} />}>
+      <MonteurShell titel="Profiel">
         <div className="md-groep p-4 mt-4 flex flex-col gap-3">
           <p style={{ fontSize: 15 }}>Je profiel kon niet worden geladen.</p>
           <button type="button" className="md-btn-sec" onClick={() => profielQ.refetch()}>Opnieuw proberen</button>
@@ -160,16 +157,11 @@ export default function MonteurProfiel() {
 
   if (deel) {
     return (
-      <MonteurShell nav={<BottomNav badges={badges} />} titel={
-        <div className="flex items-center gap-2">
-          <button type="button" aria-label="Terug naar profiel" onClick={sluitDeel} className="inline-flex items-center justify-center rounded-xl" style={{ width: 44, height: 44, background: "#1A4675" }}><ChevronLeft size={20} strokeWidth={2} /></button>
-          <h1 style={{ fontSize: 20, fontWeight: 500 }}>{DELEN[deel]}</h1>
-        </div>
-      }>
+      <MonteurShell titel={DELEN[deel]} terug={sluitDeel} terugLabel="Terug naar profiel">
         <div className="pt-2">
-          {deel === "certificaten" && <CertificatenOverzicht certificaten={certsQ.data ?? []} toonToevoegen medewerker_id={pid} onRefresh={() => certsQ.refetch()} />}
-          {deel === "contract" && <MonteurContractSection profileId={pid ?? null} />}
-          {deel === "beveiliging" && <PasskeyBeveiliging key={user?.id ?? "geen"} userId={user?.id} />}
+          {deel === "certificaten" && <CertificatenDonker certificaten={certsQ.data ?? []} medewerkerId={pid ?? undefined} onRefresh={() => certsQ.refetch()} />}
+          {deel === "contract" && <ContractDonker profileId={pid ?? null} />}
+          {deel === "beveiliging" && <FaceIdDonker key={user?.id ?? "geen"} userId={user?.id} />}
         </div>
       </MonteurShell>
     );
@@ -205,7 +197,7 @@ export default function MonteurProfiel() {
   };
 
   return (
-    <MonteurShell titel="Profiel" nav={<BottomNav badges={badges} />}>
+    <MonteurShell titel="Profiel">
       {/* Wie ben ik */}
       <section className="md-groep flex items-center gap-3.5 p-4 mt-1" aria-label="Mijn account">
         <span aria-hidden className="inline-flex items-center justify-center rounded-full flex-shrink-0" style={{ width: 56, height: 56, background: "#2A5482", fontSize: 20, fontWeight: 500 }}>{initialenVan(profiel.full_name)}</span>
@@ -314,6 +306,8 @@ export default function MonteurProfiel() {
       {blad?.soort === "zzp" && (
         <ZzpSheet titel={zzpTitel} waarden={profiel} onOpslaan={async (patch) => (await bewaar(patch)).ok} onClose={() => setBlad(null)} />
       )}
+      <div className="pt-5"><VersieRegel /></div>
+
       <BottomSheet open={blad?.soort === "vrijedagen"} onClose={() => setBlad(null)} className="monteur-dark" ariaLabel="Vaste vrije dagen" topRadius={24}>
         <div className="flex flex-col gap-3 pb-2">
           <h2 style={{ fontSize: 20, fontWeight: 500 }}>Vaste vrije dagen</h2>
@@ -329,7 +323,7 @@ export default function MonteurProfiel() {
         </div>
       </BottomSheet>
       <BottomSheet open={blad?.soort === "wachtwoord"} onClose={() => setBlad(null)} className="monteur-dark" ariaLabel="Wachtwoord wijzigen" topRadius={24}>
-        <div className="pb-2"><WachtwoordWijzigen onKlaar={() => setBlad(null)} /></div>
+        <div className="flex flex-col gap-3 pb-2"><h2 style={{ fontSize: 20, fontWeight: 500 }}>Wachtwoord wijzigen</h2><WachtwoordDonker onKlaar={() => setBlad(null)} /></div>
       </BottomSheet>
       <BottomSheet open={blad?.soort === "uitloggen"} onClose={() => setBlad(null)} className="monteur-dark" ariaLabel="Uitloggen" topRadius={24}>
         <div className="flex flex-col gap-3 pb-2">

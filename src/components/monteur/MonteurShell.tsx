@@ -159,3 +159,30 @@ export function MonteurKaal({ children, kop = true, breed, midden }: { children:
 export function OpdrachtgeverPunt({ kleur, size = 8 }: { kleur: string; size?: number }) {
   return <span aria-hidden style={{ display: "inline-block", width: size, height: size, borderRadius: 9999, background: kleur, flexShrink: 0 }} />;
 }
+
+/** Echte versie en bouwdatum van deze app (uit de build); handig voor support. */
+export function VersieRegel() {
+  return <p className="md-num text-center" style={{ fontSize: 12, color: "#9DB8D6" }}>v{__APP_VERSION__} · {__BUILD_DATE__}</p>;
+}
+
+/**
+ * Foutscherm in de monteursstijl, zonder router of gegevens: het moet ook werken als de app zelf is vastgelopen.
+ * `volledig` is het scherm bij een fout in de hele app; anders een fout binnen één pagina.
+ */
+export function MonteurFoutScherm({ volledig, tekst, details, acties }: { volledig?: boolean; tekst: string; details?: ReactNode; acties: { label: string; onClick: () => void; primair?: boolean }[] }) {
+  return (
+    <div data-monteur-scherm className="monteur-dark flex flex-col items-center justify-center px-4" style={{ minHeight: volledig ? "100dvh" : "70vh" }}>
+      <div role="alert" className="w-full flex flex-col gap-4" style={{ maxWidth: 440 }}>
+        <TerreVoltLogo />
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 500 }}>Er ging iets mis</h1>
+          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5, marginTop: 6 }}>{tekst}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          {acties.map((a) => <button key={a.label} type="button" onClick={a.onClick} className={a.primair ? "md-btn-primair w-full" : "md-btn-sec w-full"}>{a.label}</button>)}
+        </div>
+        {details && <div className="md-num" style={{ fontSize: 12, color: "#9DB8D6", wordBreak: "break-word" }}>{details}</div>}
+      </div>
+    </div>
+  );
+}

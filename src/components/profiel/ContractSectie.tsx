@@ -15,18 +15,16 @@ export async function laadMijnContract(profileId: string) {
   return (data ?? []).slice().sort((a, b) => (prio[a.status] ?? 9) - (prio[b.status] ?? 9))[0] ?? null;
 }
 
-export function MonteurContractSection({ profileId }: { profileId: string | null }) {
+/** Eigen contract: laden, PDF openen en de gegevens voor het detailoverzicht. Gedeeld door het bestaande en het donkere blok. */
+export function useMijnContract(profileId: string | null) {
   const [contract, setContract] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showDetails, setShowDetails] = useState(false);
-
+  
   useEffect(() => {
     if (!profileId) return;
     laadMijnContract(profileId).then(setContract).catch(() => setContract(null)).finally(() => setLoading(false));
   }, [profileId]);
 
-
-  if (loading) return null;
 
   async function downloadPdf() {
     if (!contract?.pdf_path) return;
@@ -60,6 +58,14 @@ export function MonteurContractSection({ profileId }: { profileId: string | null
     if (cd.ot_btw) detailRows.push({ label: "BTW", value: cd.ot_btw });
     if (cd.ot_adres) detailRows.push({ label: "Adres", value: `${cd.ot_adres}${cd.ot_postcode ? `, ${cd.ot_postcode}` : ""}${cd.ot_stad ? ` ${cd.ot_stad}` : ""}` });
   }
+
+  return { contract, loading, downloadPdf, contractDays, detailRows };
+}
+
+export function MonteurContractSection({ profileId }: { profileId: string | null }) {
+  const { contract, loading, downloadPdf, contractDays, detailRows } = useMijnContract(profileId);
+  const [showDetails, setShowDetails] = useState(false);
+  if (loading) return null;
 
   return (
     <div style={{ background: 'var(--bg-surface)', backdropFilter: 'blur(12px)', border: '1px solid var(--planning-border-soft)', borderRadius: 16, padding: '16px 20px', marginBottom: 12 }} className="space-y-3">

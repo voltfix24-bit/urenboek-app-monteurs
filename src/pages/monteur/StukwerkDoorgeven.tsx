@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { addDays, format, parseISO } from "date-fns";
 import { nl } from "date-fns/locale";
-import { ChevronLeft, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { TerreVoltWatermerk } from "@/components/monteur/MonteurShell";
+import { MonteurShell } from "@/components/monteur/MonteurShell";
 import { GeplandeStuks, blokLabel } from "@/components/monteur/StukwerkKlusKaart";
 import { useMijnPlanning } from "@/hooks/useMonteurData";
 import { useMijnMeldingen, useMijnStukwerk, useStukwerkDoorgeven } from "@/hooks/useStukwerk";
@@ -19,18 +19,9 @@ const veld = { borderRadius: 12, border: "1px solid #4A6F96", background: "#1234
 
 function Scherm({ titel, sub, terug, children, voet }: { titel: string; sub?: string; terug: string; children: React.ReactNode; voet?: React.ReactNode }) {
   return (
-    <div className="monteur-dark min-h-screen relative flex flex-col">
-      <TerreVoltWatermerk />
-      <header className="sticky top-0 z-30 flex items-center gap-3 px-4" style={{ background: "#0C2A4A", paddingTop: "env(safe-area-inset-top, 0px)", minHeight: 64 }}>
-        <Link to={terug} aria-label="Terug naar planning" className="inline-flex items-center justify-center rounded-xl shrink-0" style={{ width: 48, height: 48, background: "#1A4675" }}><ChevronLeft size={22} strokeWidth={2} /></Link>
-        <div className="min-w-0 py-2">
-          <h1 style={{ fontSize: 22, fontWeight: 500 }}>{titel}</h1>
-          {sub && <p className="truncate" style={{ fontSize: 13, color: "#C9DDF2" }}>{sub}</p>}
-        </div>
-      </header>
-      <main className="relative z-10 flex-1 px-4 pb-6 mx-auto w-full flex flex-col gap-4" style={{ maxWidth: 480 }}>{children}</main>
-      {voet && <footer className="sticky bottom-0 z-20 px-4 pt-3 mx-auto w-full flex flex-col gap-2" style={{ maxWidth: 480, background: "#0C2A4A", borderTop: "1px solid #1C4570", paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}>{voet}</footer>}
-    </div>
+    <MonteurShell titel={titel} sub={sub} terug={terug} terugLabel="Terug naar planning" nav={voet ? null : undefined} voet={voet}>
+      <div className="flex flex-col gap-4 pb-6">{children}</div>
+    </MonteurShell>
   );
 }
 
