@@ -198,7 +198,7 @@ export function useGesprekken() {
     const g = gesprekken.find(x => x.id === focus);
     focusHandledRef.current = focus;
     if (g) openGesprek(g);
-    else { toast.error("Bericht niet gevonden of geen toegang"); clearFocus(); }
+    else { toast.error("Dit bericht is niet gevonden of je mag het niet zien."); clearFocus(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, gesprekken, loading, clearFocus]);
 
@@ -215,7 +215,7 @@ export function useGesprekken() {
       inhoud: tekst,
     });
 
-    if (error) { toast.error("Bericht kon niet verstuurd worden"); setSending(false); return; }
+    if (error) { toast.error("Je bericht is niet verstuurd. Controleer je verbinding en probeer het opnieuw."); setSending(false); return; }
 
     // Update gesprek preview
     await supabase.from("gesprekken").update({
@@ -240,7 +240,7 @@ export function useGesprekken() {
       laatste_bericht_op: new Date().toISOString(),
     }).select("id").single();
 
-    if (error || !gesprek) { toast.error("Gesprek kon niet gestart worden"); return; }
+    if (error || !gesprek) { toast.error("Het gesprek kon niet worden gestart. Probeer het opnieuw."); return; }
 
     await supabase.from("chat_berichten").insert({
       gesprek_id: gesprek.id,

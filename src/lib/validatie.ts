@@ -16,17 +16,17 @@ const email = z.string().email('Vul een geldig e-mailadres in');
 
 const kvkNummer = z
   .string()
-  .regex(/^\d{8}$/, 'KVK-nummer bestaat uit 8 cijfers')
+  .regex(/^\d{8}$/, 'Een KvK-nummer heeft 8 cijfers')
   .or(z.literal(''));
 
 const btwNummer = z
   .string()
-  .regex(/^NL\d{9}B\d{2}$/, 'BTW-nummer format: NL123456789B01')
+  .regex(/^NL\d{9}B\d{2}$/, 'Vul het btw-nummer in als NL123456789B01')
   .or(z.literal(''));
 
 const iban = z
   .string()
-  .regex(/^NL\d{2}[A-Z]{4}\d{10}$/, 'IBAN format: NL02ABNA0123456789')
+  .regex(/^NL\d{2}[A-Z]{4}\d{10}$/, 'Vul het IBAN in als NL02ABNA0123456789')
   .or(z.literal(''));
 
 // ─── PROJECT SCHEMA ───────────────────

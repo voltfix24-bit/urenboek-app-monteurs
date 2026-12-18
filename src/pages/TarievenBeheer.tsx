@@ -67,8 +67,8 @@ export default function TarievenBeheer() {
       tarief: val,
       updated_by: profile?.id || null,
     }).eq("id", t.id);
-    if (error) { toast.error("Fout bij opslaan"); return; }
-    toast.success(`Tarief ${t.code} bijgewerkt ✓`);
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
+    toast.success(`Tarief ${t.code} bijgewerkt`);
     setEditCode(null);
     fetch();
   }

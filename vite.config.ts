@@ -95,9 +95,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       manifest: {
-        name: "TerreVolt Urenregistratie",
-        short_name: "TerreVolt",
-        description: "Urenregistratie en planning voor TerreVolt monteurs",
+        name: "TerreVolt Werkboek",
+        short_name: "Werkboek",
+        description: "Bekijk je planning en vul per klus je uren of aantallen in.",
         theme_color: "#030e20",
         background_color: "#030e20",
         display: "standalone",

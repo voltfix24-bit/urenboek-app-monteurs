@@ -70,7 +70,7 @@ export function PullToRefresh({ onRefresh, children }: Props) {
             style={{ color: "var(--accent)", opacity: refreshing ? 1 : Math.min(deltaY / ACTIVATE_AT, 1) }}
           />
           <span className="text-[10px] font-medium mt-1" style={{ color: "var(--accent)" }}>
-            {refreshing ? "Verversen..." : deltaY >= ACTIVATE_AT ? "Loslaten om te verversen" : ""}
+            {refreshing ? "Verversen…" : deltaY >= ACTIVATE_AT ? "Laat los om te verversen" : ""}
           </span>
         </div>
       )}

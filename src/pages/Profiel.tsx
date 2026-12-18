@@ -70,12 +70,12 @@ function ManagerHandtekeningSection({ profileId }: { profileId: string | null })
         <>
           {!htData?.handtekening && (
             <div className="rounded-xl p-2.5" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>
-              <p className="text-xs" style={{ color: "var(--warn-text)" }}>⚠ Sla je handtekening op om contracten digitaal te kunnen ondertekenen</p>
+              <p className="text-xs" style={{ color: "var(--warn-text)" }}>Sla je handtekening op om contracten digitaal te kunnen ondertekenen</p>
             </div>
           )}
           <HandtekeningCanvas hoogte={120} bestaande={htData?.handtekening} onSave={async (b64) => {
             await supabase.from("manager_handtekeningen").upsert({ profiel_id: profileId!, handtekening: b64, updated_op: new Date().toISOString() }, { onConflict: "profiel_id" });
-            toast.success("Handtekening opgeslagen ✓");
+            toast.success("Handtekening opgeslagen");
             setHtData({ handtekening: b64, updated_op: new Date().toISOString() });
             setShowCanvas(false);
           }} />
@@ -131,7 +131,7 @@ function ProfielKlassiek() {
     const vResult = valideer(profielSchema, editForm);
     if (!vResult.success) {
       setProfileErrors(vResult.errors);
-      toast.error("Controleer de ingevulde gegevens");
+      toast.error("Controleer de gemarkeerde velden.");
       return;
     }
     setProfileErrors({});
@@ -150,7 +150,7 @@ function ProfielKlassiek() {
     });
     if (!vResult.success) {
       setZzpErrors(vResult.errors);
-      toast.error("Controleer KvK, BTW of IBAN");
+      toast.error("Controleer het KvK-nummer, btw-nummer en IBAN.");
       return;
     }
     setZzpErrors({});
@@ -163,7 +163,7 @@ function ProfielKlassiek() {
       factuuradres: zzpEditForm.factuuradres || null,
       betalingstermijn: zzpEditForm.betalingstermijn,
     } as any).eq("id", profile.id))) return;
-    toast.success("Bedrijfsgegevens opgeslagen ✓");
+    toast.success("Bedrijfsgegevens opgeslagen");
     setEditingZzp(false);
     fetchProfile();
     refetchProfileContext();
@@ -184,7 +184,7 @@ function ProfielKlassiek() {
     if (!profile) return;
     const today = new Date().toISOString().split("T")[0];
     if (!await mutate(supabase.from("beschikbaarheid").insert({ medewerker_id: profile.id, type: "ziek", datum_van: today, datum_tot: today, status: "goedgekeurd" } as any))) return;
-    toast.success("Ziekmelding ingediend");
+    toast.success("Ziekmelding verstuurd");
     fetchBeschikbaarheid();
   };
 
@@ -253,7 +253,7 @@ function ProfielKlassiek() {
             fontSize: 20,
             color: 'var(--accent)',
           }}>
-            Mijn Profiel
+            Mijn profiel
           </span>
           <div style={{
             display: 'flex',
@@ -409,7 +409,7 @@ function ProfielKlassiek() {
                   color: 'var(--warn-text)',
                   fontFamily: 'Hanken Grotesk',
                 }}>
-                  ⚠ Account nog niet actief
+                  Account nog niet actief
                 </p>
                 <p style={{
                   fontSize: 12,
@@ -417,7 +417,7 @@ function ProfielKlassiek() {
                   fontFamily: 'Hanken Grotesk',
                   marginTop: 2,
                 }}>
-                  Vul je gegevens aan en rond je onboarding af.
+                  Vul je gegevens aan en rond je profiel af.
                 </p>
               </div>
               <button
@@ -434,7 +434,7 @@ function ProfielKlassiek() {
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                 }}>
-                Naar onboarding →
+                Profiel afronden
               </button>
             </div>
           )}
@@ -572,7 +572,7 @@ function ProfielKlassiek() {
               ) : (
                 <div>
                   {[
-                    { icon: 'mail', label: 'Email', value: user?.email },
+                    { icon: 'mail', label: 'E-mailadres', value: user?.email },
                     { icon: 'call', label: 'Telefoonnummer', value: profile?.telefoon },
                     { icon: 'location_on', label: 'Adres', value: profile?.adres },
                     { icon: 'event', label: 'Geboortedatum', value: profile?.geboortedatum ? formatDatum(profile.geboortedatum) : null },
@@ -827,7 +827,7 @@ function ProfielKlassiek() {
                   fontFamily: 'Hanken Grotesk',
                   lineHeight: 1.4,
                 }}>
-                  Vul je ZZP gegevens aan om inkooporders te kunnen ontvangen
+                  Vul je ZZP-gegevens aan. Die zijn nodig voordat kantoor een inkooporder kan maken
                 </p>
               </div>
             )}
@@ -846,7 +846,7 @@ function ProfielKlassiek() {
                 textTransform: 'uppercase',
                 letterSpacing: '0.15em',
               }}>
-                {profile?.is_onderaannemer ? 'Bedrijfsgegevens' : 'ZZP Gegevens'}
+                {profile?.is_onderaannemer ? 'Bedrijfsgegevens' : 'ZZP-gegevens'}
               </h3>
               <div style={{
                 display: 'flex',
@@ -1257,7 +1257,7 @@ function ProfielKlassiek() {
                   color: 'var(--text-muted)',
                   fontFamily: 'Hanken Grotesk',
                 }}>
-                  Bekijk je orders en PDF's
+                  Je inkooporders en de pdf's
                 </div>
               </div>
             </div>
@@ -1301,7 +1301,7 @@ function ProfielKlassiek() {
                 }}>
                 install_mobile
               </span>
-              Installeer app op beginscherm
+              Zet Werkboek op je beginscherm
             </button>
           )}
 
@@ -1353,7 +1353,7 @@ function ProfielKlassiek() {
                   color: 'var(--text-muted)',
                   fontFamily: 'DM Sans',
                 }}>
-                  Kies tussen donker of licht (Emerald)
+                  Kies een donker of licht thema
                 </div>
               </div>
             </div>

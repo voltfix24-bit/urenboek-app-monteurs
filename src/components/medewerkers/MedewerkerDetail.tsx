@@ -72,7 +72,7 @@ function VerificatiePanel({ emp, certs, contract, onActivate, onAfwijzen }: {
         <p className="text-sm font-bold flex items-center gap-1.5" style={{ color: "var(--warn-text)" }}>
           <AlertTriangle className="h-4 w-4" /> Verificatie vereist
         </p>
-        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{emp.full_name} heeft het onboarding profiel ingevuld.</p>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{emp.full_name} heeft het profiel afgerond.</p>
 
         <div className="space-y-1.5 mt-2">
           {checks.map((c, i) => (
@@ -97,7 +97,7 @@ function VerificatiePanel({ emp, certs, contract, onActivate, onAfwijzen }: {
         </div>
         {!alleChecks && (
           <p className="text-[10px] mt-1" style={{ color: "var(--warn-text)" }}>
-            Niet alle checks zijn voldaan — je kunt alsnog activeren (handmatige overschrijving).
+            Niet alle controles zijn afgevinkt. Je kunt het account toch activeren.
           </p>
         )}
       </div>
@@ -137,7 +137,7 @@ function VerificatiePanel({ emp, certs, contract, onActivate, onAfwijzen }: {
               Geef een reden op voor het afwijzen van <strong>{emp.full_name}</strong>.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <textarea value={afwijsReden} onChange={e => setAfwijsReden(e.target.value)} placeholder="Reden..." rows={3} className="w-full px-3 py-2 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
+          <textarea value={afwijsReden} onChange={e => setAfwijsReden(e.target.value)} placeholder="Reden…" rows={3} className="w-full px-3 py-2 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
           <AlertDialogFooter>
             <AlertDialogCancel style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)", border: "1px solid var(--planning-border-soft)" }}>Annuleren</AlertDialogCancel>
             <AlertDialogAction onClick={() => { onAfwijzen(afwijsReden); setShowAfwijzen(false); }} disabled={!afwijsReden.trim()} style={{ background: "var(--danger)", color: "#fff" }}>Afwijzen</AlertDialogAction>
@@ -167,10 +167,10 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
   }
 
   async function saveWachtwoord() {
-    if (!newPw || newPw.length < 8) { toast.error("Wachtwoord moet minimaal 8 tekens zijn"); return; }
+    if (!newPw || newPw.length < 8) { toast.error("Kies een wachtwoord van minimaal 8 tekens."); return; }
     const emailTrim = newEmail.trim().toLowerCase();
     if (!emailTrim || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
-      toast.error("Gebruikersnaam (e-mail) is ongeldig"); return;
+      toast.error("Vul een geldig e-mailadres in."); return;
     }
     setPwSaving(true);
     const { data, error } = await supabase.functions.invoke("reset-password", {
@@ -180,18 +180,18 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
       await supabase.from("profiles").update({ email: emailTrim }).eq("id", emp.id);
     }
     setPwSaving(false);
-    if (error || data?.error) { toast.error(data?.error || "Fout bij instellen wachtwoord"); return; }
+    if (error || data?.error) { toast.error(data?.error || "Het wachtwoord is niet ingesteld. Probeer het opnieuw."); return; }
     setPwResult({ pw: newPw, email: emailTrim });
     setNewPw("");
-    toast.success("Inloggegevens ingesteld ✓");
+    toast.success("Inloggegevens ingesteld");
     onRefresh?.();
   }
 
   function kopieerInloggegevens() {
     if (!pwResult) return;
-    const tekst = `Inloggegevens TerreVolt Urenregistratie:\nGebruikersnaam: ${pwResult.email}\nWachtwoord: ${pwResult.pw}\n\nLog in op: ${window.location.origin}`;
+    const tekst = `Inloggegevens voor TerreVolt Werkboek\nE-mailadres: ${pwResult.email}\nWachtwoord: ${pwResult.pw}\n\nInloggen: ${window.location.origin}`;
     navigator.clipboard.writeText(tekst);
-    toast.success("Inloggegevens gekopieerd!");
+    toast.success("Inloggegevens gekopieerd");
   }
 
 
@@ -268,7 +268,7 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
       noodcontact_tel: editForm.noodcontact_tel.trim() || null,
     };
     if (!await mutate(supabase.from("profiles").update(update).eq("id", emp.id))) return;
-    toast.success("Gegevens opgeslagen ✓");
+    toast.success("Gegevens opgeslagen");
     setEditing(false);
     onRefresh?.();
   };
@@ -296,14 +296,14 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
     } as any).eq("id", emp.id))) return;
     // Send message to monteur
     await supabase.from("mededelingen").insert({
-      titel: "Je account is actief! 🎉",
-      inhoud: "Je kunt nu worden ingepland, uren boeken en alle functies van de app gebruiken. Welkom bij het team!",
+      titel: "Je account is actief",
+      inhoud: "Je kunt nu worden ingepland. In TerreVolt Werkboek bekijk je je planning en vul je per klus je uren of aantallen in.",
       verzonden_door: myProfileId,
       ontvanger_type: "persoon",
       ontvanger_id: emp.id,
       urgentie: "normaal",
     });
-    toast.success(`${emp.full_name} geactiveerd ✓`);
+    toast.success(`${emp.full_name} geactiveerd`);
     onRefresh?.();
   };
 
@@ -457,12 +457,12 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
       {!editing && (!emp.kvk_nummer || !emp.iban) && (
         <div className="flex items-start gap-2 rounded-xl p-3" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "var(--warn-text)" }} />
-          <span className="text-xs" style={{ color: "var(--warn-text)" }}>ZZP gegevens incompleet — inkooporder kan niet aangemaakt worden</span>
+          <span className="text-xs" style={{ color: "var(--warn-text)" }}>ZZP-gegevens niet compleet. Er kan nog geen inkooporder worden gemaakt</span>
         </div>
       )}
 
       {/* ZZP Business details */}
-      <Section title="ZZP Gegevens">
+      <Section title="ZZP-gegevens">
         {editing ? (
           <div className="space-y-2">
             {[
@@ -511,17 +511,17 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
             className="w-full mt-2 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
             style={{ background: "var(--accent-light)", color: "var(--accent)", border: "1px solid var(--accent-border)" }}
           >
-            <KeyRound className="h-3.5 w-3.5" /> Gebruikersnaam & wachtwoord instellen
+            <KeyRound className="h-3.5 w-3.5" /> E-mailadres en wachtwoord instellen
           </button>
         )}
 
         {showPwPanel && !pwResult && (
           <div className="mt-2 space-y-2 p-3 rounded-xl" style={{ background: "var(--app-navy)", border: "1px solid var(--accent-border)" }}>
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Stel gebruikersnaam (e-mail) en wachtwoord in voor <strong style={{ color: "var(--text-primary)" }}>{emp.full_name}</strong>. Hiermee logt deze medewerker in.
+              Stel het e-mailadres en wachtwoord in voor <strong style={{ color: "var(--text-primary)" }}>{emp.full_name}</strong>. Hiermee logt deze medewerker in.
             </p>
             <div>
-              <label className="text-[10px] uppercase tracking-wider" style={{ color: "#6a768c" }}>Gebruikersnaam (e-mail)</label>
+              <label className="text-[10px] uppercase tracking-wider" style={{ color: "#6a768c" }}>E-mailadres om in te loggen</label>
               <input
                 type="email"
                 value={newEmail}
@@ -556,7 +556,7 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
                 Annuleren
               </button>
               <button onClick={saveWachtwoord} disabled={pwSaving || newPw.length < 8} className="flex-1 py-2 rounded-xl text-xs font-bold" style={{ background: newPw.length >= 8 ? "linear-gradient(135deg, var(--accent), var(--accent-dark))" : "var(--bg-surface-2)", color: newPw.length >= 8 ? "#fff" : "var(--text-muted)" }}>
-                {pwSaving ? "Bezig..." : "Wachtwoord opslaan"}
+                {pwSaving ? "Bezig…" : "Wachtwoord opslaan"}
               </button>
             </div>
           </div>
@@ -566,10 +566,10 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
           <div className="mt-2 space-y-2 p-3 rounded-xl" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)" }}>
             <p className="text-[11px] font-semibold" style={{ color: "var(--accent)" }}>✓ Inloggegevens ingesteld</p>
             <div className="text-[11px] space-y-1" style={{ color: "var(--text-muted)" }}>
-              <p>Gebruikersnaam: <code style={{ color: "var(--text-primary)", background: "var(--bg-surface-2)", padding: "1px 6px", borderRadius: 4 }}>{pwResult.email}</code></p>
+              <p>E-mailadres: <code style={{ color: "var(--text-primary)", background: "var(--bg-surface-2)", padding: "1px 6px", borderRadius: 4 }}>{pwResult.email}</code></p>
               <p>Wachtwoord: <code style={{ color: "var(--text-primary)", background: "var(--bg-surface-2)", padding: "1px 6px", borderRadius: 4, fontFamily: "monospace" }}>{pwResult.pw}</code></p>
             </div>
-            <p className="text-[10px]" style={{ color: "var(--warn-text)" }}>⚠ Bewaar of deel deze gegevens nu — ze worden niet opnieuw getoond.</p>
+            <p className="text-[10px]" style={{ color: "var(--warn-text)" }}>Bewaar of deel deze gegevens nu. Het wachtwoord wordt hierna niet meer getoond.</p>
             <div className="flex gap-2">
               <button onClick={kopieerInloggegevens} className="flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style={{ background: "var(--accent)", color: "#003817" }}>
                 <Copy className="h-3.5 w-3.5" /> Kopieer inloggegevens
@@ -600,7 +600,7 @@ export function MedewerkerDetail({ emp, certs, onRefreshCerts, onRefresh, onDele
               <Trash2 className="h-4 w-4" /> Medewerker verwijderen
             </AlertDialogTitle>
             <AlertDialogDescription style={{ color: "var(--text-muted)" }}>
-              Weet je zeker dat je <strong>{emp.full_name}</strong> wilt verwijderen? Dit verwijdert ook alle uren, planning, certificaten en andere gerelateerde data. Dit kan niet ongedaan worden gemaakt.
+              Weet je zeker dat je <strong>{emp.full_name}</strong> wilt verwijderen? Ook alle uren, planning, certificaten en andere gegevens van deze medewerker worden verwijderd. Dit kan niet ongedaan worden gemaakt.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

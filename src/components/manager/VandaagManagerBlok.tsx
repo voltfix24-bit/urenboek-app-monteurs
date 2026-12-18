@@ -43,7 +43,7 @@ export function VandaagManagerBlok() {
 
   async function stuurBericht(medewerkerId: string) {
     const { data, error } = await supabase.from("gesprekken").insert({ medewerker_id: medewerkerId, onderwerp: "Je planning is gewijzigd" }).select("id").single();
-    if (error || !data) { toast.error("Gesprek starten mislukt"); return; }
+    if (error || !data) { toast.error("Het gesprek kon niet worden gestart. Probeer het opnieuw."); return; }
     navigate(`/mededelingen?focus=${data.id}`);
   }
 
@@ -52,7 +52,7 @@ export function VandaagManagerBlok() {
     <section className="lg:hidden space-y-3" style={{ marginBottom: 24 }} aria-label="Vandaag">
       <h2 style={{ fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-muted)" }}>Vandaag</h2>
       {isLoading ? <div style={{ ...kaart, minHeight: 120 }} aria-busy="true" /> : isError ? (
-        <div style={kaart} className="p-4 text-sm" >Planning van vandaag kon niet worden geladen.</div>
+        <div style={kaart} className="p-4 text-sm" >De planning van vandaag kon niet worden geladen.</div>
       ) : vandaagGroepen.length === 0 ? (
         <div style={kaart} className="p-4 text-sm" >Niemand ingepland vandaag.</div>
       ) : vandaagGroepen.map((g) => {

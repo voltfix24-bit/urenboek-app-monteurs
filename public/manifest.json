@@ -1,7 +1,7 @@
 {
-  "name": "TerreVolt",
-  "short_name": "TerreVolt",
-  "description": "Urenregistratie en planning voor TerreVolt monteurs",
+  "name": "TerreVolt Werkboek",
+  "short_name": "Werkboek",
+  "description": "Bekijk je planning en vul per klus je uren of aantallen in.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

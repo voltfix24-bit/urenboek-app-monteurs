@@ -35,7 +35,7 @@ export function useZiekmelding() {
     );
     setSending(false);
     if (ok) setSuccess(true);
-    else toast.error("Dat ging niet goed. Probeer het nog een keer.");
+    else toast.error("Je ziekmelding is niet verstuurd. Bel in elk geval en probeer het daarna opnieuw.");
   };
 
   return { profile, profileId, success, datumTerug, setDatumTerug, opmerking, setOpmerking, sending, vandaag, tijdstip, vandaagLabel, handleVerstuur };

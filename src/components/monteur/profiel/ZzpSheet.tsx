@@ -33,7 +33,7 @@ export function ZzpSheet({ titel, waarden, onOpslaan, onClose }: {
     if (bezig) return;
     const iban = form.iban.replace(/\s/g, "");
     const r = valideer(zzpSchema, { bedrijfsnaam: form.bedrijfsnaam, kvk_nummer: form.kvk_nummer, btw_nummer: form.btw_nummer, iban, factuuradres: form.factuuradres });
-    if (!r.success) { setFouten(r.errors); toast.error("Controleer KvK, BTW of IBAN"); return; }
+    if (!r.success) { setFouten(r.errors); toast.error("Controleer je KvK-nummer, btw-nummer en IBAN."); return; }
     setFouten({});
     setBezig(true);
     const ok = await onOpslaan({

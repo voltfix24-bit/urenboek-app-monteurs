@@ -44,7 +44,7 @@ export function ProjectCard({ project, ogNaam, isManager, isEditing, isExpanded,
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold truncate" style={{ color: "var(--text-primary)" }}>
               {project.naam}
-              {(!project.straat || !project.stad) && <span title="Adres onvolledig — monteurs kunnen niet navigeren"><AlertTriangle className="h-3 w-3 inline ml-1" style={{ color: "var(--warn-text)" }} /></span>}
+              {(!project.straat || !project.stad) && <span title="Adres niet compleet. Monteurs kunnen er niet naartoe navigeren"><AlertTriangle className="h-3 w-3 inline ml-1" style={{ color: "var(--warn-text)" }} /></span>}
             </p>
             <CaseTypeBadge type={project.case_type} />
             {isManager && (

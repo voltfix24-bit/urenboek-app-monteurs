@@ -140,3 +140,29 @@ export function gewijzigdeDagen(regels: Pick<MijnPlanningRegel, "datum" | "updat
   if (gelezenOp && gelezenOp >= laatstGepubliceerdOp) return new Set();
   return new Set(regels.filter((r) => !gelezenOp || r.updated_at > gelezenOp).map((r) => r.datum));
 }
+
+/** ISO-weeknummer van een datum (yyyy-MM-dd), zonder tijdzoneverschuiving. */
+function isoWeek(datum: string): number {
+  const d = new Date(datum + "T00:00:00Z");
+  const dag = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dag);
+  const jaarStart = Date.UTC(d.getUTCFullYear(), 0, 1);
+  return Math.ceil(((d.getTime() - jaarStart) / 86400000 + 1) / 7);
+}
+function maandagVan(datum: string): string {
+  const d = new Date(datum + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() || 7) - 1));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Kop boven een week in Uren: alleen "Deze week" of "Vorige week" als dat ten opzichte van vandaag
+ * echt zo is, anders alleen het weeknummer. Zo klopt de kop ook na bladeren.
+ */
+export function weekKop(weekStart: string, vandaag: string): string {
+  const nu = new Date(maandagVan(vandaag) + "T12:00:00Z").getTime();
+  const start = new Date(maandagVan(weekStart) + "T12:00:00Z").getTime();
+  const weken = Math.round((nu - start) / (7 * 86400000));
+  const nr = `week ${isoWeek(weekStart)}`;
+  return weken === 0 ? `Deze week · ${nr}` : weken === 1 ? `Vorige week · ${nr}` : `Week ${isoWeek(weekStart)}`;
+}

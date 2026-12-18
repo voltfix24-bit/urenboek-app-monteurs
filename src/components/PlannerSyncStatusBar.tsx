@@ -73,7 +73,7 @@ export function PlannerSyncStatusBar({
 
         {(data?.open_soft_deleted ?? 0) > 0 && (
           <div className="flex items-center gap-1.5 text-[11px]">
-            <span style={{ color: "var(--text-muted)" }}>Gemarkeerd verwijderd (open):</span>
+            <span style={{ color: "var(--text-muted)" }}>Bewaard als verwijderd:</span>
             <strong style={{ color: "#92400e" }}>{data!.open_soft_deleted}</strong>
           </div>
         )}
@@ -83,7 +83,7 @@ export function PlannerSyncStatusBar({
           className="ml-auto inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg font-semibold"
           style={{ background: "var(--bg-surface-2)", color: "var(--text-primary)" }}
         >
-          <History className="h-3 w-3" /> Laatste sync-acties
+          <History className="h-3 w-3" /> Laatste synchronisaties
         </button>
         <button
           onClick={() => void laden()}

@@ -182,10 +182,10 @@ export function WeekstaatCard({
 
       {/* Afwijs-dialoog */}
       {rejectOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Weekstaat afwijzen">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Uren van deze week afkeuren">
           <div className="absolute inset-0" style={{ background: "color-mix(in srgb, var(--text-primary) 40%, transparent)" }} onClick={() => setRejectOpen(false)} />
           <div className="relative w-full max-w-[420px] p-5 space-y-3" style={{ background: "var(--bg-surface)", borderRadius: 12, border: "0.5px solid var(--approval-border)" }}>
-            <p style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)" }}>Weekstaat afwijzen</p>
+            <p style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)" }}>Uren van deze week afkeuren</p>
             <p style={{ fontSize: 13, color: "var(--text-muted)" }}>Geef een reden op voor {naam}.</p>
             <textarea value={reden} onChange={e => setReden(e.target.value)} rows={3} autoFocus
               placeholder="Reden (verplicht)"

@@ -39,15 +39,15 @@ export default function MonteurBerichten() {
               ))}
             </div>
           ))}
-          {g.berichten.length === 0 && !g.chatLoading && <p className="text-center py-8" style={{ fontSize: 15, color: "#C9DDF2" }}>Begin het gesprek...</p>}
+          {g.berichten.length === 0 && !g.chatLoading && <p className="text-center py-8" style={{ fontSize: 15, color: "#C9DDF2" }}>Nog geen berichten in dit gesprek.</p>}
         </div>
         <form className="sticky bottom-0 flex items-end gap-2 px-4 pt-3" onSubmit={(e) => { e.preventDefault(); g.sendBericht(); }}
           style={{ background: "#0C2A4A", borderTop: "1px solid #1C4570", paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>
           <label htmlFor="chat-bericht" className="sr-only">Bericht</label>
           <Tekstvak id="chat-bericht" ref={g.inputRef} rows={1} value={g.nieuwBericht} onChange={(e) => g.setNieuwBericht(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); g.sendBericht(); } }}
-            placeholder="Typ een bericht..." style={{ minHeight: 52, maxHeight: 140, resize: "none" }} />
-          <button type="submit" aria-label="Verstuur bericht" disabled={!g.nieuwBericht.trim() || g.sending} className="md-btn-primair shrink-0" style={{ width: 52, padding: 0 }}>
+            placeholder="Typ een bericht" style={{ minHeight: 52, maxHeight: 140, resize: "none" }} />
+          <button type="submit" aria-label="Bericht versturen" disabled={!g.nieuwBericht.trim() || g.sending} className="md-btn-primair shrink-0" style={{ width: 52, padding: 0 }}>
             <Send size={20} strokeWidth={2} aria-hidden />
           </button>
         </form>
@@ -61,7 +61,7 @@ export default function MonteurBerichten() {
       <div className="pt-3 flex flex-col gap-3">
         <button type="button" className="md-btn-primair w-full" onClick={() => g.setShowNieuwGesprek(true)}><Plus size={20} strokeWidth={2} aria-hidden /> Nieuw gesprek</button>
         {g.loading && g.gesprekken.length === 0 ? <Laden /> : g.gesprekken.length === 0 ? (
-          <LegeToestand icon={MessageCircle} titel="Geen gesprekken" tekst="Stel een vraag aan je planner met Nieuw gesprek." />
+          <LegeToestand icon={MessageCircle} titel="Nog geen gesprekken" tekst="Tik op Nieuw gesprek om je planner een vraag te stellen." />
         ) : (
           <div className="md-groep">
             {g.gesprekken.map((x) => (
@@ -84,12 +84,12 @@ export default function MonteurBerichten() {
       <Blad open={g.showNieuwGesprek} titel="Nieuw gesprek" onClose={() => g.setShowNieuwGesprek(false)}>
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (kanStarten) g.startNieuwGesprek(); }}>
           <Veld id="gesprek-onderwerp" label="Onderwerp">
-            <Invoer id="gesprek-onderwerp" value={g.nieuwOnderwerp} onChange={(e) => g.setNieuwOnderwerp(e.target.value)} placeholder="bijv. Verlofaanvraag, Vraag over project..." />
+            <Invoer id="gesprek-onderwerp" value={g.nieuwOnderwerp} onChange={(e) => g.setNieuwOnderwerp(e.target.value)} placeholder="Bijvoorbeeld: vraag over planning" />
           </Veld>
           <Veld id="gesprek-bericht" label="Bericht">
-            <Tekstvak id="gesprek-bericht" value={g.nieuwEersteBericht} onChange={(e) => g.setNieuwEersteBericht(e.target.value)} placeholder="Typ je bericht..." />
+            <Tekstvak id="gesprek-bericht" value={g.nieuwEersteBericht} onChange={(e) => g.setNieuwEersteBericht(e.target.value)} placeholder="Typ je bericht" />
           </Veld>
-          <button type="submit" className="md-btn-primair w-full" disabled={!kanStarten}><Send size={20} strokeWidth={2} aria-hidden /> Verstuur</button>
+          <button type="submit" className="md-btn-primair w-full" disabled={!kanStarten}><Send size={20} strokeWidth={2} aria-hidden /> Versturen</button>
         </form>
       </Blad>
     </MonteurShell>

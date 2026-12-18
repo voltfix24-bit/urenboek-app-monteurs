@@ -51,9 +51,9 @@ describe("Ziek melden (donker)", () => {
   it("verstuurt de ziekmelding voor vandaag met opmerking en toont de bevestiging", async () => {
     toon(<MonteurZiekMelden />);
     expect(screen.getByRole("link", { name: /Bel TerreVolt/ })).toHaveAttribute("href", "tel:0624469136");
-    fireEvent.change(screen.getByLabelText("Opmerking (optioneel)"), { target: { value: "Griep" } });
+    fireEvent.change(screen.getByLabelText("Opmerking (niet verplicht)"), { target: { value: "Griep" } });
     fireEvent.click(screen.getByRole("button", { name: "Ziekmelding versturen" }));
-    expect(await screen.findByText("Beterschap!")).toBeInTheDocument();
+    expect(await screen.findByText("Ziekmelding verstuurd")).toBeInTheDocument();
     const vandaag = new Date().toISOString().split("T")[0];
     expect(state.inserts).toEqual([{ tabel: "beschikbaarheid", rij: { medewerker_id: "p1", type: "ziek", datum_van: vandaag, datum_tot: vandaag, reden: "Griep", status: "goedgekeurd" } }]);
   });
@@ -81,14 +81,14 @@ describe("Berichten (donker)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Vraag over adres/ }));
     const veld = await screen.findByLabelText("Bericht");
     fireEvent.change(veld, { target: { value: "Het is de Kabelstraat" } });
-    fireEvent.click(screen.getByRole("button", { name: "Verstuur bericht" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bericht versturen" }));
     await waitFor(() => expect(state.inserts).toContainEqual({ tabel: "chat_berichten", rij: { gesprek_id: "g1", afzender_id: "p1", inhoud: "Het is de Kabelstraat" } }));
     await waitFor(() => expect(state.updates.some((u) => u.tabel === "gesprekken" && u.rij.laatste_bericht_preview === "Het is de Kabelstraat")).toBe(true));
   });
 
   it("toont een lege toestand zonder gesprekken", async () => {
     toon(<MonteurBerichten />, "/mededelingen");
-    expect(await screen.findByText("Geen gesprekken")).toBeInTheDocument();
+    expect(await screen.findByText("Nog geen gesprekken")).toBeInTheDocument();
   });
 });
 

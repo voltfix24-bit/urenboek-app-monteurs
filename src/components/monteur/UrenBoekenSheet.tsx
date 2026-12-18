@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -48,7 +49,7 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
   const [opmerking, setOpmerking] = useState("");
   const [fout, setFout] = useState(false);
   const [bezig, setBezig] = useState(false);
-  const [klaar, setKlaar] = useState<{ min: number; opmerking: string } | null>(null);
+  const [klaar, setKlaar] = useState<{ min: number; overMin: number; opmerking: string } | null>(null);
 
   // Bij meerdere klussen opent de eerste die nog geen geldige boeking heeft.
   useEffect(() => {
@@ -76,15 +77,15 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
 
   async function boek() {
     if (!profileId || bezig) return;
-    if (alGoedgekeurd) { toast.error("De uren voor deze klus zijn al goedgekeurd."); return; }
+    if (alGoedgekeurd) { toast.error("De uren voor deze klus zijn al goedgekeurd. Wijzigen kan niet meer."); return; }
     if (opmerkingVerplicht(totaal, geplandMin) && !opmerking.trim()) { setFout(true); return; }
-    if (!magGeplandeDagBoeken(eerste.datum, format(new Date(), "yyyy-MM-dd"))) { toast.error("Uren boeken kan pas op de geplande dag of daarna."); return; }
-    if (!navigator.onLine) { toast.error("Geen verbinding, boek later."); return; }
+    if (!magGeplandeDagBoeken(eerste.datum, format(new Date(), "yyyy-MM-dd"))) { toast.error("Uren indienen kan vanaf de geplande werkdag, niet eerder."); return; }
+    if (!navigator.onLine) { toast.error("Je hebt geen verbinding. Dien je uren in zodra je weer bereik hebt."); return; }
     const gevraagd = totaal / 60;
     // Namens een ploeglid kan geen overurenmelding worden ingediend: meer dan het dagmaximum wordt geweigerd, zoals voorheen.
-    if (isAnder && gevraagd > ruimte) { toast.error(`Maximaal ${fmtDuur(Math.max(ruimte, 0) * 60)} uur boekbaar. Laat de planning aanpassen voor extra uren.`); return; }
+    if (isAnder && gevraagd > ruimte) { toast.error(`Voor deze dag kun je nog maximaal ${fmtDuur(Math.max(ruimte, 0) * 60)} uur indienen. Was het meer, laat dan eerst de planning aanpassen.`); return; }
     const teBoeken = Math.min(gevraagd, ruimte);
-    if (teBoeken <= 0) { toast.error("Je planning voor deze dag is al volledig geboekt. Vraag je planner om de planning aan te passen."); return; }
+    if (teBoeken <= 0) { toast.error("De geplande uren van deze dag zijn al ingediend. Was het meer, vraag je planner dan om de planning aan te passen."); return; }
     setBezig(true);
     try {
       const opm = opmerking.trim();
@@ -96,7 +97,7 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
         if (error) throw error;
       } else {
         const { data, error } = await supabase.from("uren_boekingen").insert({ medewerker_id: profileId, project_id: eerste.project_id, datum: eerste.datum, uren: teBoeken, type: "monteren", beschrijving, status: "concept" }).select("id").single();
-        if (error || !data) throw error ?? new Error("Opslaan mislukt");
+        if (error || !data) throw error ?? new Error("");
         const { error: e2 } = await supabase.from("uren_boekingen").update({ status: "ingediend" }).eq("id", data.id);
         if (e2) throw e2;
       }
@@ -108,15 +109,15 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
         if (meldFout) {
           // De geplande uren staan erin; de extra uren zijn niet gemeld. Nooit als geslaagd tonen.
           qc.invalidateQueries({ queryKey: ["mijn-boekingen"] });
-          toast.error(`${fmtDuur(teBoeken * 60)} uur is geboekt, maar de extra uren zijn niet doorgegeven. Meld ze bij je planner.`);
+          toast.error(`${fmtDuur(teBoeken * 60)} uur is ingediend. De overurenmelding voor de extra tijd is niet verstuurd. Geef die zelf door aan je planner.`);
           return;
         }
       }
       await checkOveruren(profileId, eerste.datum, eerste.project_id, teBoeken).catch(() => undefined);
       qc.invalidateQueries({ queryKey: ["mijn-boekingen"] });
-      setKlaar({ min: totaal, opmerking: opm });
+      setKlaar({ min: Math.round(teBoeken * 60), overMin: Math.round((gevraagd - teBoeken) * 60), opmerking: opm });
     } catch (e) {
-      toast.error("Uren konden niet worden opgeslagen: " + ((e as Error)?.message ?? "onbekende fout"));
+      toast.error(foutTekst(e, "De uren zijn niet opgeslagen. Controleer je verbinding en probeer het opnieuw."));
     } finally {
       setBezig(false);
     }
@@ -140,10 +141,11 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
       {klaar ? (
         <div className="text-center pt-2 pb-2">
           <span className="inline-flex items-center justify-center rounded-full mb-3" style={{ width: 72, height: 72, background: "#18A84A" }}><Check size={36} strokeWidth={2} color="#081C33" /></span>
-          <p style={{ fontSize: 22, fontWeight: 500 }}>Verstuurd</p>
+          <p style={{ fontSize: 22, fontWeight: 500 }}>Uren ingediend</p>
           <p className="md-num" style={{ fontSize: 15, color: "#C9DDF2" }}>{fmtDuur(klaar.min)} uur · {datumKort}</p>
+          {klaar.overMin > 0 && <p className="md-num" style={{ fontSize: 15, color: "#C9DDF2", marginTop: 4 }}>{fmtDuur(klaar.overMin)} extra is als aparte overurenmelding naar je planner gestuurd.</p>}
           {klaar.opmerking && <blockquote className="my-3 mx-auto rounded-xl px-4 py-3 text-left" style={{ background: "#123459", fontSize: 15, color: "#C9DDF2", borderLeft: "3px solid #4A6F96" }}>"{klaar.opmerking}"</blockquote>}
-          <div className="my-3"><span className="md-pil" style={{ background: "#1A4675", color: "#C9DDF2" }}><Hourglass size={14} strokeWidth={2} /> Wacht op akkoord van je planner</span></div>
+          <div className="my-3"><span className="md-pil" style={{ background: "#1A4675", color: "#C9DDF2" }}><Hourglass size={14} strokeWidth={2} /> Wacht op goedkeuring</span></div>
           <div className="grid grid-cols-2 gap-3 mt-4">
             <button type="button" className="md-btn-sec" style={{ minHeight: 52 }} onClick={() => { setKlaar(null); setOpmerking(klaar.opmerking); }}>Wijzigen</button>
             <button type="button" className="md-btn-primair" onClick={onClose}>Klaar</button>
@@ -154,7 +156,7 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
           {klussen.length > 1 && (
             <div className="mb-4">
               <p style={{ fontSize: 13, color: "#9DB8D6", marginBottom: 8 }}>Kies een klus</p>
-              <div className="grid gap-2" role="group" aria-label="Klus om uren voor te boeken">
+              <div className="grid gap-2" role="group" aria-label="Klus waarvoor je uren boekt">
                 {klussen.map((k) => {
                   const r = k.regels[0];
                   const b = dagBoekingen.find((x) => x.project_id === r.project_id && x.status !== "afgekeurd");
@@ -170,7 +172,7 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
                         <span className="block truncate md-num" style={{ fontSize: 12, color: "#9DB8D6" }}>#{r.project_nummer} · {hhmm(k.regels[0].starttijd)} – {hhmm(k.regels[k.regels.length - 1].eindtijd)}</span>
                       </span>
                       <span className="shrink-0 md-num" style={{ fontSize: 12, color: vast ? "#7BD99A" : "#C9DDF2" }}>
-                        {vast ? "Goedgekeurd" : b ? `${fmtDuur(b.uren * 60)} geboekt` : "Nog boeken"}
+                        {vast ? "Goedgekeurd" : b ? `${fmtDuur(b.uren * 60)} ${b.status === "ingediend" ? "ingediend" : "geboekt"}` : "Nog boeken"}
                       </span>
                     </button>
                   );
@@ -179,7 +181,7 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
             </div>
           )}
           <p className="capitalize-first" style={{ fontSize: 15, color: "#C9DDF2", marginBottom: 18 }}><span className="capitalize">{datumKort}</span> · {locatie}</p>
-          {bestaand?.status === "afgekeurd" && <p className="rounded-xl p-3 mb-3" style={{ background: "rgba(240,112,112,0.18)", fontSize: 13, color: "#FF9C9C" }}>Afgekeurd: {bestaand.afkeur_reden || "geen reden"}</p>}
+          {bestaand?.status === "afgekeurd" && <p className="rounded-xl p-3 mb-3" style={{ background: "rgba(240,112,112,0.18)", fontSize: 13, color: "#FF9C9C" }}>Afgekeurd. Reden: {bestaand.afkeur_reden || "geen reden opgegeven"}. Pas je uren aan en dien ze opnieuw in.</p>}
           <p className="text-center" style={{ fontSize: 13, color: "#9DB8D6" }}>Gewerkte uren</p>
           <div className="flex items-center justify-between my-2">
             {stapKnop(-1)}
@@ -190,7 +192,10 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
             {verschil > 0 ? (
               <>
                 <span className="md-pil md-num" style={{ background: "#F5B400", color: "#081C33" }}>{fmtDuur(verschil)} meer dan gepland</span>
-                <p style={{ fontSize: 13, color: "#9DB8D6", marginTop: 6 }}>Gaat als overuren naar je planner</p>
+                <p style={{ fontSize: 13, color: "#9DB8D6", marginTop: 6 }}>{totaal / 60 <= ruimte ? "Past nog binnen je geplande uren van deze dag"
+                  : isAnder ? "Meer dan gepland indienen kan alleen na een aangepaste planning"
+                  : ruimte > 0 ? `Je dient ${fmtDuur(ruimte * 60)} in. De rest gaat als aparte overurenmelding naar je planner`
+                  : "Gaat als aparte overurenmelding naar je planner"}</p>
               </>
             ) : verschil < 0 ? (
               <span className="md-pil md-num" style={{ background: "#1A4675", color: "#C9DDF2" }}>{fmtDuur(-verschil)} minder dan gepland</span>
@@ -202,13 +207,13 @@ export function UrenBoekenSheet({ open, onClose, regels, dagRegels, dagBoekingen
             <div className="mb-3">
               <label htmlFor="opm-planner" style={{ fontSize: 13, color: "#9DB8D6" }}>Opmerking voor je planner</label>
               <textarea id="opm-planner" value={opmerking} onChange={(e) => { setOpmerking(e.target.value); setFout(false); }} rows={2}
-                placeholder="Storing in het veld, later klaar" className="w-full mt-1 rounded-xl px-3 py-3"
+                placeholder="Bijvoorbeeld: storing, later klaar" className="w-full mt-1 rounded-xl px-3 py-3"
                 style={{ background: "#123459", color: "#fff", fontSize: 15, border: fout ? "1px solid #F5B400" : "1px solid transparent" }} />
-              {fout && <p role="alert" style={{ fontSize: 13, color: "#F5B400", marginTop: 4 }}>Schrijf kort waarom het anders was.</p>}
+              {fout && <p role="alert" style={{ fontSize: 13, color: "#F5B400", marginTop: 4 }}>Schrijf kort waarom het afweek van de planning.</p>}
             </div>
           )}
           <button type="button" className="md-btn-primair w-full sticky bottom-0" disabled={bezig} onClick={boek}>
-            {bezig ? "Bezig…" : `Boek ${fmtDuur(totaal)} uur`}
+            {bezig ? "Bezig…" : `${fmtDuur(totaal)} uur indienen`}
           </button>
         </>
       )}

@@ -5,14 +5,14 @@ import { Navigation, ChevronRight, Send, CheckCircle2, AlertTriangle, Hourglass,
 import { Pil, type PilSoort } from "@/components/monteur/MonteurUI";
 import { kaartenUrl, locatieVan, type MijnPlanningRegel } from "@/lib/monteurView";
 import { typeNaam, type StukwerkPlan } from "@/lib/stukwerk/notitie";
-import { blokStatus, effectiefPlan, klusStatus, type KlusStatus, type Melding, type StukwerkRij } from "@/lib/stukwerk/regels";
+import { blokStatus, effectiefPlan, klusStatus, meldingOpen, type KlusStatus, type Melding, type StukwerkRij } from "@/lib/stukwerk/regels";
 
 const STATUS: Record<KlusStatus, { woord: string; pil: PilSoort; icon: typeof Send }> = {
-  controleren: { woord: "Wordt gecontroleerd", pil: "neutraal", icon: SearchCheck },
+  controleren: { woord: "Kantoor controleert", pil: "neutraal", icon: SearchCheck },
   nog_doorgeven: { woord: "Nog doorgeven", pil: "vandaag", icon: Hourglass },
-  melding_open: { woord: "Melding open", pil: "niet_geboekt", icon: AlertTriangle },
+  melding_open: { woord: "Nog melden", pil: "niet_geboekt", icon: AlertTriangle },
   doorgegeven: { woord: "Doorgegeven", pil: "goedgekeurd", icon: Send },
-  afgehandeld: { woord: "Afgehandeld", pil: "goedgekeurd", icon: CheckCircle2 },
+  afgehandeld: { woord: "Beoordeeld", pil: "goedgekeurd", icon: CheckCircle2 },
 };
 
 const kort = (d: string, patroon = "EEE d MMM") => format(parseISO(d), patroon, { locale: nl });
@@ -80,17 +80,19 @@ export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, va
 
       {locatie && <a className="md-btn-sec w-full mt-3" href={kaartenUrl(locatie)} target="_blank" rel="noreferrer"><Navigation size={18} strokeWidth={2} /> Navigeer</a>}
 
+      {melding && meldingOpen(melding) && <p className="mt-3" style={{ fontSize: 13, lineHeight: 1.45, color: "#F5B400" }}>Je moet het extra werk nog melden bij de uitvoerder van {regel.opdrachtgever_naam ?? "de opdrachtgever"}.</p>}
+
       {wachtOpBlok ? (
         laatste ? (
           <Link to={doorgeefPad(laatste.planning_id, laatste.datum)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, color: "#C9DDF2" }}>
-            <span>Je geeft dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span></span><ChevronRight size={18} strokeWidth={2} aria-hidden />
+            <span>Je geeft de aantallen van dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span></span><ChevronRight size={18} strokeWidth={2} aria-hidden />
           </Link>
-        ) : <p className="mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Je geeft dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span>.</p>
+        ) : <p className="mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Je geeft de aantallen van dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span>.</p>
       ) : toekomst && !melding ? (
-        <p className="mt-3" style={{ fontSize: 15, color: "#9DB8D6" }}>Doorgeven kan op de dag zelf of daarna.</p>
+        <p className="mt-3" style={{ fontSize: 15, color: "#9DB8D6" }}>Aantallen doorgeven kan vanaf de werkdag zelf.</p>
       ) : (
         <Link to={doorgeefPad(rij.planning_id, rij.datum)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, fontWeight: 500, color: "#7BD99A" }}>
-          <span>{melding ? "Bekijk wat je doorgaf" : "Doorgeven"}</span><ChevronRight size={18} strokeWidth={2} aria-hidden />
+          <span>{melding ? "Bekijk doorgegeven aantallen" : "Aantallen doorgeven"}</span><ChevronRight size={18} strokeWidth={2} aria-hidden />
         </Link>
       )}
     </article>

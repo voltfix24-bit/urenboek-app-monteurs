@@ -165,7 +165,7 @@ export function NacalculatieTab({ projectId }: Props) {
 
   // ─── LEGE STATE ─────────────────────────────
   if (!heeftBoekingen && !heeftForecast) {
-    return <EmptyState icoon="📊" titel="Nog geen financiële data" subtitel="Voeg een forecast toe en boek uren om het resultaat te berekenen." />;
+    return <EmptyState icoon="📊" titel="Nog geen cijfers" subtitel="Voeg een forecast toe en boek uren om het resultaat te berekenen." />;
   }
 
   return (
@@ -186,12 +186,12 @@ export function NacalculatieTab({ projectId }: Props) {
           </p>
           {!heeftForecast && forecastRelevant && (
             <p className="text-[11px] mt-1" style={{ color: "var(--warn-text)" }}>
-              ⚠ Voeg een forecast toe om de omzet te berekenen.
+              Voeg een forecast toe om de omzet te berekenen.
             </p>
           )}
           {!heeftForecast && !forecastRelevant && (
             <p className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
-              Dit project draait op uren — forecast is niet vereist.
+              Dit project wordt per uur vergoed. Een forecast is niet nodig.
             </p>
           )}
         </div>

@@ -54,13 +54,13 @@ export interface DoorgeefInvoer { uitkomst: Uitkomst | null; lijnen: Lijn[]; red
 export function doorgeefHint(i: DoorgeefInvoer): string | null {
   const minder = i.lijnen.some((l) => l.verschil < 0);
   const meer = i.lijnen.some((l) => l.verschil > 0);
-  if (!i.uitkomst) return "Kies eerst hoe het ging.";
+  if (!i.uitkomst) return "Kies eerst of het volgens planning, minder of meer was.";
   if (i.uitkomst === "plan") return null;
-  if (i.uitkomst === "minder" && !minder) return "Zet het aantal lager bij wat je niet hebt gedaan.";
-  if (i.uitkomst === "meer" && !meer) return "Voeg toe wat je extra hebt gemaakt.";
+  if (i.uitkomst === "minder" && !minder) return "Zet het aantal lager bij het type waarvan je minder hebt uitgevoerd.";
+  if (i.uitkomst === "meer" && !meer) return "Zet een aantal hoger of voeg een ander type toe.";
   if (minder && !i.reden.trim()) return "Vul kort in waarom er werk is blijven liggen.";
-  if (meer && i.gemeld === null) return "Geef aan of je het extra werk hebt gemeld.";
-  if (meer && i.gemeld && !i.bijWie.trim()) return "Vul in bij wie je het hebt gemeld.";
+  if (meer && i.gemeld === null) return "Geef aan of je het extra werk bij de uitvoerder hebt gemeld.";
+  if (meer && i.gemeld && !i.bijWie.trim()) return "Vul in bij wie je het extra werk hebt gemeld.";
   return null;
 }
 

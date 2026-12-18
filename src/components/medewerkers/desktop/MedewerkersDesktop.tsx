@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -104,7 +105,7 @@ export default function MedewerkersDesktop() {
   async function togglePlanbaar(p: DesktopProfiel) {
     if (p.account_status !== "active" || p.is_onderaannemer) return;
     const { error } = await supabase.from("profiles").update({ planbaar: !p.planbaar, planbaar_reden: p.planbaar ? "anders" : null } as any).eq("id", p.id);
-    if (error) { toast.error("Kon planbaar niet wijzigen"); return; }
+    if (error) { toast.error("De instelling is niet gewijzigd. Probeer het opnieuw."); return; }
     toast.success("Bijgewerkt");
     refetch();
   }
@@ -409,7 +410,7 @@ function TabDba({ emp, dbaChecks, planning, bedrijf, profileId, onRefresh }: Det
     const { error } = await supabase.from("dba_checks").insert({
       medewerker_id: emp.id, vastgelegd_door: profileId, antwoorden: antwoorden as any,
     } as any);
-    if (error) toast.error("Opslaan mislukt"); else { toast.success("DBA-check vastgelegd"); onRefresh(); }
+    if (error) toast.error("Opslaan lukte niet. Probeer het opnieuw."); else { toast.success("DBA-check vastgelegd"); onRefresh(); }
   }
 
   return (
@@ -579,7 +580,7 @@ function AanwijzingForm({ emp, partijen, onClose, onDone }: { emp: DesktopProfie
       });
     }
     const { error } = await supabase.from("aanwijzingen").upsert(rows as any, { onConflict: "medewerker_id,norm,partij_id" });
-    if (error) toast.error("Opslaan mislukt: " + error.message); else { toast.success(`${rows.length} aanwijzing(en) opgeslagen`); onDone(); }
+    if (error) toast.error(foutTekst(error, "De aanwijzingen zijn niet opgeslagen. Probeer het opnieuw.")); else { toast.success(`${rows.length} ${rows.length === 1 ? "aanwijzing" : "aanwijzingen"} opgeslagen`); onDone(); }
   }
 
   return (
@@ -614,7 +615,7 @@ function UitDienstDialog({ emp, onClose, onDone }: { emp: DesktopProfiel; onClos
       account_status: "uit_dienst", planbaar: false, uit_dienst_op: laatsteDag, uit_dienst_reden: reden,
       telefoon: "", adres: "", noodcontact_naam: null, noodcontact_tel: null,
     } as any).eq("id", emp.id);
-    if (error) { toast.error("Mislukt: " + error.message); return; }
+    if (error) { toast.error(foutTekst(error, "Uit dienst melden lukte niet. Er is niets gewijzigd. Probeer het opnieuw.")); return; }
 
     await supabase.from("certificaten").update({ bestand_url: null } as any).eq("medewerker_id", emp.id);
 

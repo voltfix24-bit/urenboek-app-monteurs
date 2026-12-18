@@ -214,7 +214,7 @@ export default function Mededelingen() {
             ))}
             {berichten.length === 0 && !chatLoading && (
               <div style={{ textAlign: 'center', paddingTop: 40, color: 'var(--text-muted)', fontFamily: 'Hanken Grotesk', fontSize: 13 }}>
-                Begin het gesprek...
+                Nog geen berichten in dit gesprek.
               </div>
             )}
           </div>
@@ -252,7 +252,7 @@ export default function Mededelingen() {
                   value={nieuwBericht}
                   onChange={e => setNieuwBericht(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendBericht(); } }}
-                  placeholder="Typ een bericht..."
+                  placeholder="Typ een bericht"
                   rows={1}
                   style={{
                     flex: 1,
@@ -365,7 +365,7 @@ export default function Mededelingen() {
                 style={{ fontSize: 48, marginBottom: 16, display: 'block' }}>
                 chat_bubble_outline
               </span>
-              <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Geen gesprekken</p>
+              <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Nog geen gesprekken</p>
               <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 {isManager ? 'Start een gesprek met een medewerker' : 'Start een gesprek met je manager'}
               </p>
@@ -575,7 +575,7 @@ export default function Mededelingen() {
                           outline: 'none',
                         }}
                       >
-                        <option value="">Kies medewerker...</option>
+                        <option value="">Kies een medewerker</option>
                         {medewerkers.map(m => <option key={m.id} value={m.id}>{m.full_name}</option>)}
                       </select>
                     </div>
@@ -597,7 +597,7 @@ export default function Mededelingen() {
                     <input
                       value={nieuwOnderwerp}
                       onChange={e => setNieuwOnderwerp(e.target.value)}
-                      placeholder="bijv. Verlofaanvraag, Vraag over project..."
+                      placeholder="Bijvoorbeeld: vraag over planning"
                       style={{
                         width: '100%',
                         padding: '12px 16px',
@@ -629,7 +629,7 @@ export default function Mededelingen() {
                     <textarea
                       value={nieuwEersteBericht}
                       onChange={e => setNieuwEersteBericht(e.target.value)}
-                      placeholder="Typ je bericht..."
+                      placeholder="Typ je bericht"
                       rows={3}
                       style={{
                         width: '100%',

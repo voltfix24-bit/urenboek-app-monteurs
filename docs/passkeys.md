@@ -24,7 +24,7 @@ Benodigde instellingen:
 - Passkeys inschakelen (experimenteel)
 - Relying Party ID: `uren-terrevolt.lovable.app`
 - Toegestane origin: `https://uren-terrevolt.lovable.app`
-- Weergavenaam: `TerreVolt Urenboek`
+- Weergavenaam: `TerreVolt Werkboek`
 
 ### Volledig door Lovable beheerd project (dit project, Lovable Cloud)
 Er is geen eigen Supabase-dashboard. Activatie moet via Lovable gebeuren: vraag Lovable om native

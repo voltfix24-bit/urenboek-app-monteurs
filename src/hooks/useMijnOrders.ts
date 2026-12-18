@@ -37,7 +37,7 @@ export function useMijnOrders() {
     focusHandledRef.current = focus;
     const exists = orders.find(o => o.id === focus);
     if (!exists) {
-      toast.error("Order niet gevonden of geen toegang");
+      toast.error("Deze order is niet gevonden of je mag hem niet zien.");
     }
     clearFocus();
   }, [focus, orders, loading, clearFocus]);
@@ -71,7 +71,7 @@ export function useWeekDownloads(orders: any[]) {
       toast.success(`${weekItems.length} PDF${weekItems.length === 1 ? "" : "'s"} gedownload`);
     } catch (e) {
       console.error(e);
-      toast.error("Download mislukt");
+      toast.error("Downloaden lukte niet. Probeer het opnieuw.");
     } finally {
       setBusyKey(null);
     }

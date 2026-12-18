@@ -16,7 +16,7 @@ async function fetchPlanningData(profileId: string, startStr: string, endStr: st
   if (!navigator.onLine) {
     const cached = await getCachedPlanning(profileId, startStr);
     if (cached) {
-      toast.info("📡 Offline — planning uit cache");
+      toast.info("Geen verbinding. Je ziet de laatst geladen planning.");
       return cached;
     }
     return null;

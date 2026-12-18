@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useRef } from "react";
 import { useFocusParam, useClearFocusOnClose } from "@/hooks/useFocusParam";
 import { valideer, nieuweMedewerkerSchema } from "@/lib/validatie";
@@ -135,7 +136,7 @@ export default function Medewerkers() {
     });
     if (!vResult.success) {
       setFormErrors(vResult.errors);
-      toast.error("Controleer de ingevulde gegevens");
+      toast.error("Controleer de gemarkeerde velden.");
       setLoading(false);
       return;
     }
@@ -152,7 +153,7 @@ export default function Medewerkers() {
     const body: any = { email, fullName, role, telefoon: telefoon || null, adres: adres || null, rijbewijs, uurtarief: uurtarief ? parseFloat(uurtarief) : null, noodcontact_naam: noodcontactNaam || null, noodcontact_tel: noodcontactTel || null, contract_einddatum: contractEinddatum || null };
     if (inviteMode === "invite") body.invite_only = true; else body.password = password;
     const { data, error } = await supabase.functions.invoke("create-user", { body });
-    if (error || data?.error) { toast.error(data?.error || error?.message || "Fout bij aanmaken"); }
+    if (error || data?.error) { toast.error(foutTekst(data?.error || error, "Aanmaken lukte niet. Probeer het opnieuw.")); }
     else {
       if (inviteMode === "invite") {
         toast.success(`${fullName} is uitgenodigd. Een activatiemail is verstuurd.`);
@@ -168,7 +169,7 @@ export default function Medewerkers() {
 
   const handleDelete = async (userId: string, name: string) => {
     const { data, error } = await supabase.functions.invoke("delete-user", { body: { userId } });
-    if (error || data?.error) toast.error(data?.error || error?.message || "Fout bij verwijderen");
+    if (error || data?.error) toast.error(foutTekst(data?.error || error, "Verwijderen lukte niet. Probeer het opnieuw."));
     else { toast.success(`${name} is verwijderd`); refetchMedewerkers(); if (selectedEmployee?.user_id === userId) setSelectedEmployee(null); }
   };
 
@@ -185,8 +186,8 @@ export default function Medewerkers() {
   };
 
   const copyCredentials = (u: CreatedUser) => {
-    navigator.clipboard.writeText(`Inloggegevens TerreVolt Urenregistratie:\nE-mail: ${u.email}\nWachtwoord: ${u.password}\n\nLog in op: ${window.location.origin}`);
-    toast.success("Inloggegevens gekopieerd!");
+    navigator.clipboard.writeText(`Inloggegevens voor TerreVolt Werkboek\nE-mailadres: ${u.email}\nWachtwoord: ${u.password}\n\nInloggen: ${window.location.origin}`);
+    toast.success("Inloggegevens gekopieerd");
   };
 
   if (!isManager) return <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--app-navy)" }}><p style={{ color: "var(--text-muted)" }}>Alleen managers hebben toegang.</p></div>;
@@ -260,7 +261,7 @@ export default function Medewerkers() {
               <AlertTriangle className="h-5 w-5" /> Uitzonderingsgeval bevestigen
             </AlertDialogTitle>
             <AlertDialogDescription style={{ color: "var(--text-muted)" }}>
-              Je staat op het punt een medewerker aan te maken <strong>buiten de kandidaat-flow</strong> om. 
+              Je staat op het punt een medewerker aan te maken <strong>buiten de gewone route</strong> om. 
               Normaal gesproken worden nieuwe medewerkers aangemaakt via <strong>Kandidaten → Contract → Ondertekenen</strong>.
               <br /><br />
               Weet je zeker dat je wilt doorgaan?
@@ -285,7 +286,7 @@ export default function Medewerkers() {
         <header className="mobile-safe-header" style={{ position: "sticky", top: 0, zIndex: 50, background: "color-mix(in srgb, var(--bg-surface) 94%, transparent)", backdropFilter: "blur(20px)", borderBottom: "1px solid var(--planning-border-soft)", padding: "12px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="material-symbols-outlined" style={{ color: "var(--accent)", fontSize: 24, fontVariationSettings: "'FILL' 1" }}>bolt</span>
-            <span style={{ fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 18, color: "var(--accent)", letterSpacing: "0.1em", textTransform: "uppercase" }}>TERREVOLT UREN</span>
+            <span style={{ fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 18, color: "var(--accent)", letterSpacing: "0.1em", textTransform: "uppercase" }}>Werkboek</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button onClick={() => { setShowAdd(!showAdd); if (showAdd) resetForm(); }} style={{ width: 36, height: 36, borderRadius: "50%", background: showAdd ? "rgba(255,113,108,0.15)" : "var(--accent-light)", border: showAdd ? "1px solid var(--danger-border)" : "1px solid var(--accent-border)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: showAdd ? "var(--danger)" : "var(--accent)" }}>
@@ -358,7 +359,7 @@ export default function Medewerkers() {
                         <p style={{ fontSize: 11, color: "var(--text-muted)", fontFamily: "Hanken Grotesk" }}>{u.email} · {roleLabels[u.role]}</p>
                       </div>
                       {u.inviteOnly ? (
-                        <span style={{ fontSize: 10, fontWeight: 700, color: "var(--warn-text)", background: "var(--warn-light)", padding: "3px 8px", borderRadius: 9999 }}>📧 Uitgenodigd</span>
+                        <span style={{ fontSize: 10, fontWeight: 700, color: "var(--warn-text)", background: "var(--warn-light)", padding: "3px 8px", borderRadius: 9999 }}>Uitgenodigd</span>
                       ) : (
                         <button onClick={() => copyCredentials(u)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", borderRadius: 8, background: "var(--bg-surface-2)", border: "1px solid var(--border)", color: "var(--text-muted)", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
                           <Copy size={12} /> Kopieer
@@ -442,7 +443,7 @@ export default function Medewerkers() {
 
           {/* LOADING / EMPTY */}
           {medewerkersLoading && employees.length === 0 && (
-            <div style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>Laden...</div>
+            <div style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>Laden…</div>
           )}
           {!medewerkersLoading && employees.length === 0 && (
             <EmptyState icoon="👥" titel="Geen medewerkers" subtitel="Voeg een medewerker toe om te beginnen." />
@@ -476,7 +477,7 @@ export default function Medewerkers() {
             <AlertTriangle className="h-5 w-5" /> Uitzonderingsgeval bevestigen
           </AlertDialogTitle>
           <AlertDialogDescription style={{ color: "var(--text-muted)" }}>
-            Je staat op het punt een medewerker aan te maken <strong>buiten de kandidaat-flow</strong> om. 
+            Je staat op het punt een medewerker aan te maken <strong>buiten de gewone route</strong> om. 
             Normaal gesproken worden nieuwe medewerkers aangemaakt via <strong>Kandidaten → Contract → Ondertekenen</strong>.
             <br /><br />
             Weet je zeker dat je wilt doorgaan?

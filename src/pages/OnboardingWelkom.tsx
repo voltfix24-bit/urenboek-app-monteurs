@@ -51,7 +51,7 @@ export default function OnboardingWelkom() {
   if (loading) return <MonteurKaal midden><Laden /></MonteurKaal>;
   if (!profile) return (
     <MonteurKaal midden>
-      <FoutBlok tekst="Je gegevens konden niet worden geladen." onOpnieuw={() => { setLoading(true); fetchData(); }} />
+      <FoutBlok tekst="Je gegevens konden niet worden geladen. Controleer je verbinding." onOpnieuw={() => { setLoading(true); fetchData(); }} />
     </MonteurKaal>
   );
 
@@ -84,7 +84,7 @@ export default function OnboardingWelkom() {
         if (mp) {
           await supabase.from("mededelingen").insert({
             titel: `${profile.full_name} heeft profiel afgerond`,
-            inhoud: `${profile.full_name} heeft zijn/haar onboarding voltooid. Controleer de gegevens en certificaten om hem/haar te activeren.`,
+            inhoud: `${profile.full_name} heeft het profiel afgerond. Controleer de gegevens en certificaten en activeer daarna het account.`,
             verzonden_door: profile.id,
             ontvanger_type: "persoon",
             ontvanger_id: mp.id,
@@ -93,7 +93,7 @@ export default function OnboardingWelkom() {
         }
       }
     }
-    toast.success("Profiel afgerond! Je manager wordt op de hoogte gesteld.");
+    toast.success("Profiel afgerond. Je manager heeft een bericht gekregen.");
     setAfronden(false);
     fetchData();
     refetchProfileCtx();
@@ -113,8 +113,8 @@ export default function OnboardingWelkom() {
 
   const stappenData = [
     { label: "Persoonlijke gegevens", sub: "Naam, adres, geboortedatum", compleet: stap1, link: "/profiel" },
-    { label: "Certificaten", sub: "VCA, BEI, rijbewijs etc.", compleet: stap2, link: "/profiel?deel=certificaten" },
-    { label: "Voorkeursinstellingen", sub: "Vaste vrije dagen, rijbewijs", compleet: stap3, link: "/profiel" },
+    { label: "Certificaten", sub: "Bijvoorbeeld VCA of BEI", compleet: stap2, link: "/profiel?deel=certificaten" },
+    { label: "Beschikbaarheid", sub: "Vaste vrije dagen, rijbewijs", compleet: stap3, link: "/profiel" },
   ];
 
   const Nummer = ({ klaar, n }: { klaar: boolean; n: number }) => (
@@ -129,12 +129,12 @@ export default function OnboardingWelkom() {
       <div className="flex flex-col gap-5 pt-2">
         <div>
           <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Welkom, {voornaam}!</h1>
-          <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 6 }}>Vul je gegevens aan om aan de slag te kunnen.</p>
+          <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 6 }}>Rond je profiel af. Daarna keurt een manager je account goed.</p>
         </div>
 
         <div className="md-groep p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between md-num">
-            <span style={{ fontSize: 15, color: "#C9DDF2" }}>{voltooid} van 4 stappen voltooid</span>
+            <span style={{ fontSize: 15, color: "#C9DDF2" }}>{voltooid} van 4 stappen klaar</span>
             <span style={{ fontSize: 17, fontWeight: 500 }}>{percentage}%</span>
           </div>
           <div role="progressbar" aria-label="Voortgang" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage} style={{ height: 8, borderRadius: 9999, background: "#1A4675" }}>
@@ -158,24 +158,24 @@ export default function OnboardingWelkom() {
               <Nummer klaar={stap4} n={4} />
               <span className="flex-1 min-w-0">
                 <span className="block" style={{ fontSize: 15, fontWeight: 500 }}>Profiel afronden</span>
-                <span className="block" style={{ fontSize: 13, color: "#9DB8D6" }}>{stap4 ? "Afgerond, wacht op verificatie" : allesKlaar ? "Klaar om in te dienen" : "Voltooi eerst stap 1-3"}</span>
+                <span className="block" style={{ fontSize: 13, color: "#9DB8D6" }}>{stap4 ? "Afgerond, wacht op goedkeuring" : allesKlaar ? "Klaar om in te dienen" : "Rond eerst stap 1 tot en met 3 af"}</span>
               </span>
             </div>
-            {!stap4 && allesKlaar && <button type="button" onClick={handleAfronden} disabled={afronden} className="md-btn-primair w-full">{afronden ? "Bezig..." : "Afronden"}</button>}
+            {!stap4 && allesKlaar && <button type="button" onClick={handleAfronden} disabled={afronden} className="md-btn-primair w-full">{afronden ? "Bezig…" : "Afronden"}</button>}
           </div>
         </div>
 
         {!profile.onboarding_voltooid ? (
           <LetOp icon={Hourglass}>
             <p style={{ fontWeight: 500 }}>Je account is nog niet actief</p>
-            <p style={{ color: "#C9DDF2" }}>Vul alle stappen in zodat je manager je kan verifiëren.</p>
+            <p style={{ color: "#C9DDF2" }}>Vul alle stappen in. Daarna kan je manager je account goedkeuren.</p>
           </LetOp>
         ) : profile.account_status === "onboarding" ? (
           <div className="md-groep p-4 flex items-start gap-3">
             <CheckCircle2 size={20} strokeWidth={2} color="#85B7EB" className="shrink-0 mt-0.5" aria-hidden />
             <div>
-              <p style={{ fontSize: 15, fontWeight: 500 }}>Profiel ingediend</p>
-              <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Je manager verifieert je gegevens. Je ontvangt een bericht zodra je account actief is.</p>
+              <p style={{ fontSize: 15, fontWeight: 500 }}>Profiel afgerond</p>
+              <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Je manager controleert je gegevens. Je krijgt een bericht zodra je account actief is.</p>
             </div>
           </div>
         ) : null}
@@ -188,17 +188,17 @@ export default function OnboardingWelkom() {
                 <span className="md-num" style={{ fontSize: 15 }}>{contract.contract_nummer}</span>
                 {contractCfg && <Pil soort={contract.status === "ondertekend_beiden" ? "goedgekeurd" : "neutraal"}>{contractCfg.label}</Pil>}
               </div>
-              {contract.pdf_path && <button type="button" onClick={downloadPdf} className="md-btn-sec w-full"><Download size={18} strokeWidth={2} aria-hidden /> Download contract PDF</button>}
+              {contract.pdf_path && <button type="button" onClick={downloadPdf} className="md-btn-sec w-full"><Download size={18} strokeWidth={2} aria-hidden /> Contract downloaden (pdf)</button>}
             </div>
           </section>
         )}
 
         <button type="button" className="md-btn-sec w-full" onClick={() => {
           if (!profile.onboarding_voltooid && profile.account_status === "onboarding") {
-            toast("Je account is nog niet actief. Je kunt nog geen uren boeken of worden ingepland.");
+            toast("Je account is nog niet actief. Je kunt nog niet worden ingepland en nog geen uren boeken.");
           }
           navigate("/");
-        }}>Ga naar de app <ArrowRight size={18} strokeWidth={2} aria-hidden /></button>
+        }}>Naar Werkboek <ArrowRight size={18} strokeWidth={2} aria-hidden /></button>
       </div>
     </MonteurKaal>
   );

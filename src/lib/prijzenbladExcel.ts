@@ -117,11 +117,11 @@ export async function generatePrijzenbladExcel(projectId: string) {
 
     // 2. Template (zonder prijzen)
     const res = await fetch("/templates/prijzenblad-template.xlsx");
-    if (!res.ok) { toast.error("Kon Excel-template niet laden"); return; }
+    if (!res.ok) { toast.error("Het Excel-sjabloon kon niet worden geladen. Probeer het opnieuw."); return; }
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await res.arrayBuffer());
     const ws = wb.getWorksheet("Blad1") ?? wb.worksheets[0];
-    if (!ws) { toast.error("Template heeft geen werkblad"); return; }
+    if (!ws) { toast.error("Het Excel-sjabloon heeft geen werkblad"); return; }
 
     // 3. Vullen
     const { ontbrekend } = vulPrijzenblad(ws, tariefMap, aantalMap);
@@ -145,9 +145,9 @@ export async function generatePrijzenbladExcel(projectId: string) {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    toast.success("Prijzenblad Excel gedownload ✓");
+    toast.success("Prijzenblad Excel gedownload");
   } catch (err) {
     console.error("[prijzenbladExcel]", err);
-    toast.error("Kon prijzenblad niet genereren");
+    toast.error("Het prijzenblad kon niet worden gemaakt. Probeer het opnieuw.");
   }
 }

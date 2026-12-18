@@ -52,7 +52,7 @@ export function MobileHeader({ showBrand = true, title, actions, initials }: Mob
       {showBrand ? (
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="material-symbols-outlined" style={{ color: "var(--accent)", fontSize: 24, fontVariationSettings: "'FILL' 1" }}>bolt</span>
-          <span style={{ fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 18, color: "var(--accent)", letterSpacing: "0.1em", textTransform: "uppercase" }}>TERREVOLT UREN</span>
+          <span style={{ fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 18, color: "var(--accent)", letterSpacing: "0.1em", textTransform: "uppercase" }}>Werkboek</span>
         </div>
       ) : (
         <span style={{ fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 20, color: "var(--text-primary)" }}>

@@ -474,7 +474,7 @@ export default function ProjectPlanning() {
           <div>
             <p className="text-[10px] uppercase font-semibold tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Notitie</p>
             <textarea rows={2} value={cell?.note || ""} onChange={e => setCell(selectedCell, { note: e.target.value })}
-              placeholder="Optionele opmerking..." className="w-full rounded-lg px-3 py-2 text-xs resize-none"
+              placeholder="Optionele opmerking…" className="w-full rounded-lg px-3 py-2 text-xs resize-none"
               style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
           </div>
         </div>
@@ -513,7 +513,7 @@ export default function ProjectPlanning() {
 
         {/* Save status */}
         <span className="text-[11px]" style={{ color: saveStatus === "saving" ? "var(--text-muted)" : saveStatus === "saved" ? "var(--accent)" : "transparent" }}>
-          {saveStatus === "saving" ? "Opslaan..." : saveStatus === "saved" ? "Opgeslagen" : "·"}
+          {saveStatus === "saving" ? "Opslaan…" : saveStatus === "saved" ? "Opgeslagen" : "·"}
         </span>
 
         <button onClick={() => setShowTemplates(true)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ border: "1px solid var(--planning-border-soft)", color: "var(--text-muted)" }}>
@@ -577,7 +577,7 @@ export default function ProjectPlanning() {
         <div className="rounded-2xl p-4" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>
           <label className="text-xs font-bold block mb-2" style={{ color: "var(--warn-text)" }}>Notities</label>
           <textarea value={state.notes} onChange={e => updateState(s => ({ ...s, notes: e.target.value }))}
-            placeholder="Aandachtspunten, bijzonderheden..." rows={5}
+            placeholder="Aandachtspunten, bijzonderheden…" rows={5}
             className="w-full bg-transparent text-xs resize-none outline-none italic" style={{ color: "var(--warn-text)" }} />
         </div>
       </div>
@@ -760,7 +760,7 @@ export default function ProjectPlanning() {
       {overplanningWarnings.length > 0 && (
         <div className="mx-4 mb-3 rounded-xl p-3 space-y-1" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>
           <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "var(--warn-text)" }}>
-            ⚠️ Overplanning gedetecteerd
+            Er zijn meer mensen ingepland dan nodig
           </p>
           {overplanningWarnings.map((w, i) => (
             <p key={i} className="text-[11px]" style={{ color: "var(--warn-text)" }}>
@@ -774,7 +774,7 @@ export default function ProjectPlanning() {
       {crossProjectConflicts.length > 0 && (
         <div className="mx-4 mb-3 rounded-xl p-3 space-y-1" style={{ background: "hsl(0 60% 15%)", border: "1px solid hsl(0 50% 35%)" }}>
           <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: "hsl(0 80% 70%)" }}>
-            🔴 Dubbele inplanning gedetecteerd
+            Iemand is dubbel ingepland
           </p>
           {crossProjectConflicts.slice(0, 10).map((c, i) => (
             <p key={i} className="text-[11px]" style={{ color: "hsl(0 60% 75%)" }}>
@@ -861,7 +861,7 @@ export default function ProjectPlanning() {
                 className="w-7 h-7 rounded-lg" style={{ background: c.hex }} />
             ))}
           </div>
-          <textarea placeholder="Notitie..." value={getCell(contextMenu.key)?.note || ""}
+          <textarea placeholder="Notitie…" value={getCell(contextMenu.key)?.note || ""}
             onChange={e => setCell(contextMenu.key, { note: e.target.value })}
             className="w-full rounded-lg px-2 py-1 text-[10px] resize-none" rows={2}
             style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
@@ -950,12 +950,12 @@ function TemplateModal({ onClose, onApply }: { onClose: () => void; onApply: (ac
     if (creatingNew) {
       const maxV = templates.reduce((m, t) => Math.max(m, t.volgorde), 0);
       const { error } = await supabase.from("planning_templates" as any).insert({ naam: editNaam.trim(), omschrijving: editOmschrijving.trim() || null, activiteiten: acts, volgorde: maxV + 1, created_by: profileId } as any);
-      if (error) { toast.error("Fout bij aanmaken"); setSaving(false); return; }
-      toast.success("Template aangemaakt ✓");
+      if (error) { toast.error("Aanmaken lukte niet. Probeer het opnieuw."); setSaving(false); return; }
+      toast.success("Template aangemaakt");
     } else {
       const { error } = await supabase.from("planning_templates" as any).update({ naam: editNaam.trim(), omschrijving: editOmschrijving.trim() || null, activiteiten: acts } as any).eq("id", editingId);
-      if (error) { toast.error("Fout bij opslaan"); setSaving(false); return; }
-      toast.success("Template opgeslagen ✓");
+      if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); setSaving(false); return; }
+      toast.success("Template opgeslagen");
     }
     setSaving(false);
     cancelEdit();
@@ -973,7 +973,7 @@ function TemplateModal({ onClose, onApply }: { onClose: () => void; onApply: (ac
     for (let i = 0; i < templates.length; i++) {
       await supabase.from("planning_templates" as any).update({ volgorde: i } as any).eq("id", templates[i].id);
     }
-    toast.success("Volgorde opgeslagen ✓");
+    toast.success("Volgorde opgeslagen");
     setManageMode(false);
   };
 
@@ -1024,7 +1024,7 @@ function TemplateModal({ onClose, onApply }: { onClose: () => void; onApply: (ac
           </button>
         )}
         <button onClick={saveEdit} disabled={saving} className="flex-1 py-1.5 rounded-lg text-xs text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
-          {saving ? "Opslaan..." : isNew ? "Aanmaken" : "Opslaan"}
+          {saving ? "Opslaan…" : isNew ? "Aanmaken" : "Opslaan"}
         </button>
       </div>
       {!isNew && editingId && templates.find(t => t.id === editingId)?.is_default && (

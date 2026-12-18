@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useFocusParam, useClearFocusOnClose } from "@/hooks/useFocusParam";
@@ -108,7 +109,7 @@ export default function Kandidaten() {
 
   async function setBestaandWachtwoord(k: Kandidaat, password: string) {
     if (!permissies.magContractenBeheren || !k.profiel_id || invitingId) return;
-    if (password.length < 8) { toast.error("Wachtwoord moet minimaal 8 tekens zijn"); return; }
+    if (password.length < 8) { toast.error("Kies een wachtwoord van minimaal 8 tekens."); return; }
     setInvitingId(k.id);
     try {
       const { data: prof, error: profErr } = await supabase.from("profiles").select("user_id").eq("id", k.profiel_id).maybeSingle();
@@ -121,14 +122,14 @@ export default function Kandidaten() {
           if (!msg && ctx) msg = (await ctx.json())?.error || "";
         } catch { /* ignore unreadable body */ }
         if (/weak|easy to guess|pwned/i.test(msg)) msg = "Dit wachtwoord is te zwak of bekend uit datalekken. Kies een ander, uniek wachtwoord.";
-        toast.error(msg || "Wachtwoord instellen mislukt");
+        toast.error(msg || "Het wachtwoord is niet ingesteld. Probeer het opnieuw.");
         return;
       }
       setWachtwoordKandidaat(null);
-      toast.success(`Wachtwoord ingesteld voor ${k.email} ✓`);
+      toast.success(`Wachtwoord ingesteld voor ${k.email}`);
     } catch (err) {
       console.error(err);
-      toast.error("Wachtwoord instellen mislukt");
+      toast.error("Het wachtwoord is niet ingesteld. Probeer het opnieuw.");
     } finally {
       setInvitingId(null);
     }
@@ -138,7 +139,7 @@ export default function Kandidaten() {
     if (password !== undefined && k.profiel_id) return setBestaandWachtwoord(k, password);
     if (!permissies.magContractenBeheren || !kanKandidaatUitnodigen(k) || invitingId) return;
     if (password !== undefined && password.length < 8) {
-      toast.error("Wachtwoord moet minimaal 8 tekens zijn");
+      toast.error("Kies een wachtwoord van minimaal 8 tekens.");
       return;
     }
     setInvitingId(k.id);
@@ -154,7 +155,7 @@ export default function Kandidaten() {
         },
       });
       if (error || !data?.profile_id) {
-        toast.error(data?.error || (password ? "Account aanmaken mislukt" : "Uitnodigen mislukt"));
+        toast.error(data?.error || (password ? "Het account is niet aangemaakt. Probeer het opnieuw." : "De uitnodiging is niet verstuurd. Probeer het opnieuw."));
         return;
       }
       if (password) setWachtwoordKandidaat(null);
@@ -163,11 +164,11 @@ export default function Kandidaten() {
         toast.error("Account aangemaakt, maar koppelen aan kandidaat mislukt. Verstuur niet opnieuw; controleer de medewerker in Team.");
         return;
       }
-      toast.success(password ? `Account aangemaakt voor ${k.email} ✓` : `Uitnodiging verstuurd naar ${k.email} ✓`);
+      toast.success(password ? `Account aangemaakt voor ${k.email}` : `Uitnodiging verstuurd naar ${k.email}`);
       fetchKandidaten();
     } catch (err) {
       console.error(err);
-      toast.error("Uitnodigen mislukt");
+      toast.error("De uitnodiging is niet verstuurd. Probeer het opnieuw.");
     } finally {
       setInvitingId(null);
     }
@@ -261,7 +262,7 @@ export default function Kandidaten() {
         body: { contract_id: correctieContract.id },
       });
       if (tokenErr || !tokenResp?.token) {
-        throw new Error(tokenErr?.message || "Kon ondertekentoken niet aanmaken");
+        throw new Error(tokenErr?.message || "De link om te ondertekenen kon niet worden gemaakt. Probeer het opnieuw.");
       }
       const newToken = tokenResp.token as string;
 
@@ -286,14 +287,14 @@ export default function Kandidaten() {
       }
 
       const link = `${window.location.origin}/contract/ondertekenen/${newToken}`;
-      toast.success("Contract opnieuw verstuurd ✓");
+      toast.success("Contract aangepast. Stuur de nieuwe link zelf naar de kandidaat.");
       toast.info(
         <div className="space-y-1">
-          <p className="text-xs font-semibold">Nieuwe ondertekeningslink:</p>
+          <p className="text-xs font-semibold">Nieuwe link om te ondertekenen:</p>
           <div className="flex items-center gap-2">
             <code className="text-[10px] break-all flex-1" style={{ color: "var(--accent)" }}>{link}</code>
             <button
-              onClick={() => { navigator.clipboard.writeText(link); toast.success("Link gekopieerd ✓"); }}
+              onClick={() => { navigator.clipboard.writeText(link); toast.success("Link gekopieerd"); }}
               className="shrink-0 px-2 py-1 rounded text-[10px] font-medium"
               style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
               Kopieer
@@ -307,7 +308,7 @@ export default function Kandidaten() {
       setCorrectieKandidaat(null);
       fetchKandidaten();
     } catch (err) {
-      toast.error("Fout bij opnieuw versturen");
+      toast.error("Opnieuw versturen lukte niet. Probeer het opnieuw.");
       console.error(err);
     } finally {
       setResending(false);
@@ -334,7 +335,7 @@ export default function Kandidaten() {
   async function voltooiContract() {
     if (!signContract || !signKandidaat || !profileId || !permissies.magContractenBeheren || signing) return;
     const htToUse = (useOpgeslagen && managerHt && !showCanvas) ? managerHt : nieuweHt;
-    if (!htToUse) { toast.error("Teken eerst een handtekening"); return; }
+    if (!htToUse) { toast.error("Zet eerst je handtekening."); return; }
 
     setSigning(true);
     try {
@@ -370,14 +371,14 @@ export default function Kandidaten() {
         pdf_path: bestandsnaam,
         pdf_hash: hash,
       }).eq("id", signContract.id).eq("status", "ondertekend_ot").select("id").single();
-      if (completeError || !completed) throw completeError || new Error("Contract kon niet worden voltooid");
+      if (completeError || !completed) throw completeError || new Error("Het contract is niet afgerond. Probeer het opnieuw.");
 
       await supabase.from("kandidaten").update({ status: "gecontracteerd" }).eq("id", signKandidaat.id);
 
       if (signKandidaat.profiel_id) {
         await supabase.from("contracten").update({ profiel_id: signKandidaat.profiel_id }).eq("id", signContract.id);
         await supabase.from("mededelingen").insert({
-          titel: "Jouw contract is getekend ✓",
+          titel: "Jouw contract is getekend",
           inhoud: "TerreVolt heeft ook ondertekend. Download het definitieve contract via je profiel.",
           verzonden_door: profileId,
           ontvanger_type: "persoon",
@@ -388,9 +389,9 @@ export default function Kandidaten() {
       setSignKandidaat(null);
       setSignContract(null);
       fetchKandidaten();
-      toast.success("Contract volledig ondertekend ✓");
+      toast.success("Contract volledig ondertekend");
     } catch (err) {
-      toast.error("Fout bij ondertekenen");
+      toast.error("Het ondertekenen is niet gelukt. Probeer het opnieuw.");
       console.error(err);
     } finally {
       setSigning(false);
@@ -399,7 +400,7 @@ export default function Kandidaten() {
 
   async function opslaan() {
     if (!nieuwForm.voornaam.trim() || !nieuwForm.achternaam.trim() || !nieuwForm.email.trim()) {
-      toast.error("Vul verplichte velden in");
+      toast.error("Vul de verplichte velden in.");
       return;
     }
     setSaving(true);
@@ -412,8 +413,8 @@ export default function Kandidaten() {
       aangemaakt_door: profileId!,
     });
     setSaving(false);
-    if (error) { toast.error("Fout bij opslaan"); return; }
-    toast.success("Kandidaat toegevoegd ✓");
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
+    toast.success("Kandidaat toegevoegd");
     setShowNieuw(false);
     setNieuwForm({ voornaam: "", achternaam: "", email: "", telefoon: "", notities: "" });
     fetchKandidaten();
@@ -433,11 +434,11 @@ export default function Kandidaten() {
     if (!bewerkKandidaat) return;
     const email = bewerkForm.email.trim();
     if (!bewerkForm.voornaam.trim() || !bewerkForm.achternaam.trim() || !email) {
-      toast.error("Vul verplichte velden in");
+      toast.error("Vul de verplichte velden in.");
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error("Ongeldig e-mailadres");
+      toast.error("Vul een geldig e-mailadres in.");
       return;
     }
     setSaving(true);
@@ -448,8 +449,8 @@ export default function Kandidaten() {
       telefoon: bewerkForm.telefoon.trim() || null,
     }).eq("id", bewerkKandidaat.id);
     setSaving(false);
-    if (error) { toast.error("Fout bij opslaan"); return; }
-    toast.success("Kandidaat bijgewerkt ✓");
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
+    toast.success("Kandidaat bijgewerkt");
     setBewerkKandidaat(null);
     fetchKandidaten();
   }
@@ -465,7 +466,7 @@ export default function Kandidaten() {
     }
     await supabase.from("kandidaten").update(updates).eq("id", id);
     setSaving(false);
-    toast.success("Tarief opgeslagen ✓");
+    toast.success("Tarief opgeslagen");
     setShowTarief(null);
     setTariefForm({ tarief: "", notitie: "" });
     fetchKandidaten();
@@ -505,7 +506,7 @@ export default function Kandidaten() {
       setDeleteConfirm(null);
       fetchKandidaten();
     } catch (err: any) {
-      toast.error("Verwijderen mislukt: " + (err.message || "onbekende fout"));
+      toast.error(foutTekst(err, "De kandidaat is niet verwijderd. Probeer het opnieuw."));
     }
   }
 
@@ -587,7 +588,7 @@ export default function Kandidaten() {
                         <button onClick={() => openCorrectieModal(k, contract)}
                           className="text-xs px-3 py-1.5 rounded-lg font-medium"
                           style={{ background: "var(--danger-light)", color: "var(--danger)", border: "1px solid var(--danger-border)" }}>
-                          Bekijken & aanpassen
+                          Bekijken en aanpassen
                         </button>
                       </>
                     )}
@@ -596,7 +597,7 @@ export default function Kandidaten() {
                       <>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap"
                           style={{ background: "var(--warn-light)", color: "var(--warn-text)", border: "1px solid var(--warn-border)" }}>
-                          ⏳ Wacht op jouw handtekening
+                          Wacht op jouw handtekening
                         </span>
                         <button onClick={() => openSignModal(k)}
                           className="text-xs px-3 py-1.5 rounded-lg font-medium"
@@ -628,12 +629,12 @@ export default function Kandidaten() {
                               body: { contract_id: contract.id },
                             });
                             if (error || !data?.token) {
-                              toast.error("Kon link niet aanmaken");
+                              toast.error("De link kon niet worden gemaakt. Probeer het opnieuw.");
                               return;
                             }
                             const link = `${window.location.origin}/contract/ondertekenen/${data.token}`;
                             await navigator.clipboard.writeText(link);
-                            toast.success("Nieuwe link gekopieerd ✓");
+                            toast.success("Nieuwe link gekopieerd");
                           }}
                           className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg font-medium"
                           style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)", border: "1px solid var(--planning-border-soft)" }}>
@@ -651,7 +652,7 @@ export default function Kandidaten() {
                     {permissies.magContractenBeheren && kanKandidaatUitnodigen(k) && (
                       <Button variant="outline" size="sm" onClick={() => inviteAccount(k)} disabled={invitingId !== null} className="h-auto min-h-8 whitespace-normal text-xs">
                         <UserPlus className="w-3 h-3 shrink-0" />
-                        {invitingId === k.id ? "Versturen..." : "Account uitnodigen"}
+                        {invitingId === k.id ? "Versturen…" : "Account uitnodigen"}
                       </Button>
                     )}
                     {permissies.magContractenBeheren && (kanKandidaatUitnodigen(k) || !!k.profiel_id) && (
@@ -704,7 +705,7 @@ export default function Kandidaten() {
                       <button onClick={() => tariefOpslaan(k.id)} disabled={saving}
                         className="flex-1 py-2 rounded-lg text-xs font-medium"
                         style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
-                        {saving ? "Opslaan..." : "Opslaan"}
+                        {saving ? "Opslaan…" : "Opslaan"}
                       </button>
                     </div>
                   </div>
@@ -727,7 +728,7 @@ export default function Kandidaten() {
             </div>
             <Input placeholder="E-mailadres *" type="email" value={nieuwForm.email} onChange={e => setNieuwForm(p => ({ ...p, email: e.target.value }))} />
             <Input placeholder="Telefoonnummer" value={nieuwForm.telefoon} onChange={e => setNieuwForm(p => ({ ...p, telefoon: e.target.value }))} />
-            <textarea placeholder="Aantekeningen van het gesprek..." value={nieuwForm.notities}
+            <textarea placeholder="Aantekeningen van het gesprek…" value={nieuwForm.notities}
               onChange={e => setNieuwForm(p => ({ ...p, notities: e.target.value }))}
               className="w-full rounded-lg p-3 text-sm resize-none"
               style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)", minHeight: 80 }} />
@@ -737,7 +738,7 @@ export default function Kandidaten() {
               <button onClick={opslaan} disabled={saving}
                 className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
                 style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
-                {saving ? "Opslaan..." : "Toevoegen"}
+                {saving ? "Opslaan…" : "Toevoegen"}
               </button>
             </div>
           </div>
@@ -757,7 +758,7 @@ export default function Kandidaten() {
             <Input placeholder="E-mailadres *" type="email" value={bewerkForm.email} onChange={e => setBewerkForm(p => ({ ...p, email: e.target.value }))} />
             <Input placeholder="Telefoonnummer" value={bewerkForm.telefoon} onChange={e => setBewerkForm(p => ({ ...p, telefoon: e.target.value }))} />
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Let op: wijzigingen gelden alleen voor deze kandidaat. Reeds verstuurde contracten of uitnodigingen behouden het oude e-mailadres totdat je een nieuwe link genereert.
+              Let op: wijzigingen gelden alleen voor deze kandidaat. Contracten en uitnodigingen die al zijn klaargezet houden het oude e-mailadres totdat je een nieuwe link maakt.
             </p>
             <div className="flex gap-2 pt-2">
               <button onClick={() => setBewerkKandidaat(null)} className="flex-1 py-2.5 rounded-xl text-sm"
@@ -765,7 +766,7 @@ export default function Kandidaten() {
               <button onClick={bewerkOpslaan} disabled={saving}
                 className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
                 style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
-                {saving ? "Opslaan..." : "Opslaan"}
+                {saving ? "Opslaan…" : "Opslaan"}
               </button>
             </div>
           </div>
@@ -819,7 +820,7 @@ export default function Kandidaten() {
 
             <Button onClick={voltooiContract} disabled={signing || (!(useOpgeslagen && managerHt && !showCanvas) && !nieuweHt)}
               className="w-full h-12 text-sm font-bold">
-              {signing ? "Bezig met ondertekenen..." : "Contract voltooien ✓"}
+              {signing ? "Bezig…" : "Contract voltooien"}
             </Button>
           </div>
         </div>
@@ -898,7 +899,7 @@ export default function Kandidaten() {
             <button onClick={opnieuwVersturen} disabled={resending}
               className="w-full py-3 rounded-2xl text-sm font-bold disabled:opacity-40"
               style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-              {resending ? "Versturen..." : "Aanpassen & nieuwe link versturen →"}
+              {resending ? "Versturen…" : "Aanpassen en nieuwe link maken"}
             </button>
           </div>
         </div>
@@ -917,7 +918,7 @@ export default function Kandidaten() {
         <AlertDialogHeader>
           <AlertDialogTitle>Account met wachtwoord aanmaken</AlertDialogTitle>
           <AlertDialogDescription>
-            {wachtwoordKandidaat?.voornaam} {wachtwoordKandidaat?.achternaam} kan direct inloggen met <strong>{wachtwoordKandidaat?.email}</strong> en dit wachtwoord. Geef het zelf aan hem door.
+            {wachtwoordKandidaat?.voornaam} {wachtwoordKandidaat?.achternaam} kan direct inloggen met <strong>{wachtwoordKandidaat?.email}</strong> en dit wachtwoord. Geef het wachtwoord zelf door.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Input type="text" autoComplete="new-password" placeholder="Wachtwoord (minimaal 8 tekens)" value={nieuwWachtwoord} onChange={e => setNieuwWachtwoord(e.target.value)} />
@@ -926,7 +927,7 @@ export default function Kandidaten() {
           <Button disabled={!!invitingId || nieuwWachtwoord.length < 8} onClick={async () => {
             if (wachtwoordKandidaat) { await inviteAccount(wachtwoordKandidaat, nieuwWachtwoord); }
           }}>
-            {invitingId ? "Aanmaken..." : "Account aanmaken"}
+            {invitingId ? "Aanmaken…" : "Account aanmaken"}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -939,7 +940,7 @@ export default function Kandidaten() {
           <AlertDialogTitle style={{ color: "var(--danger)" }}>Kandidaat verwijderen</AlertDialogTitle>
           <AlertDialogDescription style={{ color: "var(--text-muted)" }}>
             Weet je zeker dat je <strong>{deleteConfirm?.voornaam} {deleteConfirm?.achternaam}</strong> wilt verwijderen? 
-            Alle bijbehorende contracten en berichten worden ook verwijderd. Dit kan niet ongedaan worden.
+            Alle bijbehorende contracten en berichten worden ook verwijderd. Dit kan niet ongedaan worden gemaakt.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

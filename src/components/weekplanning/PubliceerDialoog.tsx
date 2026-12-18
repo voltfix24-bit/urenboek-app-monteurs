@@ -18,7 +18,7 @@ export function PubliceerDialoog({ open, weekNumber, tellers, namen, conflicten,
       <DialogContent className="wp-publish-dialog">
         <DialogTitle className="text-xl font-extrabold">Week {weekNumber} publiceren?</DialogTitle>
         <DialogDescription className="text-sm" style={{ color: "var(--wp-meta)" }}>
-          Na publiceren zien monteurs de wijzigingen direct in hun app en kunnen ze erop uren boeken.
+          Na publiceren zien monteurs de wijzigingen direct in Werkboek. Vanaf de werkdag kunnen ze er uren op boeken.
         </DialogDescription>
         <div className="wp-counters">
           <div className="wp-counter is-nieuw"><strong>{tellers.nieuw}</strong><span>nieuw</span></div>

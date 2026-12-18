@@ -66,7 +66,7 @@ export default function Opdrachtgevers() {
             </div>
           </div>
         )}
-        {loading ? <p className="text-sm text-center py-8" style={{ color: "var(--text-muted)" }}>Laden...</p> : items.length === 0 ? (
+        {loading ? <p className="text-sm text-center py-8" style={{ color: "var(--text-muted)" }}>Laden…</p> : items.length === 0 ? (
           <div className="text-center py-12"><Building2 className="h-8 w-8 mx-auto mb-2" style={{ color: "var(--text-muted)" }} /><p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>Geen opdrachtgevers</p><p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Druk op + om er een toe te voegen</p></div>
         ) : (
           <div className="space-y-2">

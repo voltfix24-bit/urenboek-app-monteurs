@@ -11,7 +11,7 @@ import { euroDecimals as euro } from "@/lib/formatting";
 
 function Weken({ orders }: { orders: any[] }) {
   const { groepen, loading, busyKey, handleDownload } = useWeekDownloads(orders);
-  if (loading) return <Laden label="Weken laden..." />;
+  if (loading) return <Laden label="Weken laden…" />;
   if (groepen.length === 0) return null;
   return (
     <section>
@@ -61,7 +61,7 @@ export default function MonteurOrders() {
           </div>
           {orders.length > 0 && <Weken orders={orders} />}
           {orders.length === 0 && (
-            <div className="pt-3"><LegeToestand icon={Receipt} titel="Nog geen inkooporders" tekst="Je manager maakt een inkooporder aan zodra je uren zijn goedgekeurd." /></div>
+            <div className="pt-3"><LegeToestand icon={Receipt} titel="Nog geen inkooporders" tekst="Hier staan je inkooporders zodra kantoor ze voor je heeft aangemaakt." /></div>
           )}
         </div>
       )}

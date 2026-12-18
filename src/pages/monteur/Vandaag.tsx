@@ -23,7 +23,7 @@ export function useVraagPlanner() {
   return async (onderwerp: string) => {
     if (!profileId) return;
     const { data, error } = await supabase.from("gesprekken").insert({ medewerker_id: profileId, onderwerp }).select("id").single();
-    if (error || !data) { toast.error("Gesprek starten mislukt"); return; }
+    if (error || !data) { toast.error("Het gesprek met je planner kon niet worden gestart. Probeer het opnieuw."); return; }
     navigate(`/mededelingen?focus=${data.id}`);
   };
 }
@@ -38,7 +38,7 @@ function GeenAdres({ groep }: { groep: LocatieGroep }) {
   const r = groep.regels[0];
   return (
     <div className="rounded-2xl p-4" style={{ background: "#0A2440" }}>
-      <p style={{ fontSize: 15, color: "#C9DDF2", marginBottom: 10 }}>Geen adres in de planning</p>
+      <p style={{ fontSize: 15, color: "#C9DDF2", marginBottom: 10 }}>Er staat geen adres in de planning</p>
       <button type="button" className="md-btn-sec w-full" onClick={() => vraag(`Adres voor ${r.project_naam} op ${dagLabel(r.datum)}`)}><MessageCircle size={18} strokeWidth={2} /> Vraag planner</button>
     </div>
   );
@@ -64,7 +64,7 @@ export function LocatieHoofdblok({ groep, label, stukwerkIds }: { groep: Locatie
       </p>
       <h2 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.15, marginTop: 6 }}>{straat}</h2>
       {plaats && <p style={{ fontSize: 17, color: "#C9DDF2" }}>{plaats}</p>}
-      {urenRegels.length === 0 ? <p className="my-4" style={{ fontSize: 15, color: "#C9DDF2" }}>Stukwerk · je geeft stuks door, geen uren</p> : <div className="md-groep grid grid-cols-3 my-4">
+      {urenRegels.length === 0 ? <p className="my-4" style={{ fontSize: 15, color: "#C9DDF2" }}>Stukwerk · je geeft aantallen door, geen uren</p> : <div className="md-groep grid grid-cols-3 my-4">
         {[["Start", start], ["Einde", eind], ["Gepland", fmtDuur(gepland * 60)]].map(([k, v], i) => (
           <div key={k} className="px-3 py-3" style={{ borderLeft: i ? "1px solid #1C4570" : undefined }}>
             <p style={{ fontSize: 13, color: "#9DB8D6" }}>{k}</p><p className="md-num" style={{ fontSize: 20, fontWeight: 500 }}>{v}</p>
@@ -152,7 +152,7 @@ export default function Vandaag() {
         <button type="button" onClick={() => navigate(`/planning?dag=${gewijzigd}`)} className="w-full flex items-center gap-3 rounded-2xl px-4 mb-4"
           style={{ minHeight: 58, background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)" }}>
           <AlertTriangle size={20} strokeWidth={2} color="#F5B400" />
-          <span className="flex-1 text-left" style={{ fontSize: 15 }}><span className="capitalize">{dagLabel(gewijzigd)}</span> is gewijzigd</span>
+          <span className="flex-1 text-left" style={{ fontSize: 15 }}><span className="capitalize">{dagLabel(gewijzigd)}</span>: planning gewijzigd</span>
           <span style={{ fontSize: 15, color: "#F5B400", fontWeight: 500 }}>Bekijk</span>
         </button>
       )}
@@ -163,7 +163,7 @@ export default function Vandaag() {
       )}
 
       {isLoading ? <div className="md-groep mb-3" style={{ minHeight: 260 }} aria-busy="true" /> : isError ? (
-        <div className="md-groep p-4 mb-3"><p style={{ fontSize: 15 }}>Planning laden mislukt.</p><button className="md-btn-sec mt-3" onClick={() => refetch()}>Opnieuw</button></div>
+        <div className="md-groep p-4 mb-3"><p style={{ fontSize: 15 }}>Je planning kon niet worden geladen. Controleer je verbinding.</p><button className="md-btn-sec mt-3" onClick={() => refetch()}>Opnieuw proberen</button></div>
       ) : toonMorgenBoven ? (
         morgenGroepen.map((g, i) => <LocatieHoofdblok key={g.sleutel} groep={g} stukwerkIds={stukIds} label={i === 0 ? `Morgen · ${dagLabel(morgen)}` : undefined} />)
       ) : vandaagGroepen.length === 0 ? (
@@ -179,11 +179,11 @@ export default function Vandaag() {
       )}
 
       <Groep kop="Straks">
-        {stukFout && <Rij icon={AlertTriangle} titel="Stukwerk laden mislukt" meta="Probeer het later opnieuw" />}
-        {klussenVandaag.map((k) => <Rij key={k.id} icon={Package} titel="Stuks doorgeven" meta={data?.offline ? "Geen verbinding, geef later door" : `${locatieVan(k) ?? k.project_naam} · na je werk`} chevron onClick={data?.offline ? undefined : () => navigate(doorgeefPad(k.id, k.datum))} />)}
+        {stukFout && <Rij icon={AlertTriangle} titel="Stukwerk kon niet worden geladen" meta="Probeer het later opnieuw" />}
+        {klussenVandaag.map((k) => <Rij key={k.id} icon={Package} titel="Aantallen doorgeven" meta={data?.offline ? "Geen verbinding, geef ze later door" : `${locatieVan(k) ?? k.project_naam} · na deze klus`} chevron onClick={data?.offline ? undefined : () => navigate(doorgeefPad(k.id, k.datum))} />)}
         {urenGroepen.length > 0 && !stukFout && (
-          urenRechts ? <Rij icon={Clock} titel="Uren vandaag" meta="Bekijk in Uren" rechts={urenRechts} onClick={() => navigate("/uren")} />
-            : <Rij icon={Clock} titel="Uren boeken" meta={data?.offline ? "Geen verbinding, boek later" : "Na je dienst"} chevron onClick={data?.offline ? undefined : () => setSheet(true)} />
+          urenRechts ? <Rij icon={Clock} titel="Uren vandaag" meta={klussenVandaag.length > 0 ? "Voor je werk op uurbasis · bekijk in Uren" : "Bekijk in Uren"} rechts={urenRechts} onClick={() => navigate("/uren")} />
+            : <Rij icon={Clock} titel="Uren boeken" meta={data?.offline ? "Geen verbinding, boek ze later" : klussenVandaag.length > 0 ? "Voor je werk op uurbasis" : "Na je werkdag"} chevron onClick={data?.offline ? undefined : () => setSheet(true)} />
         )}
         {!toonMorgenBoven && <Rij icon={CalendarDays} titel={<span className="capitalize">Morgen · {dagLabel(morgen)}</span>} meta={morgenMeta} chevron onClick={() => navigate(`/planning?dag=${morgen}`)} />}
       </Groep>

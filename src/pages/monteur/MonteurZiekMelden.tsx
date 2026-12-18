@@ -14,8 +14,8 @@ export default function MonteurZiekMelden() {
         <div className="pt-6 flex flex-col gap-4">
           <div role="status" className="flex flex-col gap-2">
             <span className="md-tegel" style={{ width: 56, height: 56, borderRadius: 18, background: "rgba(24,168,74,0.18)" }}><CheckCircle2 size={28} strokeWidth={2} color="#7BD99A" aria-hidden /></span>
-            <h2 style={{ fontSize: 28, fontWeight: 500 }}>Beterschap!</h2>
-            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5 }}>Je ziekmelding is verstuurd. De planning en je leidinggevende zijn nu op de hoogte.</p>
+            <h2 style={{ fontSize: 28, fontWeight: 500 }}>Ziekmelding verstuurd</h2>
+            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5 }}>Je ziekmelding staat nu in de planning. Beterschap.</p>
           </div>
           <Groep>
             <Rij icon={CheckCircle2} titel="Afgemeld" meta="Status" iconKleur="#7BD99A" />
@@ -42,16 +42,16 @@ export default function MonteurZiekMelden() {
         <form aria-labelledby="ziek-stap2" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); z.handleVerstuur(); }}>
           <div>
             <h2 id="ziek-stap2" style={{ fontSize: 17, fontWeight: 500 }}>Stap 2: Vul je ziekmelding in</h2>
-            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45, marginTop: 4 }}>Deze melding gaat direct naar de planning en je leidinggevende.</p>
+            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45, marginTop: 4 }}>Na het versturen staat je ziekmelding direct in de planning.</p>
           </div>
           <Groep><Rij icon={CalendarDays} titel={`Vandaag, ${z.vandaagLabel}`} meta="Eerste ziektedag" /></Groep>
-          <Veld id="ziek-terug" label="Wanneer denk je weer te kunnen werken?">
+          <Veld id="ziek-terug" label="Wanneer verwacht je weer te werken?">
             <Invoer id="ziek-terug" type="date" value={z.datumTerug} min={z.vandaag} onChange={(e) => z.setDatumTerug(e.target.value)} />
           </Veld>
-          <Veld id="ziek-opmerking" label="Opmerking (optioneel)">
-            <Tekstvak id="ziek-opmerking" rows={4} value={z.opmerking} onChange={(e) => z.setOpmerking(e.target.value)} placeholder="Bijv. huisartsafspraak, telefonisch bereikbaar of andere belangrijke info" />
+          <Veld id="ziek-opmerking" label="Opmerking (niet verplicht)">
+            <Tekstvak id="ziek-opmerking" rows={4} value={z.opmerking} onChange={(e) => z.setOpmerking(e.target.value)} placeholder="Bijvoorbeeld: telefonisch bereikbaar tot 15:00" />
           </Veld>
-          <button type="submit" disabled={z.sending} className="md-btn-primair w-full">{z.sending ? "Versturen..." : "Ziekmelding versturen"}</button>
+          <button type="submit" disabled={z.sending} className="md-btn-primair w-full">{z.sending ? "Bezig…" : "Ziekmelding versturen"}</button>
         </form>
       </div>
     </MonteurShell>

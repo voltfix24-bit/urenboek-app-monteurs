@@ -5,7 +5,7 @@ export async function query<T>(
 ): Promise<T | null> {
   const { data, error } = await promise;
   if (error) {
-    toast.error("Er ging iets mis. Probeer opnieuw.");
+    toast.error("Dit lukte niet. Controleer je verbinding en probeer het opnieuw.");
     console.error(error);
     return null;
   }
@@ -17,7 +17,7 @@ export async function mutate(
 ): Promise<boolean> {
   const { error } = await promise;
   if (error) {
-    toast.error("Er ging iets mis. Probeer opnieuw.");
+    toast.error("Dit lukte niet. Controleer je verbinding en probeer het opnieuw.");
     console.error(error);
     return false;
   }

@@ -21,7 +21,7 @@ export default function CertificatenForm({ medewerker_id, onSaved, onCancel, ini
     const activeIdx = steps.findIndex(s => s.key === status);
 
     return (
-      <div className="mt-2 mb-2" aria-label={`Upload status: ${steps[activeIdx].label}`}>
+      <div className="mt-2 mb-2" aria-label={`Status van de upload: ${steps[activeIdx].label}`}>
         <div className="flex items-center gap-1.5">
           {steps.map((step, i) => {
             const isActive = i === activeIdx;
@@ -75,10 +75,10 @@ export default function CertificatenForm({ medewerker_id, onSaved, onCancel, ini
       isUploading ? "in_behandeling" : (file || hasExisting) ? "geupload" : "niet_gestart";
 
     const uploadHint = cfg.type === "POORT"
-      ? "Screenshot van behaalde instructie"
+      ? "Schermafbeelding van de behaalde instructie"
       : cfg.type === "GGI"
-        ? "Screenshot vanuit Certwell"
-        : "PDF, foto of screenshot";
+        ? "Schermafbeelding uit Certwell"
+        : "PDF, foto of schermafbeelding";
 
     if (isUploading) {
       return (
@@ -86,7 +86,7 @@ export default function CertificatenForm({ medewerker_id, onSaved, onCancel, ini
           {renderStatusBar(status)}
           <div className="flex items-center gap-2 mt-2 p-3 rounded-[10px]" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)" }}>
             <Loader2 className="h-4 w-4 animate-spin" style={{ color: "var(--accent)" }} />
-            <span className="text-xs" style={{ color: "var(--text-muted)" }}>Uploaden...</span>
+            <span className="text-xs" style={{ color: "var(--text-muted)" }}>Uploaden…</span>
           </div>
         </>
       );
@@ -116,7 +116,7 @@ export default function CertificatenForm({ medewerker_id, onSaved, onCancel, ini
           {renderStatusBar(status)}
           <div className="flex items-center gap-2 mt-2 p-3 rounded-[10px]" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)" }}>
             <Paperclip className="h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
-            <span className="text-xs font-medium flex-1" style={{ color: "var(--accent)" }}>📎 Bewijs aanwezig</span>
+            <span className="text-xs font-medium flex-1" style={{ color: "var(--accent)" }}>Bewijs aanwezig</span>
             <button type="button" onClick={(e) => { e.stopPropagation(); openSignedUrl(s.existingFileUrl!); }}
               className="text-[10px] font-semibold px-2 py-1 rounded-lg" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-muted)" }}>
               Bekijken
@@ -239,7 +239,7 @@ export default function CertificatenForm({ medewerker_id, onSaved, onCancel, ini
                 {cfg.heeftGebieden && cfg.gebieden && (
                   <div className="space-y-1.5">
                     <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                      Vink aan welke gebieden je hebt (met screenshot vanuit Certwell)
+                      Vink aan welke gebieden je hebt en voeg per gebied een schermafbeelding uit Certwell toe
                     </span>
                     <div className="flex gap-2 flex-wrap">
                       {cfg.gebieden.map(g => {
@@ -294,7 +294,7 @@ export default function CertificatenForm({ medewerker_id, onSaved, onCancel, ini
         className="w-full py-[14px] rounded-[14px] text-[15px] font-bold text-white disabled:opacity-50"
         style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", marginTop: 16 }}
       >
-        {saving ? "Opslaan..." : "Opslaan"}
+        {saving ? "Opslaan…" : "Opslaan"}
       </button>
 
       {onCancel && (

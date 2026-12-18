@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +36,7 @@ export default function Setup() {
 
   useEffect(() => {
     if (!loading && setupDone) {
-      toast.info("Setup al voltooid. Log in om door te gaan.");
+      toast.info("Er is al een manageraccount. Log in om door te gaan.");
       navigate("/login");
     }
   }, [loading, setupDone, navigate]);
@@ -63,7 +64,7 @@ export default function Setup() {
       const data = res.data;
       const error = res.error;
       // When edge function returns non-2xx, data may contain the error message
-      const errorMsg = data?.error || error?.message || "Fout bij setup";
+      const errorMsg = foutTekst(data?.error || error, "Het account is niet aangemaakt. Probeer het opnieuw.");
       if (error || data?.error) {
         toast.error(errorMsg);
         setSubmitting(false);
@@ -75,14 +76,14 @@ export default function Setup() {
         email: form.email, password: form.password,
       });
       if (loginError) {
-        toast.error("Account aangemaakt, maar inloggen mislukt. Log handmatig in.");
+        toast.error("Je account is aangemaakt, maar automatisch inloggen lukte niet. Log zelf in.");
         navigate("/login");
       } else {
-        toast.success("Welkom! Je account is aangemaakt.");
+        toast.success("Je account is aangemaakt.");
         navigate("/dashboard");
       }
     } catch {
-      toast.error("Er is een fout opgetreden");
+      toast.error("Het account is niet aangemaakt. Controleer je verbinding en probeer het opnieuw.");
     }
     setSubmitting(false);
   };
@@ -98,8 +99,8 @@ export default function Setup() {
     <MonteurKaal>
       <div className="flex flex-col gap-5 pt-4">
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Welkom bij TerreVolt</h1>
-          <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 8 }}>Maak je manager account aan om te beginnen.</p>
+          <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Welkom bij TerreVolt Werkboek</h1>
+          <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 8 }}>Maak het eerste manageraccount aan.</p>
         </div>
         <p className="md-num" style={{ fontSize: 13, color: "#9DB8D6" }}>Stap {step} van 2 · {step === 1 ? "Jouw gegevens" : "Bevestigen"}</p>
 
@@ -137,11 +138,11 @@ export default function Setup() {
             </Groep>
             <label className="md-groep flex items-center gap-3 p-4" style={{ minHeight: 56, cursor: "pointer" }}>
               <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} style={{ width: 22, height: 22, accentColor: "#18A84A" }} />
-              <span style={{ fontSize: 15, lineHeight: 1.4 }}>Ik ben de eerste beheerder van TerreVolt Urenregistratie</span>
+              <span style={{ fontSize: 15, lineHeight: 1.4 }}>Ik ben de eerste beheerder van TerreVolt Werkboek</span>
             </label>
             <div className="flex gap-2">
               <button type="button" onClick={() => setStep(1)} className="md-btn-sec flex-1"><ChevronLeft size={18} strokeWidth={2} aria-hidden /> Terug</button>
-              <button type="button" onClick={handleSubmit} disabled={!confirmed || submitting} className="md-btn-primair flex-1">{submitting ? "Bezig..." : "Account aanmaken"}</button>
+              <button type="button" onClick={handleSubmit} disabled={!confirmed || submitting} className="md-btn-primair flex-1">{submitting ? "Bezig…" : "Account aanmaken"}</button>
             </div>
           </div>
         )}

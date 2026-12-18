@@ -69,10 +69,10 @@ export function useProjectMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projecten() });
-      toast.success("Status bijgewerkt ✓");
+      toast.success("Status gewijzigd");
     },
     onError: () => {
-      toast.error("Fout bij wijzigen status");
+      toast.error("De status is niet gewijzigd. Probeer het opnieuw.");
     },
   });
 

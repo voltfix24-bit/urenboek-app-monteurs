@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useRef } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -108,11 +109,11 @@ export function useCertificatenForm(medewerker_id: string, onSaved: () => void, 
   const handleFileSelect = (type: string, file: File | null) => {
     if (!file) return;
     if (file.size > MAX_FILE_SIZE) {
-      toast.error("Bestand is te groot. Max 10MB.");
+      toast.error("Het bestand is te groot. Kies een bestand van maximaal 10 MB.");
       return;
     }
     if (!ALLOWED_TYPES.includes(file.type)) {
-      toast.error("Alleen foto's (JPG, PNG, HEIC) of PDF toegestaan.");
+      toast.error("Kies een foto (JPG, PNG, HEIC) of een PDF.");
       return;
     }
     setUploads(u => ({ ...u, [type]: file }));
@@ -155,35 +156,35 @@ export function useCertificatenForm(medewerker_id: string, onSaved: () => void, 
       }
 
       if (cfg.heeftNiveau && s.niveaus.length === 0) {
-        errs[cfg.type] = "Selecteer minimaal één niveau";
+        errs[cfg.type] = "Kies minimaal één niveau.";
         continue;
       }
       if (cfg.heeftGebieden && s.gebieden.length === 0) {
-        errs[cfg.type] = "Selecteer minimaal één gebied";
+        errs[cfg.type] = "Kies minimaal één gebied.";
         continue;
       }
       if (cfg.heeftVervaldatum) {
         if (!s.vervaldatum) {
-          errs[cfg.type] = "Vul een geldigheidsdatum in";
+          errs[cfg.type] = "Vul in tot wanneer het certificaat geldig is.";
           continue;
         }
         // Datum-formaat & range
         const datePattern = /^\d{4}-\d{2}-\d{2}$/;
         if (!datePattern.test(s.vervaldatum)) {
-          errs[cfg.type] = "Ongeldige datum (gebruik JJJJ-MM-DD)";
+          errs[cfg.type] = "Vul een geldige datum in.";
           continue;
         }
         const d = new Date(s.vervaldatum);
         if (Number.isNaN(d.getTime())) {
-          errs[cfg.type] = "Ongeldige datum";
+          errs[cfg.type] = "Vul een geldige datum in.";
           continue;
         }
         if (d < today) {
-          errs[cfg.type] = "Vervaldatum mag niet in het verleden liggen";
+          errs[cfg.type] = "De vervaldatum ligt in het verleden.";
           continue;
         }
         if (d > maxFuture) {
-          errs[cfg.type] = "Vervaldatum is onrealistisch ver in de toekomst";
+          errs[cfg.type] = "De vervaldatum ligt te ver in de toekomst. Controleer het jaartal.";
           continue;
         }
       }
@@ -195,8 +196,8 @@ export function useCertificatenForm(medewerker_id: string, onSaved: () => void, 
       const aantal = Object.keys(errs).length;
       toast.error(
         aantal === 1
-          ? "Vul de ontbrekende velden in om door te gaan"
-          : `${aantal} certificaten hebben ontbrekende of ongeldige velden`
+          ? "Vul eerst de ontbrekende velden in."
+          : `Bij ${aantal} certificaten ontbreekt nog iets of klopt een veld niet.`
       );
       // Scroll eerste fout in beeld
       const firstErrorType = Object.keys(errs)[0];
@@ -269,10 +270,10 @@ export function useCertificatenForm(medewerker_id: string, onSaved: () => void, 
 
     if (inserts.length > 0) {
       const { error } = await supabase.from("certificaten").insert(inserts);
-      if (error) { toast.error("Fout bij opslaan: " + error.message); setSaving(false); return; }
+      if (error) { toast.error(foutTekst(error, "De certificaten zijn niet opgeslagen. Probeer het opnieuw.")); setSaving(false); return; }
     }
 
-    toast.success("Certificaten opgeslagen ✓");
+    toast.success("Certificaten opgeslagen");
     setSaving(false);
     onSaved();
   };

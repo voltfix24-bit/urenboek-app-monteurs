@@ -60,13 +60,13 @@ export default function VerlofAanvragen() {
           fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 32, color: TEXT,
           marginBottom: 12, textAlign: "center", position: "relative", zIndex: 1,
         }}>
-          Aanvraag verstuurd!
+          Aanvraag verstuurd
         </h1>
         <p style={{
           fontFamily: "Hanken Grotesk", fontSize: 14, color: MUTED, textAlign: "center",
           maxWidth: 320, lineHeight: 1.5, marginBottom: 32, position: "relative", zIndex: 1,
         }}>
-          Je verlofaanvraag is binnen. Je krijgt bericht zodra hij goedgekeurd is.
+          Je aanvraag wacht op beoordeling. De status zie je in je profiel.
         </p>
 
         <div style={{
@@ -264,12 +264,12 @@ export default function VerlofAanvragen() {
       <main style={{
         padding: "0 20px", display: "flex", flexDirection: "column", gap: 16,
       }}>
-        {/* Type verlof */}
+        {/* Soort verlof */}
         <section style={{ background: SURFACE, borderRadius: 20, padding: 20 }}>
           <p style={{
             fontSize: 10, fontWeight: 700, color: SUBTLE, fontFamily: "Hanken Grotesk",
             textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 12,
-          }}>Type verlof</p>
+          }}>Soort verlof</p>
           <div style={{ display: "flex", padding: 4, background: SURFACE_2, borderRadius: 14, gap: 4 }}>
             {(["vakantie", "verlof", "anders"] as const).map(t => (
               <button
@@ -301,7 +301,7 @@ export default function VerlofAanvragen() {
               <p style={{
                 fontFamily: "Hanken Grotesk", fontSize: 12, color: MUTED, lineHeight: 1.4,
               }}>
-                Tik op je eerste dag, daarna op je laatste dag.
+                Tik op de eerste dag en daarna op de laatste dag.
               </p>
             </div>
             {(range?.from || range?.to) && (
@@ -316,7 +316,7 @@ export default function VerlofAanvragen() {
                   fontWeight: 700, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap",
                 }}>
                 <span className="material-symbols-outlined" style={{ fontSize: 16 }}>restart_alt</span>
-                Reset selectie
+                Selectie wissen
               </button>
             )}
           </div>
@@ -395,7 +395,7 @@ export default function VerlofAanvragen() {
                   fontFamily: "Hanken Grotesk", fontSize: 12, color: MUTED, fontWeight: 600,
                 }}>
                   {aantalDagen} {aantalDagen === 1 ? "dag" : "dagen"}
-                  {aantalWerkdagen !== aantalDagen && ` • ${aantalWerkdagen} werkdagen`}
+                  {aantalWerkdagen !== aantalDagen && ` • ${aantalWerkdagen} ${aantalWerkdagen === 1 ? "werkdag" : "werkdagen"}`}
                 </p>
               </div>
             </div>
@@ -408,12 +408,12 @@ export default function VerlofAanvragen() {
             fontSize: 10, fontWeight: 700, color: SUBTLE, fontFamily: "Hanken Grotesk",
             textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 8,
           }}>
-            Reden (optioneel)
+            Reden (niet verplicht)
           </p>
           <textarea
             value={reden}
             onChange={e => setReden(e.target.value)}
-            placeholder="Bijv. familiebezoek, vakantie naar het buitenland..."
+            placeholder="Bijvoorbeeld: vakantie"
             rows={3}
             style={{
               width: "100%", background: SURFACE_2, border: "none", borderRadius: 12,
@@ -447,7 +447,7 @@ export default function VerlofAanvragen() {
             boxShadow: isValid ? "0 12px 40px color-mix(in srgb, var(--accent) 25%, transparent)" : "none",
             transition: "all 0.2s",
           }}>
-          {sending ? "Versturen…" : "Aanvraag versturen"}
+          {sending ? "Bezig…" : "Aanvraag versturen"}
         </button>
       </div>
 

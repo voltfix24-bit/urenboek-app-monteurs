@@ -214,7 +214,7 @@ export default function DesktopWeekPlanning() {
     if (mutationBusy.current) return;
     mutationBusy.current = true;
     setBusy(true);
-    try { await fn(); } catch (err) { console.error(err); toast.error("Er ging iets mis. Probeer opnieuw."); } finally { await refetch(); mutationBusy.current = false; setBusy(false); }
+    try { await fn(); } catch (err) { console.error(err); toast.error("Dit lukte niet. Controleer je verbinding en probeer het opnieuw."); } finally { await refetch(); mutationBusy.current = false; setBusy(false); }
   };
 
   const plan = (paren: SelCel[], tijd: [string, string], notitie: string, uitleen?: Pick<PlanWaarden, "werklocatie" | "contactpersoon" | "contact_telefoon">) => run(async () => {
@@ -563,9 +563,9 @@ export default function DesktopWeekPlanning() {
   const herinnerGelezen = async (med: typeof medewerkers[number]) => {
     if (!profileId) return;
     const { error } = await supabase.functions.invoke("mededeling-verzenden", {
-      body: { titel: "Nieuwe planning", inhoud: "Er staat een nieuwe planning voor je klaar. Open de app om hem te bekijken.", ontvangerType: "persoon", ontvangerId: med.id, profileId },
+      body: { titel: "Nieuwe planning", inhoud: "Er staat een nieuwe planning voor je klaar. Open Werkboek om hem te bekijken.", ontvangerType: "persoon", ontvangerId: med.id, profileId },
     });
-    if (error) toast.error("Versturen van de herinnering is mislukt");
+    if (error) toast.error("De herinnering is niet verstuurd. Probeer het opnieuw.");
     else toast.success(`Herinnering verstuurd naar ${korteNaam(med.full_name)}`);
   };
 
@@ -577,7 +577,7 @@ export default function DesktopWeekPlanning() {
     const res = (data ?? {}) as { nieuw?: number; gewijzigd?: number; verwijderd?: number; overgeslagen?: Array<{ medewerker_id: string; datum: string; reden: string }>; medewerker_ids?: string[] };
     setPublishOpen(false);
     const n = res.medewerker_ids?.length ?? 0;
-    toast.success(`Week ${weekNumber} gepubliceerd — ${n} ${n === 1 ? "monteur ziet" : "monteurs zien"} de wijzigingen`);
+    toast.success(`Week ${weekNumber} gepubliceerd. ${n} ${n === 1 ? "monteur ziet" : "monteurs zien"} de wijzigingen.`);
     if (res.overgeslagen?.length) {
       toast.warning(`Overgeslagen: ${res.overgeslagen.map((o) => `${korteNaam(medMap.get(o.medewerker_id)?.full_name ?? "?")} ${format(new Date(`${o.datum}T12:00:00`), "EEEEEE d/M", { locale: nl })}${o.reden === "planner_beschermd" ? " (Planner-koppeling)" : o.reden === "al_ingepland" ? " (al ingepland)" : ""}`).join(", ")}`);
     }
@@ -585,10 +585,10 @@ export default function DesktopWeekPlanning() {
 
   const pdfArgs = () => [weekNumber, weekStart, planning.map((p) => ({ ...p, starttijd: p.starttijd.slice(0, 5), eindtijd: p.eindtijd.slice(0, 5) })), medewerkers, projects, profile?.full_name || "Manager"] as const;
   const downloadOverzicht = async () => {
-    try { const [w, s, e, m, p, n] = pdfArgs(); await generatePlanningPdf(w, s, addDays(s, 4), e, m, p, n); } catch (err) { console.error(err); toast.error("PDF genereren mislukt"); }
+    try { const [w, s, e, m, p, n] = pdfArgs(); await generatePlanningPdf(w, s, addDays(s, 4), e, m, p, n); } catch (err) { console.error(err); toast.error("De pdf kon niet worden gemaakt. Probeer het opnieuw."); }
   };
   const downloadPersoneel = async () => {
-    try { const [w, s, e, m, p, n] = pdfArgs(); await generatePersoneelsPdf(w, s, e, m, p, n); } catch (err) { console.error(err); toast.error("PDF genereren mislukt"); }
+    try { const [w, s, e, m, p, n] = pdfArgs(); await generatePersoneelsPdf(w, s, e, m, p, n); } catch (err) { console.error(err); toast.error("De pdf kon niet worden gemaakt. Probeer het opnieuw."); }
   };
 
   // ── Render ──
@@ -736,7 +736,7 @@ export default function DesktopWeekPlanning() {
         )}
       </div>
     );
-    const tooltipText = conflict ?? (afw === "vrij" ? "Vaste vrije dag — inplannen en uren boeken blijven mogelijk." : null) ?? (boekInfo ? `Gepland ${formatUrenGetal(uren)} u, geboekt ${formatUrenGetal(boekInfo.geboekt)} u` : null);
+    const tooltipText = conflict ?? (afw === "vrij" ? "Vaste vrije dag. Inplannen en uren boeken blijven mogelijk." : null) ?? (boekInfo ? `Gepland ${formatUrenGetal(uren)} u, geboekt ${formatUrenGetal(boekInfo.geboekt)} u` : null);
     if (!tooltipText) return inhoud;
     return <Tooltip key={datum}><TooltipTrigger asChild>{inhoud}</TooltipTrigger><TooltipContent>{tooltipText}</TooltipContent></Tooltip>;
   };

@@ -26,7 +26,7 @@ export function KantoorWeekproductie({ weekStart }: { weekStart: string }) {
   const regel = wp?.regels.find((r) => r.type === gekozen) ?? null;
 
   if (monteurs.isError || isError) return (
-    <div style={kaart} className="p-4 text-sm" role="alert">De weekproductie kon niet worden geladen. <button type="button" className="underline ml-1" onClick={() => { monteurs.refetch(); refetch(); }}>Opnieuw</button></div>
+    <div style={kaart} className="p-4 text-sm" role="alert">De weekproductie kon niet worden geladen. Controleer de verbinding. <button type="button" className="underline ml-1" onClick={() => { monteurs.refetch(); refetch(); }}>Opnieuw proberen</button></div>
   );
   if (monteurs.isLoading || isLoading) return <div style={{ ...kaart, minHeight: 200 }} aria-busy="true" aria-label="Weekproductie laden" />;
   if (!lijst.length) return <div style={kaart} className="p-4 text-sm">Er is niemand met een actieve stukwerkinstelling.</div>;

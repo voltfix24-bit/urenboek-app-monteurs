@@ -37,3 +37,6 @@
 - [x] Controleer desktop en onder 900px, interacties, build en tests.
 - [x] FINANCIEN stap 2–4: Tarieven-scherm (verkoop- en kostentarieven per ingangsdatum, historie), detacheringen op de Medewerkers-pagina + uitleenprojectdetail + "Uitleen invullen" in de weekplanning, en `/financien` met weekkiezer, vier kerncijfers, tabellen, eigenaren apart, fictief-tariefblok, 12-weken-grafiek en CSV/PDF-export.
 - [ ] FINANCIEN: vaste kosten per week staan nog op €0 — manager moet het eigen bedrag invullen op `/financien`.
+
+- [x] Eindredactie hele app: productnaam TerreVolt Werkboek (index.html, manifest, koppen, installatiehulp, inloggegevens), Nederlandse foutmeldingen via `foutTekst`, vaste termen voor uren en stukwerk bij monteur en kantoor, menu "Registratie en controle" met Uren beoordelen/Urenrapport/Weekplanning, begrijpelijke labels in de Planner-koppeling. 605 tests en productiebuild geslaagd; schermen bekeken op 320 en 375 px met nagebootste gegevens.
+- [ ] Eindredactie, nog open: teksten in serverfuncties (welkomstbericht na contract, meldingen van de Planner-koppeling, "Urenboek" bij Circet-projecten overnemen) zijn niet aangepast omdat daarvoor een deploy nodig is; pdf's van inkooporder en contract zijn bewust ongemoeid gelaten.

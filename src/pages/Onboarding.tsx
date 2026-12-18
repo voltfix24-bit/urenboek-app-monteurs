@@ -93,14 +93,14 @@ export default function Onboarding() {
   const validateZzp = (): boolean => {
     const e: Record<string, string> = {};
     if (zzpForm.kvk_nummer && !/^\d{8}$/.test(zzpForm.kvk_nummer.trim())) e.kvk_nummer = "8 cijfers vereist";
-    if (zzpForm.btw_nummer && !/^NL\d{9}B\d{2}$/.test(zzpForm.btw_nummer.trim())) e.btw_nummer = "Format: NL123456789B01";
+    if (zzpForm.btw_nummer && !/^NL\d{9}B\d{2}$/.test(zzpForm.btw_nummer.trim())) e.btw_nummer = "Vul het btw-nummer in als NL123456789B01";
     if (zzpForm.iban) {
       const clean = zzpForm.iban.replace(/\s/g, "");
       if (!/^NL[A-Z0-9]+$/.test(clean)) e.iban = "Moet beginnen met NL";
     }
     // Required: kvk + iban
-    if (!zzpForm.kvk_nummer.trim()) e.kvk_nummer = "KVK-nummer is verplicht";
-    if (!zzpForm.iban.trim()) e.iban = "IBAN is verplicht";
+    if (!zzpForm.kvk_nummer.trim()) e.kvk_nummer = "Vul je KvK-nummer in";
+    if (!zzpForm.iban.trim()) e.iban = "Vul je IBAN in";
     setZzpErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -115,12 +115,12 @@ export default function Onboarding() {
       factuuradres: zzpForm.factuuradres.trim() || null,
       betalingstermijn: zzpForm.betalingstermijn,
     } as any).eq("id", profileData.id);
-    toast.success("Factuurgegevens opgeslagen ✓");
+    toast.success("Factuurgegevens opgeslagen");
     setStep(4);
   };
 
   const skipZzp = () => {
-    toast.info("Je kunt dit later invullen via je Profiel → ZZP gegevens");
+    toast.info("Je kunt dit later invullen in je profiel bij ZZP-gegevens.");
     setStep(4);
   };
 
@@ -133,7 +133,7 @@ export default function Onboarding() {
     localStorage.setItem("onboarding_done", "true");
     if (conceptKey) { try { sessionStorage.removeItem(conceptKey); } catch { /* ignore */ } }
     refetchProfile();
-    toast.success("Je profiel is compleet! Welkom bij TerreVolt 🎉");
+    toast.success("Je profiel is opgeslagen.");
     navigate("/");
   };
 
@@ -163,7 +163,7 @@ export default function Onboarding() {
 
         {step === 1 && (
           <div className="flex flex-col gap-4">
-            <p style={uitleg}>Je account is aangemaakt door je manager. Laten we je profiel even completeren. Dit duurt minder dan 2 minuten.</p>
+            <p style={uitleg}>Je manager heeft een account voor je aangemaakt in TerreVolt Werkboek. Rond nu je profiel af. Dat duurt een paar minuten.</p>
             <Groep>
               <Rij icon={User} titel={profileData?.full_name} meta="Naam" />
               <Rij icon={Mail} titel={user?.email} meta="E-mail" />
@@ -176,7 +176,7 @@ export default function Onboarding() {
 
         {step === 2 && (
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); saveStep2(); }}>
-            <h2 style={kop}>Jouw gegevens controleren</h2>
+            <h2 style={kop}>Controleer je gegevens</h2>
             <Veld id="ob-telefoon" label="Telefoonnummer"><Invoer id="ob-telefoon" type="tel" autoComplete="tel" value={form.telefoon} onChange={(e) => setForm({ ...form, telefoon: e.target.value })} placeholder="06-12345678" /></Veld>
             <Veld id="ob-adres" label="Adres"><Invoer id="ob-adres" autoComplete="street-address" value={form.adres} onChange={(e) => setForm({ ...form, adres: e.target.value })} placeholder="Straat 1, Stad" /></Veld>
             <div className="md-groep">
@@ -196,11 +196,11 @@ export default function Onboarding() {
 
         {step === 3 && (
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); saveZzp(); }}>
-            <h2 style={kop}>Jouw ZZP gegevens</h2>
-            <p style={uitleg}>TerreVolt heeft deze gegevens nodig om een inkooporder op jouw naam te kunnen opstellen. Je ontvangt dit document als basis voor je factuur.</p>
+            <h2 style={kop}>Je ZZP-gegevens</h2>
+            <p style={uitleg}>TerreVolt heeft deze gegevens nodig om een inkooporder op jouw naam te kunnen maken. Die gebruik je als basis voor je factuur.</p>
             <div className="md-groep p-4">
               <p style={{ fontSize: 15, fontWeight: 500 }}>Wat is een inkooporder?</p>
-              <p style={{ ...uitleg, marginTop: 4 }}>Als jouw uren zijn goedgekeurd, maakt TerreVolt een inkooporder voor je aan. Jij stuurt daarna een factuur naar TerreVolt op basis van dat document.</p>
+              <p style={{ ...uitleg, marginTop: 4 }}>Een inkooporder is het overzicht van je goedgekeurde uren dat kantoor voor je opstelt. Op basis daarvan stuur je je factuur naar TerreVolt.</p>
             </div>
             <Veld id="ob-bedrijf" label="Bedrijfsnaam" hint="Of je volledige naam als je geen apart bedrijf hebt">
               <Invoer id="ob-bedrijf" autoComplete="organization" value={zzpForm.bedrijfsnaam} onChange={(e) => setZzpForm({ ...zzpForm, bedrijfsnaam: e.target.value })} placeholder="Hassan el Garrat Elektrotechniek" />
@@ -208,13 +208,13 @@ export default function Onboarding() {
             <Veld id="ob-kvk" label="KVK-nummer *" hint="8 cijfers, te vinden op kvk.nl" fout={zzpErrors.kvk_nummer}>
               <Invoer id="ob-kvk" className="md-num" inputMode="numeric" value={zzpForm.kvk_nummer} fout={!!zzpErrors.kvk_nummer} onChange={(e) => { setZzpForm({ ...zzpForm, kvk_nummer: e.target.value }); wisFout("kvk_nummer"); }} placeholder="12345678" />
             </Veld>
-            <Veld id="ob-btw" label="BTW-nummer" hint="Te vinden op kvk.nl of belastingdienst.nl (optioneel)" fout={zzpErrors.btw_nummer}>
+            <Veld id="ob-btw" label="BTW-nummer" hint="Niet verplicht. Je vindt het op kvk.nl of bij de Belastingdienst" fout={zzpErrors.btw_nummer}>
               <Invoer id="ob-btw" className="md-num" value={zzpForm.btw_nummer} fout={!!zzpErrors.btw_nummer} onChange={(e) => { setZzpForm({ ...zzpForm, btw_nummer: e.target.value }); wisFout("btw_nummer"); }} placeholder="NL123456789B01" />
             </Veld>
             <Veld id="ob-iban" label="IBAN *" hint="Bankrekening waarop je betaald wilt worden" fout={zzpErrors.iban}>
               <Invoer id="ob-iban" className="md-num" value={zzpForm.iban} fout={!!zzpErrors.iban} onChange={(e) => { setZzpForm({ ...zzpForm, iban: e.target.value }); wisFout("iban"); }} placeholder="NL49INGB0113028776" />
             </Veld>
-            <Veld id="ob-factuuradres" label="Factuuradres" hint="Laat leeg als hetzelfde als je woonadres">
+            <Veld id="ob-factuuradres" label="Factuuradres" hint="Laat leeg als het gelijk is aan je woonadres">
               <Invoer id="ob-factuuradres" value={zzpForm.factuuradres} onChange={(e) => setZzpForm({ ...zzpForm, factuuradres: e.target.value })} placeholder="Zelfde als woonadres" />
             </Veld>
             <div className="flex flex-col gap-1.5">
@@ -233,8 +233,8 @@ export default function Onboarding() {
 
         {step === 4 && profileData && (
           <div className="flex flex-col gap-4">
-            <h2 style={kop}>Jouw certificaten</h2>
-            <p style={uitleg}>Vink aan welke certificaten je hebt en voeg de geldigheidsdata toe.</p>
+            <h2 style={kop}>Je certificaten</h2>
+            <p style={uitleg}>Vink aan welke certificaten je hebt en vul in tot wanneer ze geldig zijn.</p>
             <CertificatenFormDonker medewerkerId={profileData.id} onSaved={() => setStep(5)} onCancel={() => setStep(5)} />
           </div>
         )}
@@ -242,7 +242,7 @@ export default function Onboarding() {
         {step === 5 && (
           <div className="flex flex-col gap-4">
             <h2 style={kop}>Vaste vrije dagen</h2>
-            <p style={uitleg}>Welke dagen ben je standaard niet beschikbaar?</p>
+            <p style={uitleg}>Op welke dagen ben je elke week vrij?</p>
             <div role="group" aria-label="Vaste vrije dagen" className="grid grid-cols-7 gap-1.5">
               {DAGEN.map((d) => {
                 const active = vrijeDagen.includes(d.key);
@@ -252,7 +252,7 @@ export default function Onboarding() {
                 );
               })}
             </div>
-            <button type="button" onClick={finish} className="md-btn-primair w-full"><Check size={20} strokeWidth={2} aria-hidden /> Voltooien</button>
+            <button type="button" onClick={finish} className="md-btn-primair w-full"><Check size={20} strokeWidth={2} aria-hidden /> Profiel afronden</button>
           </div>
         )}
       </div>

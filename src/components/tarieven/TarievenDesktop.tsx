@@ -122,7 +122,7 @@ export function TarievenDesktop() {
 
     if (vorm.soort === "verkoop") {
       const pct = parseFloat(vorm.pct.replace(",", "."));
-      if (isNaN(pct) || pct < 0 || pct > 100) { toast.error("Ongeldig percentage"); return; }
+      if (isNaN(pct) || pct < 0 || pct > 100) { toast.error("Vul een percentage tussen 0 en 100 in."); return; }
       const { error } = await supabase.from("verkooptarieven").insert({
         opdrachtgever_id: vorm.opdrachtgever_id,
         rol: vorm.rol ?? null,
@@ -131,7 +131,7 @@ export function TarievenDesktop() {
         geldig_vanaf: vorm.datum,
         created_by,
       });
-      if (error) { toast.error("Opslaan mislukt"); return; }
+      if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
       toast.success("Verkooptarief toegevoegd");
     } else {
       const { error } = await supabase.from("kostentarieven").insert({
@@ -139,7 +139,7 @@ export function TarievenDesktop() {
         uurtarief: bedrag,
         geldig_vanaf: vorm.datum,
       });
-      if (error) { toast.error("Opslaan mislukt"); return; }
+      if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
       toast.success("Kostentarief toegevoegd");
     }
     setVorm(null);
@@ -184,7 +184,7 @@ export function TarievenDesktop() {
                 <div className="mw-row-between">
                   <div>
                     <div className="mw-card-title">{o.naam}</div>
-                    <div className="mw-card-sub">Wat wij faktureren per rol. Wijzigen maakt een nieuwe rij met ingangsdatum.</div>
+                    <div className="mw-card-sub">Wat wij factureren per rol. Wijzigen maakt een nieuwe rij met ingangsdatum.</div>
                   </div>
                   <button
                     className="mw-btn mw-btn--sm"

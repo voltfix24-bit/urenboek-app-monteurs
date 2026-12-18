@@ -52,7 +52,7 @@ export default function MijnOrders() {
             color: 'var(--text-primary)',
             flex: 1,
           }}>
-            Mijn Orders
+            Mijn orders
           </span>
           <div style={{
             width: 36, height: 36,
@@ -91,7 +91,7 @@ export default function MijnOrders() {
               color: 'var(--text-muted)',
               marginBottom: 8,
             }}>
-              DIT KWARTAAL
+              Totaal van al je orders, excl. btw
             </p>
             <div style={{
               fontFamily: 'Hanken Grotesk',
@@ -142,7 +142,7 @@ export default function MijnOrders() {
                 receipt_long
               </span>
               <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Nog geen inkooporders</p>
-              <p style={{ fontSize: 12 }}>Je manager maakt een inkooporder aan zodra je uren zijn goedgekeurd.</p>
+              <p style={{ fontSize: 12 }}>Hier staan je inkooporders zodra kantoor ze voor je heeft aangemaakt.</p>
             </div>
           )}
         </main>

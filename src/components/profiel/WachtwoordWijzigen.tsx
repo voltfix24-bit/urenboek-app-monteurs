@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,12 +10,12 @@ export function useWachtwoordWijzigen(onKlaar?: () => void) {
   const [saving, setSaving] = useState(false);
 
   const handleChange = async () => {
-    if (newPw.length < 8) { toast.error("Min. 8 tekens"); return; }
-    if (newPw !== confirmPw) { toast.error("Wachtwoorden komen niet overeen"); return; }
+    if (newPw.length < 8) { toast.error("Kies een wachtwoord van minimaal 8 tekens."); return; }
+    if (newPw !== confirmPw) { toast.error("De twee wachtwoorden zijn niet gelijk."); return; }
     setSaving(true);
     const { error } = await supabase.auth.updateUser({ password: newPw });
-    if (error) toast.error(error.message);
-    else { toast.success("Wachtwoord gewijzigd ✓"); setNewPw(""); setConfirmPw(""); onKlaar?.(); }
+    if (error) toast.error(foutTekst(error, "Het wachtwoord is niet gewijzigd. Probeer het opnieuw."));
+    else { toast.success("Wachtwoord gewijzigd"); setNewPw(""); setConfirmPw(""); onKlaar?.(); }
     setSaving(false);
   };
 

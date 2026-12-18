@@ -136,25 +136,25 @@ export function InstallPrompt() {
   if (document.body.classList.contains("monteur-dark")) {
     const kanDirect = platform === "android" && !!(deferred || cachedDeferred);
     const stappen: React.ReactNode[] = platform === "ios"
-      ? [<>Tik op de <strong>Deel</strong>-knop onderin Safari</>, <>Kies <strong>Zet op beginscherm</strong></>, <>Tik op <strong>Voeg toe</strong>, klaar</>]
+      ? [<>Tik op de <strong>Deel</strong>-knop onderin Safari</>, <>Kies <strong>Zet op beginscherm</strong></>, <>Tik op <strong>Voeg toe</strong></>]
       : platform === "android"
-        ? [<>Tik op het <strong>menu (⋮)</strong> rechtsboven in Chrome</>, <>Kies <strong>App installeren</strong> of <strong>Toevoegen aan startscherm</strong></>, <>Bevestig met <strong>Installeren</strong>, klaar</>]
+        ? [<>Tik op het <strong>menu (⋮)</strong> rechtsboven in Chrome</>, <>Kies <strong>App installeren</strong> of <strong>Toevoegen aan startscherm</strong></>, <>Bevestig met <strong>Installeren</strong></>]
         : [<>Klik in Chrome of Edge op het <strong>installeer-icoon</strong> in de adresbalk</>, <>Bevestig met <strong>Installeren</strong></>];
     return (
-      <BottomSheet open onClose={() => dismiss(false)} className="monteur-dark" ariaLabel="Installeer TerreVolt" topRadius={24}>
+      <BottomSheet open onClose={() => dismiss(false)} className="monteur-dark" ariaLabel="TerreVolt Werkboek installeren" topRadius={24}>
         <div className="flex flex-col gap-4 pb-2">
           <div className="flex items-center gap-3">
             <img src="/app-icon-192.png" alt="" width={56} height={56} className="rounded-2xl shrink-0" style={{ width: 56, height: 56 }} />
             <div className="min-w-0">
-              <h2 style={{ fontSize: 20, fontWeight: 500 }}>Installeer TerreVolt</h2>
-              <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.4 }}>Werkt sneller en voelt als een echte app op je beginscherm.</p>
+              <h2 style={{ fontSize: 20, fontWeight: 500 }}>Zet Werkboek op je beginscherm</h2>
+              <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.4 }}>Dan open je TerreVolt Werkboek met één tik, zonder browser.</p>
             </div>
           </div>
           <div className="md-groep">
             {[
               { icon: Rocket, titel: "Sneller opstarten", tekst: "Direct vanaf je beginscherm, zonder eerst een browser te openen." },
-              { icon: Smartphone, titel: "Voelt als een echte app", tekst: "Geen adres- of menubalk meer, volledig schermgebruik." },
-              { icon: LayoutGrid, titel: "Altijd binnen handbereik", tekst: "Eigen app-icoon naast je andere apps, één tik en je bent in TerreVolt." },
+              { icon: Smartphone, titel: "Meer ruimte op je scherm", tekst: "Zonder adresbalk en menubalk van de browser." },
+              { icon: LayoutGrid, titel: "Eigen icoon", tekst: "Werkboek staat tussen je andere apps." },
             ].map((b) => (
               <div key={b.titel} className="md-rij">
                 <span className="md-tegel"><b.icon size={18} strokeWidth={2} color="#C9DDF2" aria-hidden /></span>
@@ -166,7 +166,7 @@ export function InstallPrompt() {
             ))}
           </div>
           {kanDirect ? (
-            <button type="button" onClick={installAndroid} className="md-btn-primair w-full"><Download size={20} strokeWidth={2} aria-hidden /> Installeer app</button>
+            <button type="button" onClick={installAndroid} className="md-btn-primair w-full"><Download size={20} strokeWidth={2} aria-hidden /> Werkboek installeren</button>
           ) : (
             <ol className="md-groep">
               {stappen.map((st, i) => (
@@ -205,7 +205,7 @@ export function InstallPrompt() {
         <div className="flex items-start gap-3 mb-4">
           <img
             src="/app-icon-192.png"
-            alt="TerreVolt"
+            alt=""
             width={56}
             height={56}
             className="rounded-2xl shrink-0"
@@ -213,10 +213,10 @@ export function InstallPrompt() {
           />
           <div className="flex-1">
             <h2 className="text-base font-bold" style={{ color: "#f5f7fa" }}>
-              Installeer TerreVolt
+              Zet Werkboek op je beginscherm
             </h2>
             <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
-              Werkt sneller en voelt als een echte app op je beginscherm.
+              Dan open je TerreVolt Werkboek met één tik, zonder browser.
             </p>
           </div>
           <button
@@ -237,8 +237,8 @@ export function InstallPrompt() {
             Wat krijg je?
           </p>
           <Benefit icon="🚀" title="Sneller opstarten" text="Direct vanaf je beginscherm, zonder eerst een browser te openen." />
-          <Benefit icon="📱" title="Voelt als een echte app" text="Geen adres‑ of menubalk meer — volledig schermgebruik." />
-          <Benefit icon="🔔" title="Altijd binnen handbereik" text="Eigen app‑icoon naast je andere apps, één tik en je bent in TerreVolt." />
+          <Benefit icon="📱" title="Meer ruimte op je scherm" text="Zonder adresbalk en menubalk van de browser." />
+          <Benefit icon="🔔" title="Eigen icoon" text="Werkboek staat tussen je andere apps." />
         </div>
 
         {platform === "ios" ? (
@@ -268,7 +268,7 @@ export function InstallPrompt() {
               <Step
                 num={3}
                 icon={<span style={{ fontSize: 18 }}>✓</span>}
-                text="Tik op Voeg toe — klaar!"
+                text="Tik op Voeg toe"
               />
             </div>
             <button
@@ -316,7 +316,7 @@ export function InstallPrompt() {
                 <Step
                   num={3}
                   icon={<span style={{ fontSize: 18 }}>✓</span>}
-                  text="Bevestig met Installeren — klaar!"
+                  text="Bevestig met Installeren"
                 />
               </div>
             )}

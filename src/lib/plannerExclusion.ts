@@ -12,7 +12,7 @@ export const PLANNER_EXCLUSION_REASONS: PlannerExclusionReason[] = [
 
 export const PLANNER_EXCLUSION_LABEL: Record<PlannerExclusionReason, string> = {
   urenregistratie: "Interne urenregistratie (geen planning nodig)",
-  historisch_afgerond: "Historisch afgerond — alleen voor archief",
+  historisch_afgerond: "Historisch afgerond, alleen voor het archief",
   anders: "Anders",
 };
 

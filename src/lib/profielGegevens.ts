@@ -47,7 +47,7 @@ export function ontbrekendeNamen(velden: GegevenVeld[]): string {
 const telefoonSchema = profielSchema.pick({ telefoon: true });
 function telefoonFout(waarde: string): string | null {
   const r = valideer(telefoonSchema, { telefoon: waarde });
-  return r.success ? null : r.errors.telefoon ?? "Vul een geldig telefoonnummer in";
+  return r.success ? null : r.errors.telefoon ?? "Vul een geldig telefoonnummer in.";
 }
 
 /**

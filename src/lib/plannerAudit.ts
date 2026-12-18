@@ -117,11 +117,11 @@ export function aggregateAudit(rows: AuditRow[]): Bucket[] {
 }
 
 export const ACTIE_LABEL: Record<ActieType, string> = {
-  import: "Import",
-  update: "Update",
+  import: "Overgenomen",
+  update: "Bijgewerkt",
   verwijdering: "Verwijdering",
-  markering_verwijderd: "Markering verwijderd",
+  markering_verwijderd: "Bewaard als verwijderd",
   herstel: "Herstel",
-  keuze: "Conflict-keuze",
-  sync: "Sync",
+  keuze: "Keuze bij verschil",
+  sync: "Synchronisatie",
 };

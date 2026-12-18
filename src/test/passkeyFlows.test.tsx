@@ -55,11 +55,11 @@ describe("Inlogscherm", () => {
     expect(inlogKnop()).toBeEnabled();
   });
 
-  it("verkeerde omgeving: geen knop, alleen link naar officiële app", () => {
+  it("verkeerde omgeving: geen knop, alleen link naar TerreVolt Werkboek", () => {
     h.status.value = "verkeerde_omgeving";
     render(<RealLoginForm />);
     expect(screen.queryByRole("button", { name: /passkey/i })).toBeNull();
-    expect(screen.getByRole("link", { name: /officiële app/i })).toHaveAttribute("href", "https://uren-terrevolt.lovable.app");
+    expect(screen.getByRole("link", { name: /TerreVolt Werkboek/i })).toHaveAttribute("href", "https://uren-terrevolt.lovable.app");
   });
 
   it("navigeert bij geldige providersessie", async () => {
@@ -90,7 +90,7 @@ describe("Inlogscherm", () => {
       .mockResolvedValueOnce({ data: { session: sessie("u1"), user: { id: "u1" } }, error: null });
     render(<RealLoginForm />);
     fireEvent.click(passkeyKnop());
-    await waitFor(() => expect(h.toast).toHaveBeenCalledWith("Geannuleerd."));
+    await waitFor(() => expect(h.toast).toHaveBeenCalledWith("Inloggen met passkey gestopt."));
     await waitFor(() => expect(passkeyKnop()).toBeEnabled());
     fireEvent.click(passkeyKnop());
     await waitFor(() => expect(h.toast).toHaveBeenCalledTimes(2));
@@ -148,7 +148,7 @@ describe("Inlogscherm", () => {
     h.auth.signInWithPassword.mockResolvedValue({ error: { message: "Invalid login credentials" } });
     const { container } = render(<RealLoginForm />);
     fireEvent.submit(container.querySelector("form")!);
-    await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith("Invalid login credentials"));
+    await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith("E-mailadres of wachtwoord klopt niet. Controleer beide en probeer het opnieuw."));
     expect(inlogKnop()).toBeEnabled();
     expect(h.navigate).not.toHaveBeenCalled();
   });
@@ -163,7 +163,7 @@ describe("Profiel → Beveiliging", () => {
     render(<PasskeyBeveiliging userId="u1" />);
     expect(await screen.findByText("iPhone")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Passkey toevoegen" }));
-    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith("Passkey toegevoegd."));
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith("Passkey toegevoegd"));
     expect(h.auth.registerPasskey).toHaveBeenCalledTimes(1);
   });
 
@@ -182,9 +182,9 @@ describe("Profiel → Beveiliging", () => {
     h.auth.passkey.list.mockResolvedValueOnce({ data: null, error: { message: "500" } })
       .mockResolvedValueOnce({ data: [item("p1", "YubiKey")], error: null });
     render(<PasskeyBeveiliging userId="u1" />);
-    expect(await screen.findByText("Passkeys laden mislukt.")).toBeInTheDocument();
+    expect(await screen.findByText("Je passkeys konden niet worden geladen.")).toBeInTheDocument();
     expect(screen.queryByText("Nog geen passkeys.")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Opnieuw" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opnieuw proberen" }));
     expect(await screen.findByText("YubiKey")).toBeInTheDocument();
   });
 
@@ -192,8 +192,8 @@ describe("Profiel → Beveiliging", () => {
     h.auth.passkey.list.mockRejectedValueOnce(new Error("netwerk")).mockResolvedValue({ data: [], error: null });
     h.auth.registerPasskey.mockRejectedValue(new Error("boem"));
     render(<PasskeyBeveiliging userId="u1" />);
-    expect(await screen.findByText("Passkeys laden mislukt.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Opnieuw" }));
+    expect(await screen.findByText("Je passkeys konden niet worden geladen.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Opnieuw proberen" }));
     await screen.findByText("Nog geen passkeys.");
     fireEvent.click(screen.getByRole("button", { name: "Passkey toevoegen" }));
     await waitFor(() => expect(h.toast.error).toHaveBeenCalled());
@@ -239,13 +239,13 @@ describe("Profiel → Beveiliging", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Hernoemen" }));
     fireEvent.change(screen.getByLabelText("Naam passkey"), { target: { value: "Werk-iPhone" } });
     fireEvent.click(screen.getByRole("button", { name: "Opslaan" }));
-    await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith("Naam wijzigen mislukt. De passkey zelf blijft werken."));
+    await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith("De naam is niet gewijzigd. De passkey zelf blijft werken."));
   });
 
   it("backend uit: geen providerbeheer", () => {
     h.status.value = "backend_uit";
     render(<PasskeyBeveiliging userId="u1" />);
-    expect(screen.getByText("Nog niet beschikbaar.")).toBeInTheDocument();
+    expect(screen.getByText("Inloggen met een passkey staat nog niet aan voor Werkboek.")).toBeInTheDocument();
     expect(h.auth.passkey.list).not.toHaveBeenCalled();
   });
 });

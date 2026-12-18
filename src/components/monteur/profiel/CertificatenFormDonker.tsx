@@ -27,9 +27,9 @@ export function CertificatenFormDonker({ medewerkerId, onSaved, onCancel, initia
   const upload = (cfg: CertConfig, s: CertState) => {
     const file = f.uploads[cfg.type];
     const bezig = f.uploading[cfg.type];
-    const hint = cfg.type === "POORT" ? "Screenshot van behaalde instructie" : cfg.type === "GGI" ? "Screenshot vanuit Certwell" : "PDF, foto of screenshot";
+    const hint = cfg.type === "POORT" ? "Schermafbeelding van de behaalde instructie" : cfg.type === "GGI" ? "Schermafbeelding uit Certwell" : "PDF, foto of schermafbeelding";
     const kiezer = <input ref={(el) => { f.fileInputRefs.current[cfg.type] = el; }} type="file" className="sr-only" tabIndex={-1} aria-hidden accept="image/*,application/pdf" onChange={(e) => f.handleFileSelect(cfg.type, e.target.files?.[0] || null)} />;
-    if (bezig) return <div role="status" className="flex items-center gap-2 p-3" style={{ borderRadius: 12, background: "#1A4675", fontSize: 15 }}><span className="md-draaier" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />Uploaden...</div>;
+    if (bezig) return <div role="status" className="flex items-center gap-2 p-3" style={{ borderRadius: 12, background: "#1A4675", fontSize: 15 }}><span className="md-draaier" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />Uploaden…</div>;
     if (file) return (
       <div className="flex items-center gap-2 p-3" style={{ borderRadius: 12, background: "rgba(24,168,74,0.18)" }}>
         <Check size={18} strokeWidth={2} color="#7BD99A" className="shrink-0" aria-hidden />
@@ -92,7 +92,7 @@ export function CertificatenFormDonker({ medewerkerId, onSaved, onCancel, initia
                 )}
                 {cfg.heeftGebieden && cfg.gebieden && (
                   <div role="group" aria-label={`Gebieden ${naam}`} className="flex flex-col gap-1.5">
-                    <span style={{ fontSize: 13, color: "#C9DDF2" }}>Vink aan welke gebieden je hebt (met screenshot vanuit Certwell)</span>
+                    <span style={{ fontSize: 13, color: "#C9DDF2" }}>Vink aan welke gebieden je hebt en voeg per gebied een schermafbeelding uit Certwell toe</span>
                     <div className="flex flex-wrap gap-2">{cfg.gebieden.map((g) => <Chip key={g.code} aan={s.gebieden.includes(g.code)} title={g.info || undefined} onClick={() => f.setGebied(cfg.type, g.code)}>{g.label}</Chip>)}</div>
                   </div>
                 )}
@@ -110,7 +110,7 @@ export function CertificatenFormDonker({ medewerkerId, onSaved, onCancel, initia
         );
       })}
 
-      <button type="button" className="md-btn-primair w-full mt-2" onClick={f.handleSave} disabled={f.saving}>{f.saving ? "Opslaan..." : "Opslaan"}</button>
+      <button type="button" className="md-btn-primair w-full mt-2" onClick={f.handleSave} disabled={f.saving}>{f.saving ? "Opslaan…" : "Opslaan"}</button>
       {onCancel && <button type="button" className="md-btn-sec w-full" onClick={onCancel}>{annuleerLabel}</button>}
 
       <Blad open={f.showPoortInfo} titel="Poortinstructie TSO/DSO" onClose={() => f.setShowPoortInfo(false)}>

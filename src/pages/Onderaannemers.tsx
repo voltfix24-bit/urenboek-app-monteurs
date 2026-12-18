@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useFocusParam, useClearFocusOnClose } from "@/hooks/useFocusParam";
 import { supabase } from "@/integrations/supabase/client";
@@ -196,13 +197,13 @@ export default function Onderaannemers() {
 
   const validateBedrijf = (): string | null => {
     if (!bedrijfForm.bedrijfsnaam.trim()) return "Bedrijfsnaam is verplicht";
-    if (bedrijfForm.kvk_nummer && !/^\d{8}$/.test(bedrijfForm.kvk_nummer.trim())) return "KvK moet 8 cijfers zijn";
-    if (bedrijfForm.btw_nummer && !/^NL\d{9}B\d{2}$/.test(bedrijfForm.btw_nummer.trim())) return "BTW-formaat: NL123456789B01";
+    if (bedrijfForm.kvk_nummer && !/^\d{8}$/.test(bedrijfForm.kvk_nummer.trim())) return "Een KvK-nummer heeft 8 cijfers";
+    if (bedrijfForm.btw_nummer && !/^NL\d{9}B\d{2}$/.test(bedrijfForm.btw_nummer.trim())) return "Vul het btw-nummer in als NL123456789B01";
     if (bedrijfForm.iban) {
       const clean = bedrijfForm.iban.replace(/\s/g, "");
       if (!/^NL[A-Z0-9]{16,30}$/.test(clean)) return "IBAN moet beginnen met NL";
     }
-    if (bedrijfForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bedrijfForm.email.trim())) return "Ongeldig e-mailadres";
+    if (bedrijfForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bedrijfForm.email.trim())) return "Vul een geldig e-mailadres in.";
     const bt = Number(bedrijfForm.betalingstermijn);
     if (!Number.isFinite(bt) || bt < 0 || bt > 365) return "Betalingstermijn 0–365 dagen";
     return null;
@@ -230,7 +231,7 @@ export default function Onderaannemers() {
     };
     const { error } = await supabase.from("profiles").update(payload as any).eq("id", selected.id);
     if (error) {
-      toast.error(error.message || "Opslaan mislukt");
+      toast.error(foutTekst(error, "Opslaan lukte niet. Probeer het opnieuw."));
       setBedrijfSaving(false);
       return;
     }
@@ -241,7 +242,7 @@ export default function Onderaannemers() {
   };
 
   const cancelBedrijfEdit = () => {
-    if (bedrijfDirty && !confirm("Er zijn niet-opgeslagen wijzigingen. Weggooien?")) return;
+    if (bedrijfDirty && !confirm("Je hebt wijzigingen die nog niet zijn opgeslagen. Wil je ze weggooien?")) return;
     setBedrijfForm(bedrijfInitial);
     setBedrijfEdit(false);
   };
@@ -249,11 +250,11 @@ export default function Onderaannemers() {
   const createOnderaannemerAccount = async () => {
     if (!selected) return;
     if (!oaAccountEmail.trim() || !oaAccountPw.trim()) {
-      toast.error("Vul e-mail en wachtwoord in");
+      toast.error("Vul een e-mailadres en een wachtwoord in.");
       return;
     }
     if (oaAccountPw.length < 8) {
-      toast.error("Wachtwoord min. 8 tekens");
+      toast.error("Kies een wachtwoord van minimaal 8 tekens.");
       return;
     }
 
@@ -267,7 +268,7 @@ export default function Onderaannemers() {
     });
 
     if (error || data?.error) {
-      toast.error(data?.error || error?.message || "Account aanmaken mislukt");
+      toast.error(foutTekst(data?.error || error, "Het account is niet aangemaakt. Probeer het opnieuw."));
       setOaAccountSaving(false);
       return;
     }
@@ -291,7 +292,7 @@ export default function Onderaannemers() {
       body: { user_id: selected.user_id, password: pw },
     });
     if (error || data?.error) {
-      toast.error(data?.error || error?.message || "Reset mislukt");
+      toast.error(foutTekst(data?.error || error, "Het wachtwoord is niet opnieuw ingesteld. Probeer het opnieuw."));
       setPwResetting(false);
       return;
     }
@@ -320,7 +321,7 @@ export default function Onderaannemers() {
       full_name: fullName,
       telefoon: editTel || "",
     }).eq("id", m.id);
-    if (pErr) { toast.error("Opslaan mislukt"); setEditSaving(false); return; }
+    if (pErr) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); setEditSaving(false); return; }
     if (editRole !== (m.role || "monteur")) {
       await supabase.from("user_roles").delete().eq("user_id", m.user_id);
       await supabase.from("user_roles").insert({ user_id: m.user_id, role: editRole as any });
@@ -332,13 +333,13 @@ export default function Onderaannemers() {
   };
 
   const deleteMonteur = async (m: Monteur) => {
-    if (!confirm(`Weet je zeker dat je ${m.full_name} permanent wilt verwijderen?`)) return;
+    if (!confirm(`Weet je zeker dat je ${m.full_name} definitief wilt verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
     setDeletingId(m.id);
     const { data, error } = await supabase.functions.invoke("delete-user", {
       body: { userId: m.user_id },
     });
     if (error || data?.error) {
-      toast.error(data?.error || error?.message || "Verwijderen mislukt");
+      toast.error(foutTekst(data?.error || error, "Verwijderen lukte niet. Probeer het opnieuw."));
       setDeletingId(null);
       return;
     }
@@ -371,7 +372,7 @@ export default function Onderaannemers() {
       .from("profiles")
       .update({ planning_partner_ids: [...newSet] } as any)
       .eq("id", m.id);
-    if (e1) { toast.error("Opslaan mislukt"); setPartnerSaving(false); return; }
+    if (e1) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); setPartnerSaving(false); return; }
 
     // Bidirectioneel: voeg toe/verwijder op de partners zelf
     const affected = [...new Set([...added, ...removed])];
@@ -453,10 +454,10 @@ export default function Onderaannemers() {
     }
     const emailTrim = oaEmail.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
-      toast.error("Ongeldig e-mailadres (voorbeeld: naam@bedrijf.nl)");
+      toast.error("Vul een geldig e-mailadres in, bijvoorbeeld naam@bedrijf.nl.");
       return;
     }
-    if (oaPw.length < 8) { toast.error("Wachtwoord min. 8 tekens"); return; }
+    if (oaPw.length < 8) { toast.error("Kies een wachtwoord van minimaal 8 tekens."); return; }
     setOaSaving(true);
     const fullName = `${oaVoornaam.trim()} ${oaAchternaam.trim()}`.trim();
     const { data, error } = await supabase.functions.invoke("create-user", {
@@ -470,7 +471,7 @@ export default function Onderaannemers() {
       },
     });
     if (error || data?.error) {
-      toast.error(data?.error || error?.message || "Aanmaken mislukt");
+      toast.error(foutTekst(data?.error || error, "Aanmaken lukte niet. Probeer het opnieuw."));
       setOaSaving(false);
       return;
     }
@@ -518,7 +519,7 @@ export default function Onderaannemers() {
       },
     });
     if (error || data?.error) {
-      toast.error(data?.error || error?.message || "Aanmaken mislukt");
+      toast.error(foutTekst(data?.error || error, "Aanmaken lukte niet. Probeer het opnieuw."));
       setMSaving(false);
       return;
     }
@@ -597,12 +598,12 @@ export default function Onderaannemers() {
         await callKoppelRpc(id, selected.id, "Handmatige koppeling via beheerscherm");
         ok++;
       } catch (e: any) {
-        console.error("Koppelen mislukt", id, e);
+        console.error("Koppelen lukte niet. Probeer het opnieuw.", id, e);
         fail++;
       }
     }
-    if (ok > 0) toast.success(`${ok} monteur(s) gekoppeld aan ${selected.full_name}`);
-    if (fail > 0) toast.error(`${fail} koppeling(en) mislukt`);
+    if (ok > 0) toast.success(`${ok} ${ok === 1 ? "monteur" : "monteurs"} gekoppeld aan ${selected.full_name}`);
+    if (fail > 0) toast.error(`${fail} ${fail === 1 ? "monteur is" : "monteurs zijn"} niet gekoppeld. Probeer het opnieuw.`);
     setLinkSelected(new Set());
     setShowLinkMonteur(false);
     setLinkSaving(false);
@@ -616,14 +617,14 @@ export default function Onderaannemers() {
       toast.success(`${m.full_name} losgekoppeld`);
       await load();
     } catch (e: any) {
-      toast.error(e.message || "Loskoppelen mislukt");
+      toast.error(foutTekst(e, "Loskoppelen lukte niet. Probeer het opnieuw."));
     }
   };
 
 
   const copyCreds = (email: string, pw: string) => {
     navigator.clipboard.writeText(
-      `Inloggegevens TerreVolt:\nGebruikersnaam: ${email}\nE-mail: ${email}\nWachtwoord: ${pw}\n\nLog in op: ${window.location.origin}`
+      `Inloggegevens voor TerreVolt Werkboek\nE-mailadres: ${email}\nWachtwoord: ${pw}\n\nInloggen: ${window.location.origin}`
     );
     toast.success("Inloggegevens gekopieerd");
   };
@@ -668,7 +669,7 @@ export default function Onderaannemers() {
             <div style={{ background: "var(--bg-surface)", borderRadius: 16, padding: 18, marginBottom: 20, border: "1px solid var(--planning-border-soft)" }}>
               <p style={{ fontSize: 10, fontWeight: 700, color: "#6a768c", letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 4 }}>Inloggegevens</p>
               <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12, lineHeight: 1.5 }}>
-                Deze onderaannemer ziet na inloggen de planning en uren van de monteurs onder hem. {selected.email ? <>Huidige login: <b style={{ color: "var(--text-primary)" }}>{selected.email}</b>.</> : "Deze onderaannemer heeft nog geen login."}
+                Deze onderaannemer ziet na inloggen de planning en uren van de monteurs onder hem. {selected.email ? <>Logt in met: <b style={{ color: "var(--text-primary)" }}>{selected.email}</b>.</> : "Deze onderaannemer heeft nog geen account om in te loggen."}
               </p>
               {selected.email ? (
                 <button
@@ -681,7 +682,7 @@ export default function Onderaannemers() {
                 </button>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <Input placeholder="E-mail (= gebruikersnaam)" type="email" value={oaAccountEmail} onChange={setOaAccountEmail} />
+                  <Input placeholder="E-mailadres om in te loggen" type="email" value={oaAccountEmail} onChange={setOaAccountEmail} />
                   <div style={{ position: "relative" }}>
                     <Input placeholder="Wachtwoord" type={oaAccountShowPw ? "text" : "password"} value={oaAccountPw} onChange={setOaAccountPw} />
                     <button type="button" onClick={() => setOaAccountShowPw(!oaAccountShowPw)} style={iconBtn}>{oaAccountShowPw ? <EyeOff size={16} /> : <Eye size={16} />}</button>
@@ -775,7 +776,7 @@ export default function Onderaannemers() {
                       const num = v ? Number(v.replace(",", ".")) : null;
                       if ((selected.uurtarief ?? null) === num) return;
                       const { error } = await supabase.from("profiles").update({ uurtarief: num }).eq("id", selected.id);
-                      if (error) { toast.error("Opslaan mislukt"); return; }
+                      if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
                       toast.success("Uurtarief opgeslagen");
                       load();
                     }}
@@ -791,7 +792,7 @@ export default function Onderaannemers() {
             <div style={{ background: "var(--bg-surface)", borderRadius: 16, padding: 18, marginBottom: 20, border: "1px solid var(--planning-border-soft)" }}>
               <p style={{ fontSize: 10, fontWeight: 700, color: "#6a768c", letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 4 }}>Reiskosten afspraak</p>
               <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12, lineHeight: 1.5 }}>
-                Deze waarden worden gebruikt voor weekorders vanuit de planning. De berekening wordt als snapshot opgeslagen op de inkooporder.
+                Deze waarden worden gebruikt voor weekorders vanuit de planning. De berekening wordt vastgelegd op de inkooporder en verandert daarna niet meer mee.
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <label style={fieldLabel}>
@@ -802,7 +803,7 @@ export default function Onderaannemers() {
                       const value = e.target.value.trim() || null;
                       if ((selected.onderaannemer_startlocatie || null) === value) return;
                       const { error } = await supabase.from("profiles").update({ onderaannemer_startlocatie: value } as any).eq("id", selected.id);
-                      if (error) { toast.error("Startlocatie opslaan mislukt"); return; }
+                      if (error) { toast.error("De startlocatie is niet opgeslagen. Probeer het opnieuw."); return; }
                       toast.success("Startlocatie opgeslagen");
                       load();
                     }}
@@ -821,7 +822,7 @@ export default function Onderaannemers() {
                         const value = Number(e.target.value || 150);
                         if ((selected.onderaannemer_vrije_km_per_dag ?? 150) === value) return;
                         const { error } = await supabase.from("profiles").update({ onderaannemer_vrije_km_per_dag: value } as any).eq("id", selected.id);
-                        if (error) { toast.error("Vrije km opslaan mislukt"); return; }
+                        if (error) { toast.error("De vrije kilometers zijn niet opgeslagen. Probeer het opnieuw."); return; }
                         toast.success("Vrije km opgeslagen");
                         load();
                       }}
@@ -838,7 +839,7 @@ export default function Onderaannemers() {
                         const value = Number((e.target.value || "0.46").replace(",", "."));
                         if ((selected.onderaannemer_km_tarief ?? 0.46) === value) return;
                         const { error } = await supabase.from("profiles").update({ onderaannemer_km_tarief: value } as any).eq("id", selected.id);
-                        if (error) { toast.error("Km-tarief opslaan mislukt"); return; }
+                        if (error) { toast.error("Het kilometertarief is niet opgeslagen. Probeer het opnieuw."); return; }
                         toast.success("Km-tarief opgeslagen");
                         load();
                       }}
@@ -852,13 +853,13 @@ export default function Onderaannemers() {
                     defaultChecked={selected.onderaannemer_reiskosten_per_ploeg ?? true}
                     onChange={async (e) => {
                       const { error } = await supabase.from("profiles").update({ onderaannemer_reiskosten_per_ploeg: e.target.checked } as any).eq("id", selected.id);
-                      if (error) { toast.error("Reiskostenafspraak opslaan mislukt"); return; }
+                      if (error) { toast.error("De reiskostenafspraak is niet opgeslagen. Probeer het opnieuw."); return; }
                       toast.success("Reiskostenafspraak opgeslagen");
                       load();
                     }}
                     style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
                   />
-                  Reiskosten een keer per ploeg/auto per dag rekenen
+                  Reiskosten één keer per ploeg of auto per dag rekenen
                 </label>
               </div>
             </div>
@@ -1158,7 +1159,7 @@ export default function Onderaannemers() {
                 <Input placeholder="IBAN" value={oaIban} onChange={setOaIban} />
               </div>
               <Input placeholder="Uurtarief (€ per uur)" type="number" value={oaUurtarief} onChange={setOaUurtarief} />
-              <Input placeholder="E-mail (= gebruikersnaam)" type="email" value={oaEmail} onChange={setOaEmail} />
+              <Input placeholder="E-mailadres om in te loggen" type="email" value={oaEmail} onChange={setOaEmail} />
               <Input placeholder="Telefoon" value={oaTel} onChange={setOaTel} />
               <div style={{ position: "relative" }}>
                 <Input placeholder="Wachtwoord" type={oaShowPw ? "text" : "password"} value={oaPw} onChange={setOaPw} />
@@ -1268,7 +1269,7 @@ function CredsCard({ email, pw, onCopy, onClose }: { email: string; pw: string; 
         <p style={{ fontSize: 11, fontWeight: 700, color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.15em" }}>Inloggegevens aangemaakt</p>
         <button onClick={onClose} style={{ background: "none", border: "none", color: "#6a768c", cursor: "pointer" }}><X size={16} /></button>
       </div>
-      <p style={{ fontFamily: "DM Mono, monospace", fontSize: 12, color: "var(--text-primary)", background: "var(--bg-surface)", padding: 8, borderRadius: 8, marginBottom: 6 }}>Gebruikersnaam: {email}</p>
+      <p style={{ fontFamily: "DM Mono, monospace", fontSize: 12, color: "var(--text-primary)", background: "var(--bg-surface)", padding: 8, borderRadius: 8, marginBottom: 6 }}>E-mailadres: {email}</p>
       <p style={{ fontFamily: "DM Mono, monospace", fontSize: 12, color: "var(--text-primary)", background: "var(--bg-surface)", padding: 8, borderRadius: 8, marginBottom: 8 }}>Wachtwoord: {pw}</p>
       <button onClick={onCopy} style={{ ...secondaryBtn, width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
         <Copy size={14} /> Kopieer

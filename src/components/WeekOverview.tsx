@@ -17,7 +17,7 @@ export function WeekOverview({ weekDates, entries, onRemove }: WeekOverviewProps
           <ClipboardList className="h-5 w-5" style={{ color: "var(--text-muted)" }} />
         </div>
         <p className="text-sm font-medium">Nog geen uren deze week</p>
-        <p className="text-xs mt-1">Voeg uren toe via het formulier hierboven</p>
+        <p className="text-xs mt-1">Boek je uren via het formulier hierboven</p>
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -33,7 +34,7 @@ export function PlannerSoftDeletedPanel({ onChange }: { onChange?: () => void })
       const { data, error } = await (supabase.rpc as any)("list_planner_soft_deleted_planning_v1", { _limit: 100 });
       if (error) throw error;
       setRows((data ?? []) as Row[]);
-    } catch (e: any) { setError(e?.message ?? "Onbekende fout"); }
+    } catch (e: any) { setError(foutTekst(e, "De lijst kon niet worden geladen. Probeer het opnieuw.")); }
     finally { setBusy(false); }
   };
 
@@ -45,14 +46,14 @@ export function PlannerSoftDeletedPanel({ onChange }: { onChange?: () => void })
       const { data, error } = await (supabase.rpc as any)("restore_planner_planning_soft_delete_v1", { _external_id: r.external_id });
       if (error) throw error;
       const u = (data?.uitkomst ?? "") as string;
-      if (u === "hersteld") toast.success("Regel hersteld; wordt weer meegenomen in sync.");
+      if (u === "hersteld") toast.success("Regel hersteld. Hij doet weer mee in de synchronisatie.");
       else if (u === "reeds_actief") toast.info("Regel was al actief.");
       else toast.error(`Niet hersteld: ${data?.fout_reden ?? u ?? "onbekend"}`);
       setConfirmRow(null);
       await laden();
       onChange?.();
     } catch (e: any) {
-      toast.error(`Herstellen mislukt: ${e?.message ?? "onbekend"}`);
+      toast.error(foutTekst(e, "Herstellen lukte niet. Probeer het opnieuw."));
     } finally {
       setRestoreBusyId(null);
     }
@@ -62,7 +63,7 @@ export function PlannerSoftDeletedPanel({ onChange }: { onChange?: () => void })
     <div className="rounded-xl p-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between gap-2" style={{ color: "var(--text-primary)" }}>
         <span className="flex items-center gap-2 font-semibold">
-          <Trash2 className="h-4 w-4" /> Gemarkeerd verwijderd (soft-delete)
+          <Trash2 className="h-4 w-4" /> Bewaard als verwijderd (er staan uren op)
           {rows.length > 0 && (
             <span className="text-[10px] px-1.5 py-0.5 rounded font-bold" style={{ background: "#fef3c7", color: "#92400e" }}>{rows.length}</span>
           )}
@@ -82,7 +83,7 @@ export function PlannerSoftDeletedPanel({ onChange }: { onChange?: () => void })
       {open && (
         <div className="mt-3 space-y-2">
           <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Deze regels zijn niet hard verwijderd omdat er urenboekingen aan vastzaten. Herstellen sluit ze weer aan op Planner-sync; bestaande boekingen blijven behouden.
+            Deze regels zijn in de Planner verwijderd, maar hier bewaard omdat er uren op zijn geboekt. Met Herstellen doet een regel weer mee in de synchronisatie. Geboekte uren blijven staan.
           </p>
           {error && (
             <div className="p-2 rounded text-xs flex items-center gap-2" style={{ background: "#fee2e2", color: "#b91c1c" }}>
@@ -90,7 +91,7 @@ export function PlannerSoftDeletedPanel({ onChange }: { onChange?: () => void })
             </div>
           )}
           {!error && !busy && rows.length === 0 && (
-            <div className="text-xs" style={{ color: "var(--text-muted)" }}>Geen gemarkeerde regels.</div>
+            <div className="text-xs" style={{ color: "var(--text-muted)" }}>Geen bewaarde verwijderde regels.</div>
           )}
           {rows.map(r => (
             <div key={r.planning_id} className="p-2 rounded-lg flex items-start gap-2"
@@ -125,7 +126,7 @@ export function PlannerSoftDeletedPanel({ onChange }: { onChange?: () => void })
       {confirmRow && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }} onClick={() => setConfirmRow(null)}>
           <div className="rounded-xl p-5 max-w-sm w-full" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }} onClick={e => e.stopPropagation()}>
-            <h3 className="font-bold text-base mb-2" style={{ color: "var(--text-primary)" }}>Markering verwijderd herstellen</h3>
+            <h3 className="font-bold text-base mb-2" style={{ color: "var(--text-primary)" }}>Regel herstellen</h3>
             <p className="text-[11px] mb-3" style={{ color: "var(--text-muted)" }}>
               De regel wordt weer als actief gemarkeerd en blijft gekoppeld aan Planner via dezelfde external_id.
               Bestaande urenboekingen blijven ongewijzigd. Deze actie wordt vastgelegd in het audit-log.

@@ -341,10 +341,10 @@ export default function Inkooporders() {
                 )}
                 {/* Verwijderen */}
                 <button onClick={async () => {
-                  if (!confirm(`Weet je zeker dat je ${selectedOrder.order_nummer} wilt verwijderen?`)) return;
+                  if (!confirm(`Weet je zeker dat je ${selectedOrder.order_nummer} wilt verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
                   await supabase.from("inkooporder_regels").delete().eq("inkooporder_id", selectedOrder.id);
                   const { error } = await supabase.from("inkooporders").delete().eq("id", selectedOrder.id);
-                  if (error) { toast.error("Verwijderen mislukt"); return; }
+                  if (error) { toast.error("Verwijderen lukte niet. Probeer het opnieuw."); return; }
                   toast.success(`${selectedOrder.order_nummer} verwijderd`);
                   setSelectedOrder(null);
                   fetchOrders();

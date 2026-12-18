@@ -10,8 +10,8 @@ export function WeekproductieKnop() {
   const { weekproductie: wp, isError } = useMijnWeekproductie(week, instelling.data === true);
   if (instelling.data !== true) return null;
   const stand = wp
-    ? wp.klussenTotaal ? `${wp.klussenDoorgegeven} van ${wp.klussenTotaal} klussen doorgegeven` : "geen klussen gepland"
-    : isError ? "laden mislukt" : "laden…";
+    ? wp.klussenTotaal ? `${wp.klussenDoorgegeven} van ${wp.klussenTotaal} ${wp.klussenTotaal === 1 ? "klus" : "klussen"} doorgegeven` : "geen klussen gepland"
+    : isError ? "kon niet worden geladen" : "laden…";
   return (
     <Link to="/mijn-weekproductie" className="md-groep flex items-center gap-3 mb-3" style={{ padding: 14, border: "1px solid #2E2A6B", minHeight: 68 }}>
       <span className="inline-flex items-center justify-center shrink-0" style={{ width: 40, height: 40, borderRadius: 12, background: "#2E2A6B" }}><BarChart3 size={20} strokeWidth={2} color="#C9C4FF" aria-hidden /></span>

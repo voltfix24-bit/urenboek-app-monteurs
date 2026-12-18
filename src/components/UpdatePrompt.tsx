@@ -30,7 +30,7 @@ export function UpdatePrompt() {
     if (!needRefresh) return;
 
     toast("Nieuwe versie beschikbaar", {
-      description: "Tik om de app bij te werken.",
+      description: "Tik op Bijwerken om de nieuwste versie van Werkboek te laden.",
       duration: Infinity,
       action: {
         label: "Bijwerken",

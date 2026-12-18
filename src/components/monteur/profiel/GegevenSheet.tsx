@@ -52,7 +52,7 @@ export function GegevenSheet({ velden, stappen, waarden, onOpslaan, onClose }: P
       {klaar ? (
         <div className="flex flex-col gap-3 pb-2">
           <p className="flex items-center gap-2.5" style={{ fontSize: 20, fontWeight: 500, color: "#7BD99A" }}><Check size={22} strokeWidth={2.5} aria-hidden />Je gegevens zijn compleet</p>
-          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Kantoor ziet je nieuwe gegevens direct. Je kunt ze altijd wijzigen in je profiel.</p>
+          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Je gegevens zijn opgeslagen. Je kunt ze altijd wijzigen in je profiel.</p>
           <button type="button" className="md-btn-primair w-full" onClick={onClose}>Klaar</button>
         </div>
       ) : (

@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useNavigate } from "react-router-dom";
 import { DEV_MODE, DEV_USERS, DevUser, setDevUser } from "@/hooks/useAuth";
 import { useState, useEffect, useRef } from "react";
@@ -17,7 +18,7 @@ function DevLoginPicker() {
   return (
     <MonteurKaal kop={false} midden>
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col items-center gap-2"><TerreVoltLogo groot /><p style={{ fontSize: 15, color: "#C9DDF2" }}>Ontwikkelmodus</p></div>
+        <div className="flex flex-col items-center gap-2"><TerreVoltLogo groot /><p style={{ fontSize: 15, color: "#C9DDF2" }}>Werkboek · ontwikkelmodus</p></div>
         <LetOp>Dev-modus: geen echte authenticatie</LetOp>
         <Groep kop="Kies een rol">
           {DEV_USERS.map((devUser) => <Rij key={devUser.id} icon={User} titel={devUser.label} meta={devUser.fullName} onClick={() => selectUser(devUser)} chevron />)}
@@ -66,10 +67,10 @@ export function RealLoginForm() {
     if (!claim("wachtwoord")) return;
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) toast.error(error.message);
+      if (error) toast.error(foutTekst(error, "Inloggen lukte niet. Controleer je e-mailadres en wachtwoord en probeer het opnieuw."));
       else navigate("/");
-    } catch {
-      toast.error("Inloggen mislukt. Probeer het opnieuw.");
+    } catch (err) {
+      toast.error(foutTekst(err, "Inloggen lukte niet. Probeer het opnieuw."));
     } finally {
       release();
     }
@@ -104,12 +105,10 @@ export function RealLoginForm() {
     const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
       redirectTo: window.location.origin + "/reset-password",
     });
-    if (!error) {
-      toast.success("Reset link verstuurd! Check je e-mail.");
-      setResetSent(true);
-    } else {
-      toast.error("E-mailadres niet gevonden.");
-    }
+    // Neutraal: we laten niet zien of er een account bij dit e-mailadres hoort.
+    const tekst = error ? foutTekst(error, "") : "";
+    if (/te vaak|Geen verbinding/.test(tekst)) toast.error(tekst);
+    else setResetSent(true);
     setForgotLoading(false);
   };
 
@@ -121,12 +120,12 @@ export function RealLoginForm() {
         <div className="flex flex-col gap-5">
           <span className="md-tegel self-start" style={{ width: 56, height: 56, borderRadius: 18, background: "rgba(24,168,74,0.18)" }}><MailCheck size={28} strokeWidth={2} color="#7BD99A" aria-hidden /></span>
           <div>
-            <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>E-mail verstuurd</h1>
-            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5, marginTop: 8 }}>We hebben een link naar je e-mailadres gestuurd om je wachtwoord te herstellen. Kijk ook in je spam als je niets ziet.</p>
+            <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Kijk in je e-mail</h1>
+            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5, marginTop: 8 }}>Als dit e-mailadres bij ons bekend is, krijg je een e-mail met een link om een nieuw wachtwoord te kiezen. Kijk ook in je spammap.</p>
           </div>
-          <Groep><Rij icon={Mail} titel={forgotEmail} meta="Verstuurd naar" /></Groep>
+          <Groep><Rij icon={Mail} titel={forgotEmail} meta="Ingevuld e-mailadres" /></Groep>
           <button type="button" className="md-btn-primair w-full" onClick={terug}>Terug naar inloggen <ArrowRight size={20} strokeWidth={2} aria-hidden /></button>
-          <button type="button" className="md-btn-sec w-full" onClick={handleForgotPassword} disabled={forgotLoading}>{forgotLoading ? "Verzenden..." : "Geen mail ontvangen? Stuur opnieuw"}</button>
+          <button type="button" className="md-btn-sec w-full" onClick={handleForgotPassword} disabled={forgotLoading}>{forgotLoading ? "Bezig…" : "Opnieuw versturen"}</button>
         </div>
       </MonteurKaal>
     );
@@ -140,12 +139,12 @@ export function RealLoginForm() {
           <button type="button" className="md-link self-start gap-1" onClick={() => setShowForgot(false)}><ChevronLeft size={18} strokeWidth={2} aria-hidden />Terug naar inloggen</button>
           <div>
             <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2 }}>Wachtwoord vergeten?</h1>
-            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5, marginTop: 8 }}>Vul je e-mailadres in. Je krijgt een link om een nieuw wachtwoord te kiezen.</p>
+            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5, marginTop: 8 }}>Vul het e-mailadres in waarmee je inlogt. Je krijgt een e-mail met een link om een nieuw wachtwoord te kiezen.</p>
           </div>
           <Veld id="herstel-email" label="E-mailadres">
             <Invoer id="herstel-email" type="email" autoComplete="email" inputMode="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder="naam@terrevolt.nl" />
           </Veld>
-          <button type="submit" className="md-btn-primair w-full" disabled={forgotLoading || !forgotEmail}>{forgotLoading ? "Verzenden..." : "Stuur herstellink"}</button>
+          <button type="submit" className="md-btn-primair w-full" disabled={forgotLoading || !forgotEmail}>{forgotLoading ? "Bezig…" : "Link versturen"}</button>
         </form>
       </MonteurKaal>
     );
@@ -156,29 +155,30 @@ export function RealLoginForm() {
       <div className="flex flex-col gap-6 py-8">
         <div className="flex flex-col gap-2">
           <TerreVoltLogo groot />
-          <p style={{ fontSize: 15, color: "#C9DDF2" }}>Urenregistratie</p>
+          <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2, marginTop: 8 }}>Werkboek</h1>
+          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5 }}>Bekijk je planning en vul per klus je uren of aantallen in.</p>
         </div>
 
         {noManagers && (
           <Groep>
-            <Rij icon={KeyRound} titel="Eerste keer?" meta="Maak je manageraccount aan" onClick={() => navigate("/setup")} chevron />
+            <Rij icon={KeyRound} titel="Eerste keer hier?" meta="Maak het eerste manageraccount aan" onClick={() => navigate("/setup")} chevron />
           </Groep>
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Veld id="inlog-email" label="E-mailadres">
-            <Invoer id="inlog-email" type="email" autoComplete="username" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="naam@terrevolt.nl" required />
+            <Invoer id="inlog-email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="naam@terrevolt.nl" required />
           </Veld>
           <Veld id="inlog-wachtwoord" label="Wachtwoord">
             <Invoer id="inlog-wachtwoord" type={password ? "password" : "text"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••••" required minLength={6} />
           </Veld>
-          <button type="submit" className="md-btn-primair w-full" disabled={inlog !== null}>{loading ? "Bezig..." : "Inloggen"}</button>
+          <button type="submit" className="md-btn-primair w-full" disabled={inlog !== null}>{loading ? "Bezig…" : "Inloggen"}</button>
           <button type="button" className="md-link self-center" onClick={() => setShowForgot(true)}>Wachtwoord vergeten?</button>
         </form>
 
         {passkeyStatus === "verkeerde_omgeving" && (
           <p className="text-center" style={{ fontSize: 14, color: "#C9DDF2", lineHeight: 1.5 }}>
-            Inloggen met passkey kan in de <a href={PASSKEY_ORIGIN} target="_top" rel="noopener" style={{ color: "#7BD99A", fontWeight: 500, textDecoration: "underline" }}>officiële app</a>.
+            Inloggen met een passkey kan alleen in <a href={PASSKEY_ORIGIN} target="_top" rel="noopener" style={{ color: "#7BD99A", fontWeight: 500, textDecoration: "underline" }}>TerreVolt Werkboek</a>.
           </p>
         )}
         {passkeyStatus === "beschikbaar" && (
@@ -191,7 +191,7 @@ export function RealLoginForm() {
             <button type="button" onClick={handlePasskey} disabled={inlog !== null} aria-label="Inloggen met passkey" className="md-btn-sec w-full" style={{ minHeight: 64, justifyContent: "flex-start", textAlign: "left" }}>
               <span className="md-tegel" style={{ background: "#0C2A4A" }}><ScanFace size={20} strokeWidth={2} color="#7BD99A" aria-hidden /></span>
               <span className="flex-1 min-w-0">
-                <span className="block" style={{ fontSize: 15, fontWeight: 500 }}>{passkeyBezig ? "Bezig..." : "Inloggen met passkey"}</span>
+                <span className="block" style={{ fontSize: 15, fontWeight: 500 }}>{passkeyBezig ? "Bezig…" : "Inloggen met passkey"}</span>
                 <span className="block" style={{ fontSize: 13, color: "#C9DDF2", fontWeight: 400 }}>Met Face ID, vingerafdruk of toestelcode</span>
               </span>
               <ChevronRight size={18} strokeWidth={2} color="#9DB8D6" aria-hidden />

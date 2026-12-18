@@ -74,7 +74,7 @@ export default function MonteurPlanningMaand() {
     <MonteurShell titel={isOnderaannemer ? <div className="flex items-center gap-3 min-w-0"><h1 style={{ fontSize: 22, fontWeight: 500 }}>Planning</h1><PloegKiezer /></div> : "Planning"}>
       {doel.zonderPloeg && (
         <div className="pt-4 pb-3">
-          <LegeToestand icon={Users} titel="Geen monteurs gekoppeld" tekst="Zodra een manager monteurs aan jouw account koppelt, zie je hier hun planning." />
+          <LegeToestand icon={Users} titel="Nog geen monteurs gekoppeld" tekst="Zodra een manager monteurs aan je account koppelt, zie je hier hun planning." />
         </div>
       )}
       <WeekproductieKnop />
@@ -83,11 +83,11 @@ export default function MonteurPlanningMaand() {
         <button type="button" className="md-icon-btn" aria-label="Vorige maand" onClick={() => zet({ maand: format(addMonths(maand, -1), "yyyy-MM-dd"), dag: null })}><ChevronLeft size={24} strokeWidth={2} /></button>
         <div className="text-center">
           <h2 className="capitalize" style={{ fontSize: 17, fontWeight: 500 }}>{format(maand, "MMMM yyyy", { locale: nl })}</h2>
-          <p className="md-num" style={{ fontSize: 13, color: "#9DB8D6" }}>{werkdagen} werkdagen</p>
+          <p className="md-num" style={{ fontSize: 13, color: "#9DB8D6" }}>{werkdagen} {werkdagen === 1 ? "werkdag" : "werkdagen"}</p>
         </div>
         <button type="button" className="md-icon-btn" aria-label="Volgende maand" onClick={() => zet({ maand: format(addMonths(maand, 1), "yyyy-MM-dd"), dag: null })}><ChevronRight size={24} strokeWidth={2} /></button>
       </div>
-      {isError && <div className="md-groep p-3 mb-2"><span style={{ fontSize: 14 }}>Planning laden mislukt.</span> <button className="md-btn-sec ml-2" onClick={() => refetch()}>Opnieuw</button></div>}
+      {isError && <div className="md-groep p-3 mb-2"><span style={{ fontSize: 14 }}>Je planning kon niet worden geladen.</span> <button className="md-btn-sec ml-2" onClick={() => refetch()}>Opnieuw proberen</button></div>}
       <div className="grid grid-cols-7 text-center mb-1" style={{ fontSize: 12, color: "#9DB8D6" }}>
         {["ma", "di", "wo", "do", "vr", "za", "zo"].map((d) => <span key={d}>{d}</span>)}
       </div>
@@ -128,19 +128,19 @@ export default function MonteurPlanningMaand() {
               {gewijzigd.has(geselecteerd) && <Pil soort="niet_geboekt" icon={AlertTriangle}>Gewijzigd</Pil>}
             </div>
             {isVerlof(geselecteerd) && <div className="md-groep p-4 mb-3" style={{ fontSize: 15 }}>Verlof</div>}
-            {stukFout && dagRegels.length > 0 && <div className="md-groep p-4 mb-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Stukwerk laden mislukt. Probeer het later opnieuw.</div>}
+            {stukFout && dagRegels.length > 0 && <div className="md-groep p-4 mb-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Het stukwerk van deze dag kon niet worden geladen. Probeer het later opnieuw.</div>}
             {klussen.map((k, i) => <StukwerkKlusKaart key={k.id} regel={k} rij={stukPerId.get(k.id)!} alle={stukwerk} melding={meldingen.find((m) => m.planning_id === k.id) ?? null} index={i} totaal={klussen.length} vandaag={vandaag} />)}
             {groepen.length === 0 && klussen.length === 0 && !isVerlof(geselecteerd) && <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>}
-            {groepen.map((g) => <DagDetail key={g.sleutel} groep={g} />)}
+            {groepen.map((g) => <DagDetail key={g.sleutel} groep={g} uurbasis={klussen.length > 0 && !isOnderaannemer} />)}
             {isOnderaannemer && groepen.length > 0 && geselecteerd <= vandaag && (() => {
               const geboekt = boekingen.filter((b) => b.datum === geselecteerd && b.status !== "afgekeurd").reduce((t, b) => t + b.uren, 0);
               const afgekeurd = boekingen.some((b) => b.datum === geselecteerd && b.status === "afgekeurd");
               return (
                 <div className="flex flex-col gap-2 mb-3">
-                  {afgekeurd && <Pil soort="afgekeurd" icon={AlertTriangle}>Uren afgekeurd, boek opnieuw</Pil>}
+                  {afgekeurd && <Pil soort="afgekeurd" icon={AlertTriangle}>Uren afgekeurd, dien opnieuw in</Pil>}
                   <button type="button" className={geboekt > 0 ? "md-btn-sec w-full" : "md-btn-primair w-full"} onClick={() => setBoekDag(geselecteerd)}>
                     <Clock size={20} strokeWidth={2} aria-hidden />
-                    {geboekt > 0 ? `Uren aanpassen (${fmtDuur(geboekt * 60)} geboekt)` : `Uren boeken${activeLid && !activeLid.is_self ? ` voor ${activeLid.full_name}` : ""}`}
+                    {geboekt > 0 ? `Uren wijzigen (${fmtDuur(geboekt * 60)} geboekt)` : `Uren boeken${activeLid && !activeLid.is_self ? ` voor ${activeLid.full_name}` : ""}`}
                   </button>
                 </div>
               );
@@ -156,7 +156,7 @@ export default function MonteurPlanningMaand() {
   );
 }
 
-function DagDetail({ groep }: { groep: LocatieGroep }) {
+function DagDetail({ groep, uurbasis }: { groep: LocatieGroep; uurbasis?: boolean }) {
   const vraag = useVraagPlanner();
   const r = groep.regels[0];
   const eind = groep.regels.map((x) => hhmm(x.eindtijd)).sort().at(-1);
@@ -167,11 +167,12 @@ function DagDetail({ groep }: { groep: LocatieGroep }) {
           {r.opdrachtgever_naam && <><OpdrachtgeverPunt kleur={opdrachtgeverKleur(r.opdrachtgever_rang)} />{r.opdrachtgever_naam} · </>}<span className="md-num">#{r.project_nummer} · {groep.start} – {eind}</span>
         </p>
         <h3 style={{ fontSize: 20, fontWeight: 500, margin: "4px 0 12px" }}>{groep.locatie ?? r.project_naam}</h3>
+        {uurbasis && <p style={{ fontSize: 13, color: "#C9DDF2", margin: "-6px 0 12px" }}>Werk op uurbasis · je uren boek je bij Uren</p>}
         {groep.locatie ? (
           <a className="md-btn-primair w-full" href={kaartenUrl(groep.locatie)} target="_blank" rel="noreferrer"><Navigation size={20} strokeWidth={2} /> Navigeer</a>
         ) : (
           <div className="rounded-2xl p-4" style={{ background: "#0A2440" }}>
-            <p style={{ fontSize: 15, color: "#C9DDF2", marginBottom: 10 }}>Geen adres in de planning</p>
+            <p style={{ fontSize: 15, color: "#C9DDF2", marginBottom: 10 }}>Er staat geen adres in de planning</p>
             <button type="button" className="md-btn-sec w-full" onClick={() => vraag(`Adres voor ${r.project_naam} op ${r.datum}`)}><MessageCircle size={18} strokeWidth={2} /> Vraag planner</button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import { UitleenInfo } from "@/components/planning/UitleenInfo";
@@ -225,7 +226,7 @@ export default function Planning() {
           const proj = projMap.get(d.project_id) || { naam: "Onbekend", nummer: "" };
           return { id: d.id, datum: d.datum, starttijd: d.starttijd?.slice(0, 5) || "07:00", eindtijd: d.eindtijd?.slice(0, 5) || "16:00", notitie: d.notitie || "", project_naam: (proj as any).naam, project_nummer: (proj as any).nummer, project_id: d.project_id, project_straat: null, project_postcode: null, project_stad: null, project_adres: null, activiteit: d.activiteit || null, activiteit_kleur: d.activiteit_kleur || null, collega_ids: d.collega_ids || null, week_opmerking: d.week_opmerking || null, werklocatie: d.werklocatie ?? ((d.contactpersoon || d.contact_telefoon) ? (proj as any)?.adres ?? null : null), contactpersoon: d.contactpersoon ?? null, contact_telefoon: d.contact_telefoon ?? null };
         }));
-        toast.info("📡 Offline — planning uit cache");
+        toast.info("Geen verbinding. Je ziet de laatst geladen planning.");
       }
     }
     setLoading(false);
@@ -265,7 +266,7 @@ export default function Planning() {
 
   function openUrenModal(item: PlanningItem, existing?: ExistingBoeking) {
     if (!magGeplandeDagBoeken(item.datum, today)) {
-      toast.error("Uren boeken kan pas op de geplande dag of daarna.");
+      toast.error("Uren indienen kan vanaf de geplande werkdag, niet eerder.");
       return;
     }
     setModalItem(item);
@@ -294,11 +295,11 @@ export default function Planning() {
   const saveUren = async (submitDirect: boolean) => {
     if (!queryProfileId || !modalItem) return;
     if (!magGeplandeDagBoeken(modalItem.datum, format(new Date(), "yyyy-MM-dd"))) {
-      toast.error("Uren boeken kan pas op de geplande dag of daarna.");
+      toast.error("Uren indienen kan vanaf de geplande werkdag, niet eerder.");
       return;
     }
     if (urenForm.uren <= 0 || urenForm.uren > boekbaarMaximum) {
-      toast.error(`Maximaal ${boekbaarMaximum} uur boekbaar. Laat de planning aanpassen voor extra uren.`);
+      toast.error(`Voor deze dag kun je nog maximaal ${boekbaarMaximum} uur indienen. Was het meer, laat dan eerst de planning aanpassen.`);
       return;
     }
     const planned = calcDefaultUren(modalItem.starttijd, modalItem.eindtijd);
@@ -313,8 +314,8 @@ export default function Planning() {
     const needsToelichting = diff > 0.5 || isOverwerk;
     if (needsToelichting && urenForm.toelichting.trim().length < 3) {
       toast.error(isOverwerk
-        ? "Overwerk boeken kan alleen met een toelichting"
-        : "Geef een korte toelichting op de afwijking");
+        ? "Vul een toelichting in bij overwerk."
+        : "Vul kort in waarom de uren afwijken van de planning.");
       return;
     }
     const beschrijving = diff > 0.5
@@ -345,10 +346,10 @@ export default function Planning() {
         .update(updatePayload)
         .eq("id", editingBoekingId);
       if (updErr) {
-        toast.error("Kon uren niet aanpassen: " + updErr.message);
+        toast.error(foutTekst(updErr, "De uren zijn niet gewijzigd. Probeer het opnieuw."));
         return;
       }
-      toast.success(submitDirect ? "Aangepast en opnieuw ingediend ✓" : "Uren aangepast");
+      toast.success(submitDirect ? "Uren gewijzigd en opnieuw ingediend" : "Uren gewijzigd");
       setShowUrenModal(false);
       setEditingBoekingId(null);
       setEditingBoekingStatus(null);
@@ -371,7 +372,7 @@ export default function Planning() {
       .select("id")
       .single();
     if (insertErr || !inserted) {
-      toast.error(insertErr?.message || "Kon uren niet opslaan");
+      toast.error(foutTekst(insertErr, "De uren zijn niet opgeslagen. Probeer het opnieuw."));
       return;
     }
     // Stap 2: bij direct indienen status updaten naar 'ingediend'
@@ -381,22 +382,23 @@ export default function Planning() {
         .update({ status: "ingediend" })
         .eq("id", inserted.id);
       if (updErr) {
-        toast.error("Opgeslagen als concept, indienen mislukt: " + updErr.message);
+        toast.error("De uren staan als concept opgeslagen, maar zijn niet ingediend. Open de boeking en dien ze opnieuw in.");
+        console.error("[Werkboek]", updErr);
         setShowUrenModal(false);
         fetchPlanning();
         return;
       }
     }
-    toast.success(submitDirect ? "Verstuurd voor akkoord ✓" : "Uren opgeslagen");
+    toast.success(submitDirect ? "Uren ingediend" : "Uren opgeslagen als concept");
     setShowUrenModal(false);
     fetchPlanning();
   };
 
   const statusConfig: Record<string, { bg: string; text: string; label: string }> = {
     concept: { bg: "var(--bg-surface-2)", text: "var(--text-muted)", label: "Nog niet ingediend" },
-    ingediend: { bg: "var(--warn-light)", text: "var(--warn-text)", label: "Wacht op akkoord" },
-    goedgekeurd: { bg: "var(--accent-light)", text: "var(--accent)", label: "Goedgekeurd ✓" },
-    afgekeurd: { bg: "var(--danger-light)", text: "var(--danger)", label: "Niet goedgekeurd" },
+    ingediend: { bg: "var(--warn-light)", text: "var(--warn-text)", label: "Wacht op goedkeuring" },
+    goedgekeurd: { bg: "var(--accent-light)", text: "var(--accent)", label: "Goedgekeurd" },
+    afgekeurd: { bg: "var(--danger-light)", text: "var(--danger)", label: "Afgekeurd" },
   };
 
   const vandaagInWeek = weekDates.some(d => format(d, "yyyy-MM-dd") === today);
@@ -416,14 +418,14 @@ export default function Planning() {
           <div style={{ fontSize: 40, marginBottom: 16 }}>⏳</div>
           <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)", marginBottom: 8 }}>Account nog niet actief</h2>
           <p className="text-sm" style={{ color: "var(--text-muted)", lineHeight: 1.6, marginBottom: 20 }}>
-            Je kunt je planning bekijken zodra je account door een manager is geverifieerd.
+            Je ziet je planning zodra een manager je account heeft goedgekeurd.
           </p>
           <button
             onClick={() => navigate("/onboarding-welkom")}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold"
             style={{ background: "var(--accent)", color: "var(--on-accent)", border: "none", cursor: "pointer" }}
           >
-            Naar onboarding →
+            Profiel afronden
           </button>
         </div>
       </PageShell>
@@ -441,8 +443,8 @@ export default function Planning() {
             <div style={{ margin: "0 20px 16px", padding: 16, borderRadius: 14, background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
               <EmptyState
                 icoon="👥"
-                titel="Geen monteurs gekoppeld"
-                subtitel="Zodra een manager monteurs aan jouw account koppelt, zie je hier hun planning."
+                titel="Nog geen monteurs gekoppeld"
+                subtitel="Zodra een manager monteurs aan je account koppelt, zie je hier hun planning."
               />
             </div>
           )}
@@ -714,7 +716,7 @@ export default function Planning() {
 
             {/* LOADING */}
             {loading && (
-              <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontFamily: 'Hanken Grotesk' }}>Planning laden...</div>
+              <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontFamily: 'Hanken Grotesk' }}>Planning laden…</div>
             )}
 
             {/* PLANNING LIST */}
@@ -958,13 +960,13 @@ export default function Planning() {
                                         const tooltip =
                                           boeking!.status === "goedgekeurd"
                                             ? (isManager
-                                                ? "Goedgekeurd. Als manager kun je deze boeking nog corrigeren — status gaat dan terug naar 'Wacht op akkoord'."
-                                                : "Goedgekeurd door manager — vergrendeld. Vraag de manager om het terug te zetten als er iets niet klopt.")
+                                                ? "Goedgekeurd. Als manager kun je deze boeking nog corrigeren. De status wordt dan weer 'Wacht op goedkeuring'."
+                                                : "Goedgekeurd. Wijzigen kan niet meer. Klopt er iets niet, vraag dan een manager om de goedkeuring terug te zetten.")
                                             : boeking!.status === "ingediend"
-                                              ? "Ingediend, wacht op goedkeuring. Tik om aan te passen — gaat dan terug naar concept of opnieuw indienen."
+                                              ? "Ingediend, wacht op goedkeuring. Tik om te wijzigen. Daarna sla je op als concept of dien je opnieuw in."
                                               : boeking!.status === "afgekeurd"
-                                                ? "Afgekeurd door manager. Tik om te corrigeren en opnieuw in te dienen."
-                                                : "Concept — nog niet ingediend. Tik om aan te passen of in te dienen.";
+                                                ? "Afgekeurd. Tik om de uren aan te passen en opnieuw in te dienen."
+                                                : "Concept, nog niet ingediend. Tik om te wijzigen of in te dienen.";
                                         const hint = isBewerkbaar ? "Aanpasbaar" : "Vergrendeld";
                                         return (
                                         <div style={{
@@ -1335,7 +1337,7 @@ export default function Planning() {
                       fontFamily: 'Hanken Grotesk',
                       lineHeight: 1.6,
                     }}>
-                      Je manager heeft de planning nog niet gepubliceerd voor deze week.
+                      Voor deze week is nog geen planning gepubliceerd.
                     </p>
                   </div>
                 )}
@@ -1749,8 +1751,8 @@ export default function Planning() {
                           color: 'var(--warn-text)',
                         }}>
                           {isOverwerk
-                            ? `Overwerk (+${(dagTotaal - 8).toFixed(1)}u boven de 8u-norm — dagtotaal ${dagTotaal.toFixed(1)}u)`
-                            : `Afwijking (${isMore ? '+' : ''}${delta.toFixed(1)}u — gepland ${planned}u)`}
+                            ? `Overwerk: ${(dagTotaal - 8).toFixed(1)} uur boven 8 uur (dagtotaal ${dagTotaal.toFixed(1)} uur)`
+                            : `Afwijking: ${isMore ? '+' : ''}${delta.toFixed(1)} uur (gepland ${planned} uur)`}
                         </span>
                       </div>
                       <p style={{
@@ -1761,17 +1763,17 @@ export default function Planning() {
                         lineHeight: 1.4,
                       }}>
                         {isOverwerk
-                          ? 'Je boekt meer dan 8 uur op deze dag. Een toelichting is verplicht om overwerk in te dienen.'
+                          ? 'Je boekt meer dan 8 uur op deze dag. Vul een toelichting in om het overwerk in te dienen.'
                           : `Geef een korte toelichting waarom je ${isMore ? 'meer' : 'minder'} uren boekt dan ingepland.`}
                       </p>
                       <textarea
                         value={urenForm.toelichting}
                         onChange={e => setUrenForm(f => ({ ...f, toelichting: e.target.value.slice(0, 300) }))}
                         placeholder={isOverwerk
-                          ? 'Bijv. spoedklus af moest, storing, uitloop wegens...'
+                          ? 'Bijvoorbeeld: storing, spoedklus moest af'
                           : isMore
-                            ? 'Bijv. extra werk uitgevoerd, uitloop wegens...'
-                            : 'Bijv. eerder klaar, kortere pauze...'}
+                            ? 'Bijvoorbeeld: extra werk uitgevoerd'
+                            : 'Bijvoorbeeld: eerder klaar'}
                         rows={2}
                         maxLength={300}
                         style={{
@@ -1826,7 +1828,7 @@ export default function Planning() {
                 />
                 <button
                   type="button"
-                  aria-label="Scroll naar Indienen"
+                  aria-label="Naar de knop Indienen"
                   onClick={() => {
                     const el = modalScrollRef.current;
                     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });

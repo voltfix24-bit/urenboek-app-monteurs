@@ -38,7 +38,7 @@ export default function MijnWeekproductie() {
         {!regel && <WeekKiezer weekStart={weekStart} thema="donker" onWeek={(w) => zet({ week: w, type: null })} />}
         {fout ? (
           <div className="md-groep p-4" role="alert">
-            <p style={{ fontSize: 15, marginBottom: 12 }}>Je weekproductie kon niet worden geladen.</p>
+            <p style={{ fontSize: 15, marginBottom: 12 }}>Je weekproductie kon niet worden geladen. Controleer je verbinding.</p>
             <button type="button" className="md-btn-sec w-full" onClick={() => { instelling.refetch(); refetch(); }}>Opnieuw proberen</button>
           </div>
         ) : !wp ? (
@@ -48,6 +48,7 @@ export default function MijnWeekproductie() {
         ) : (
           <WeekproductieOverzicht wp={wp} thema="donker" onKies={(t) => zet({ type: t })} />
         )}
+        {!fout && wp && !regel && <p style={{ fontSize: 13, lineHeight: 1.45, color: "#9DB8D6", padding: "0 4px" }}>Dit overzicht is alleen om te bekijken. Aantallen doorgeven of wijzigen doe je per klus bij Planning.</p>}
       </div>
     </MonteurShell>
   );

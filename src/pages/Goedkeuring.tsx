@@ -92,9 +92,9 @@ export default function Goedkeuring() {
     if (status === "concept") { update.approved_by = null; update.afkeur_reden = null; }
     if (!await mutate(supabase.from("uren_boekingen").update(update).eq("id", id))) return;
     toast.success(
-      status === "goedgekeurd" ? "Goedgekeurd!" :
-      status === "afgekeurd" ? "Afgekeurd" :
-      status === "ingediend" ? "Ingediend" :
+      status === "goedgekeurd" ? "Uren goedgekeurd" :
+      status === "afgekeurd" ? "Uren afgekeurd" :
+      status === "ingediend" ? "Uren ingediend" :
       "Teruggezet naar concept"
     );
     if (status === "goedgekeurd" && entry) {
@@ -109,12 +109,12 @@ export default function Goedkeuring() {
     const userEntries = entries.filter((e) => e.medewerker_id === medewerkerId && e.status === "ingediend");
     if (userEntries.length === 0) return;
     const userName = userEntries[0].full_name;
-    if (!window.confirm(`Alle ${userEntries.length} ingediende uren van ${userName} in week ${getISOWeek(weekStart)} goedkeuren?`)) return;
+    if (!window.confirm(`Alle ${userEntries.length} ingediende boekingen van ${userName} in week ${getISOWeek(weekStart)} goedkeuren?`)) return;
     const ids = userEntries.map((e) => e.id);
     if (!await mutate(supabase.from("uren_boekingen").update({ status: "goedgekeurd", approved_by: myProfileId }).in("id", ids))) return;
-    toast.success(`${userEntries.length} uren goedgekeurd voor ${userName}`, {
+    toast.success(`${userEntries.length} ${userEntries.length === 1 ? "boeking" : "boekingen"} van ${userName} goedgekeurd`, {
       action: {
-        label: "Order aanmaken →",
+        label: "Inkooporder maken",
         onClick: () => {
           const params = new URLSearchParams({
             medewerker: userEntries[0].medewerker_id,
@@ -168,7 +168,7 @@ export default function Goedkeuring() {
             <button className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)" }} onClick={() => updateStatus(entry.id, "ingediend")} title="Indienen">
               <Send className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             </button>
-            <button className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)" }} onClick={() => updateStatus(entry.id, "goedgekeurd")} title="Direct goedkeuren">
+            <button className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)" }} onClick={() => updateStatus(entry.id, "goedgekeurd")} title="Goedkeuren zonder indienen">
               <Check className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             </button>
           </>
@@ -195,7 +195,7 @@ export default function Goedkeuring() {
         )}
         {/* Delete (concept/afgekeurd only) */}
         {(entry.status === "concept" || entry.status === "afgekeurd") && (
-          <button className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--danger-light)" }} onClick={() => { if (confirm("Boeking verwijderen?")) deleteEntry(entry.id); }} title="Verwijderen">
+          <button className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--danger-light)" }} onClick={() => { if (confirm("Deze boeking verwijderen? Dit kan niet ongedaan worden gemaakt.")) deleteEntry(entry.id); }} title="Verwijderen">
             <Trash2 className="h-3.5 w-3.5" style={{ color: "var(--danger)" }} />
           </button>
         )}
@@ -239,7 +239,7 @@ export default function Goedkeuring() {
         )}
         {afkeurId === entry.id && (
           <div className="mt-2 space-y-2">
-            <textarea value={afkeurReden} onChange={e => setAfkeurReden(e.target.value)} placeholder="Reden voor afkeuring (verplicht)" rows={2} className="w-full px-3 py-2 rounded-xl text-sm resize-none" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
+            <textarea value={afkeurReden} onChange={e => setAfkeurReden(e.target.value)} placeholder="Reden van afkeuren (verplicht)" rows={2} className="w-full px-3 py-2 rounded-xl text-sm resize-none" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
             <div className="flex gap-2">
               <button onClick={() => afkeurReden.trim() ? updateStatus(afkeurId, "afgekeurd", afkeurReden.trim()) : toast.error("Vul een reden in")} className="flex-1 py-2 rounded-xl text-xs font-bold" style={{ background: "var(--danger)", color: "#fff" }}>Afkeuren</button>
               <button onClick={() => { setAfkeurId(null); setAfkeurReden(""); }} className="px-3 py-2 rounded-xl text-xs font-medium" style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)" }}>Annuleren</button>
@@ -276,7 +276,7 @@ export default function Goedkeuring() {
                 <button onClick={() => {
                   const ids = userEntries.filter(e => e.status === "concept").map(e => e.id);
                   mutate(supabase.from("uren_boekingen").update({ status: "ingediend" }).in("id", ids)).then(ok => {
-                    if (ok) { toast.success(`${ids.length} uren ingediend`); fetchEntries(); }
+                    if (ok) { toast.success(`${ids.length} ${ids.length === 1 ? "boeking" : "boekingen"} ingediend`); fetchEntries(); }
                   });
                 }} className="flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)", color: "var(--accent)" }}>
                   <Send className="h-3 w-3" /> Indienen
@@ -332,7 +332,7 @@ export default function Goedkeuring() {
       {loading ? (
         <ListSkeleton count={3} ItemSkeleton={GoedkeuringCardSkeleton} />
       ) : Object.keys(grouped).length === 0 ? (
-        <EmptyState icoon="✓" titel="Geen boekingen gevonden" subtitel="Geen uren in deze week met dit filter." />
+        <EmptyState icoon="✓" titel="Geen boekingen" subtitel="Geen uren in deze week met dit filter." />
       ) : (
         <>
           {/* Mobile: stacked cards */}
@@ -383,7 +383,7 @@ export default function Goedkeuring() {
                         <button onClick={() => {
                           const ids = grouped[selectedMonteur].filter(e => e.status === "concept").map(e => e.id);
                           mutate(supabase.from("uren_boekingen").update({ status: "ingediend" }).in("id", ids)).then(ok => {
-                            if (ok) { toast.success(`${ids.length} uren ingediend`); fetchEntries(); }
+                            if (ok) { toast.success(`${ids.length} ${ids.length === 1 ? "boeking" : "boekingen"} ingediend`); fetchEntries(); }
                           });
                         }} className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)", color: "var(--accent)" }}>
                           <Send className="h-3.5 w-3.5" /> Indienen
@@ -454,7 +454,7 @@ export default function Goedkeuring() {
                                 <tr>
                                   <td colSpan={6} className="px-4 pb-3">
                                     <div className="space-y-2">
-                                      <textarea value={afkeurReden} onChange={e => setAfkeurReden(e.target.value)} placeholder="Reden voor afkeuring (verplicht)" rows={2} className="w-full px-3 py-2 rounded-xl text-sm resize-none" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
+                                      <textarea value={afkeurReden} onChange={e => setAfkeurReden(e.target.value)} placeholder="Reden van afkeuren (verplicht)" rows={2} className="w-full px-3 py-2 rounded-xl text-sm resize-none" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }} />
                                       <div className="flex gap-2">
                                         <button onClick={() => afkeurReden.trim() ? updateStatus(afkeurId, "afgekeurd", afkeurReden.trim()) : toast.error("Vul een reden in")} className="px-4 py-2 rounded-xl text-xs font-bold" style={{ background: "var(--danger)", color: "#fff" }}>Afkeuren</button>
                                         <button onClick={() => { setAfkeurId(null); setAfkeurReden(""); }} className="px-3 py-2 rounded-xl text-xs font-medium" style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)" }}>Annuleren</button>
@@ -543,7 +543,7 @@ export default function Goedkeuring() {
     const ok = await mutate(supabase.from("uren_boekingen").update({ status: "goedgekeurd", approved_by: myProfileId }).in("id", ids));
     setBusyGroep(null);
     if (!ok) return;
-    toast.success(`${ids.length} uren goedgekeurd`);
+    toast.success(`${ids.length} ${ids.length === 1 ? "boeking" : "boekingen"} goedgekeurd`);
     fetchEntries();
   };
 
@@ -553,7 +553,7 @@ export default function Goedkeuring() {
     const ok = await mutate(supabase.from("uren_boekingen").update({ status: "afgekeurd", afkeur_reden: reden, approved_by: myProfileId }).in("id", ids));
     setBusyGroep(null);
     if (!ok) return;
-    toast.success("Weekstaat afgewezen");
+    toast.success("Uren van deze week afgekeurd");
     fetchEntries();
   };
 
@@ -564,7 +564,7 @@ export default function Goedkeuring() {
     const ok = await mutate(supabase.from("uren_boekingen").update({ status: "goedgekeurd", approved_by: myProfileId }).in("id", ids));
     setBusyGroep(null);
     if (!ok) return;
-    toast.success(`${bulkGroepen.length} weekstaten goedgekeurd`);
+    toast.success(`Uren van ${bulkGroepen.length} ${bulkGroepen.length === 1 ? "medewerker" : "medewerkers"} goedgekeurd`);
     fetchEntries();
   };
 
@@ -573,7 +573,7 @@ export default function Goedkeuring() {
     <PageShell>
       <PullToRefresh onRefresh={fetchEntries}>
       <div style={{ background: "var(--app-navy)", minHeight: "100dvh", paddingBottom: "calc(env(safe-area-inset-bottom, 34px) + 120px)" }}>
-        <MobileHeader showBrand={false} title="Weekstaten keuren" actions={
+        <MobileHeader showBrand={false} title="Uren beoordelen" actions={
           <button onClick={() => setShowBookModal(true)} style={{ background: "none", border: "none", cursor: "pointer", display: "flex" }}>
             <span className="material-symbols-outlined" style={{ fontSize: 22, color: "var(--accent)" }}>add_circle</span>
           </button>
@@ -584,7 +584,7 @@ export default function Goedkeuring() {
           <section className="w-full mx-auto flex items-start justify-between gap-4 flex-wrap" style={{ maxWidth: 700, marginBottom: 20 }}>
             <div>
               <h2 style={{ fontFamily: "Hanken Grotesk", fontWeight: 500, fontSize: 18, color: "var(--text-primary)", marginBottom: 2 }}>
-                {telIngediend} openstaand · {telGoedgekeurd} goedgekeurd
+                {telIngediend} te beoordelen · {telGoedgekeurd} goedgekeurd
               </h2>
               <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
                 {format(weekStart, "d MMM", { locale: nl })} t/m {format(weekEnd, "d MMM", { locale: nl })}
@@ -644,7 +644,7 @@ export default function Goedkeuring() {
 
           {/* LOADING */}
           {loading && (
-            <div style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>Laden...</div>
+            <div style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>Laden…</div>
           )}
 
           {/* WEEKSTAAT-KAARTEN */}
@@ -669,10 +669,10 @@ export default function Goedkeuring() {
           {!loading && zichtbareGroepen.length === 0 && (
             <EmptyState
               icoon="✓"
-              titel="Niets te keuren"
+              titel="Niets te beoordelen"
               subtitel={filter === "alle"
-                ? "Er zijn geen weekstaten in deze week."
-                : "Geen weekstaten met dit filter. Bekijk alle weekstaten."}
+                ? "Er zijn geen ingediende uren in deze week."
+                : "Geen uren met dit filter. Kies Alle om alles te zien."}
             />
           )}
         </main>
@@ -684,8 +684,8 @@ export default function Goedkeuring() {
             <div onClick={() => setAfkeurId(null)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.6)" }} />
             <div style={{ position: "relative", background: "var(--bg-surface)", borderRadius: "40px 40px 0 0", padding: "24px 24px 48px", borderTop: "1px solid var(--planning-border-soft)" }}>
               <div style={{ width: 48, height: 6, borderRadius: 9999, background: "var(--border-strong)", margin: "0 auto 24px" }} />
-              <h3 style={{ fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 20 }}>Reden van afwijzing</h3>
-              {["Onjuiste uren / project", "Dubbele boeking", "Geen omschrijving", "Anders..."].map((opt) => (
+              <h3 style={{ fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", marginBottom: 20 }}>Reden van afkeuren</h3>
+              {["Onjuiste uren of project", "Dubbele boeking", "Geen omschrijving", "Anders…"].map((opt) => (
                 <button key={opt} onClick={() => setAfkeurReden(opt)} style={{
                   width: "100%", padding: 16, borderRadius: 16,
                   background: afkeurReden === opt ? "var(--warn-light)" : "var(--bg-surface-2)",
@@ -699,7 +699,7 @@ export default function Goedkeuring() {
               <textarea
                 value={afkeurReden.startsWith("Onjuiste") || afkeurReden === "Dubbele boeking" || afkeurReden === "Geen omschrijving" ? "" : afkeurReden}
                 onChange={(e) => setAfkeurReden(e.target.value)}
-                placeholder="Toelichting (optioneel)..."
+                placeholder="Toelichting (niet verplicht)"
                 rows={3}
                 style={{ width: "100%", marginTop: 8, marginBottom: 16, padding: "12px 16px", borderRadius: 16, border: "1px solid var(--border)", background: "var(--app-navy)", color: "var(--text-primary)", fontFamily: "Hanken Grotesk", fontSize: 14, resize: "none", outline: "none", boxSizing: "border-box" }}
               />
@@ -708,13 +708,13 @@ export default function Goedkeuring() {
                 color: "#523700", fontFamily: "Hanken Grotesk", fontWeight: 800, fontSize: 15, textTransform: "uppercase",
                 letterSpacing: "0.1em", cursor: "pointer", marginBottom: 12,
               }}>
-                AFWIJZEN
+                Uren afkeuren
               </button>
               <button onClick={() => setAfkeurId(null)} style={{
                 width: "100%", height: 48, background: "transparent", border: "none",
                 color: "var(--text-muted)", fontFamily: "Hanken Grotesk", fontWeight: 700, fontSize: 13, textTransform: "uppercase", cursor: "pointer",
               }}>
-                ANNULEREN
+                Annuleren
               </button>
             </div>
           </div>
@@ -757,7 +757,7 @@ function ManagerBookModal({ weekStart, onClose, onSaved }: { weekStart: Date; on
   }, []);
 
   async function handleSubmit() {
-    if (!medId || !projectId) { toast.error("Selecteer medewerker en project"); return; }
+    if (!medId || !projectId) { toast.error("Kies eerst een medewerker en een project."); return; }
     setSaving(true);
     if (!await mutate(supabase.from("uren_boekingen").insert({
       medewerker_id: medId,
@@ -768,7 +768,7 @@ function ManagerBookModal({ weekStart, onClose, onSaved }: { weekStart: Date; on
       uren,
       status: "concept",
     }))) { setSaving(false); return; }
-    toast.success("Uren geboekt als concept");
+    toast.success("Uren opgeslagen als concept");
     setSaving(false);
     onSaved();
   }
@@ -783,7 +783,7 @@ function ManagerBookModal({ weekStart, onClose, onSaved }: { weekStart: Date; on
           <div>
             <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Medewerker</label>
             <select value={medId} onChange={e => setMedId(e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }}>
-              <option value="">Kies medewerker...</option>
+              <option value="">Kies een medewerker</option>
               {medewerkers.map(m => <option key={m.id} value={m.id}>{m.full_name}</option>)}
             </select>
           </div>
@@ -798,7 +798,7 @@ function ManagerBookModal({ weekStart, onClose, onSaved }: { weekStart: Date; on
           <div>
             <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Project</label>
             <select value={projectId} onChange={e => setProjectId(e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl text-sm" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }}>
-              <option value="">Kies project...</option>
+              <option value="">Kies een project</option>
               {projects.map(p => <option key={p.id} value={p.id}>{p.naam} ({p.nummer})</option>)}
             </select>
           </div>
@@ -832,7 +832,7 @@ function ManagerBookModal({ weekStart, onClose, onSaved }: { weekStart: Date; on
         </div>
 
         <button onClick={handleSubmit} disabled={saving || !medId || !projectId} className="w-full py-3.5 rounded-2xl text-sm font-bold transition-all disabled:opacity-40" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-          {saving ? "Opslaan..." : "Opslaan als concept"}
+          {saving ? "Opslaan…" : "Opslaan als concept"}
         </button>
       </div>
     </div>
@@ -911,7 +911,7 @@ function EditEntryModal({ entry, onClose, onSaved }: { entry: EntryWithProfile; 
         </div>
 
         <button onClick={handleSave} disabled={saving} className="w-full py-3.5 rounded-2xl text-sm font-bold transition-all disabled:opacity-40" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-          {saving ? "Opslaan..." : "Opslaan"}
+          {saving ? "Opslaan…" : "Opslaan"}
         </button>
       </div>
     </div>

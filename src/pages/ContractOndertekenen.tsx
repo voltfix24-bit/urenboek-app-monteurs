@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, Check, CheckCircle2, ChevronLeft, PencilLine, Send, type LucideIcon } from "lucide-react";
@@ -66,7 +67,7 @@ export default function ContractOndertekenen() {
           body: JSON.stringify({ token }),
         });
       } catch {
-        setError("Kan contract niet laden. Controleer je internetverbinding.");
+        setError("Het contract kon niet worden geladen. Controleer je internetverbinding en probeer het opnieuw.");
         setLoading(false);
         return;
       }
@@ -97,9 +98,9 @@ export default function ContractOndertekenen() {
               } catch { /* fall through */ }
             }
           }
-          setError("Deze link is verlopen of ongeldig");
+          setError("Deze link is verlopen of ongeldig. Vraag TerreVolt om een nieuwe link.");
         } else {
-          setError(data.error || "Er is een fout opgetreden");
+          setError(data.error || "Het contract kon niet worden geopend. Probeer het later opnieuw of vraag TerreVolt om een nieuwe link.");
         }
         setLoading(false);
         return;
@@ -145,7 +146,7 @@ export default function ContractOndertekenen() {
   }, []);
 
   async function verstuurCorrectie() {
-    if (correctieItems.length === 0) { toast.error("Selecteer wat er niet klopt"); return; }
+    if (correctieItems.length === 0) { toast.error("Kies eerst wat er niet klopt."); return; }
     setCorrectieSaving(true);
 
     try {
@@ -158,13 +159,13 @@ export default function ContractOndertekenen() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || "Fout bij versturen");
+        throw new Error(body.error || "De correctie is niet verstuurd. Probeer het opnieuw.");
       }
 
       setCorrectieVerstuurd(true);
       setShowCorrectie(false);
     } catch (err: any) {
-      toast.error(err.message || "Er ging iets mis");
+      toast.error(foutTekst(err, "Dit lukte niet. Controleer je verbinding en probeer het opnieuw."));
     }
     setCorrectieSaving(false);
   }
@@ -187,7 +188,7 @@ export default function ContractOndertekenen() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || "Fout bij ondertekenen");
+        throw new Error(body.error || "Het ondertekenen is niet gelukt. Probeer het opnieuw.");
       }
 
       const result = await res.json();
@@ -205,14 +206,14 @@ export default function ContractOndertekenen() {
       }
       setKlaar(true);
     } catch (err: any) {
-      toast.error(err.message || "Er ging iets mis");
+      toast.error(foutTekst(err, "Dit lukte niet. Controleer je verbinding en probeer het opnieuw."));
     }
     setSaving(false);
   }
 
   async function maakAccountAan() {
-    if (!wachtwoord || wachtwoord.length < 6) { toast.error("Wachtwoord moet minimaal 6 tekens zijn"); return; }
-    if (wachtwoord !== wachtwoord2) { toast.error("Wachtwoorden komen niet overeen"); return; }
+    if (!wachtwoord || wachtwoord.length < 6) { toast.error("Kies een wachtwoord van minimaal 6 tekens."); return; }
+    if (wachtwoord !== wachtwoord2) { toast.error("De twee wachtwoorden zijn niet gelijk."); return; }
 
     setRegistreren(true);
     try {
@@ -225,12 +226,12 @@ export default function ContractOndertekenen() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || "Fout bij registratie");
+        throw new Error(body.error || "Het account is niet aangemaakt. Probeer het opnieuw.");
       }
 
       setAccountAangemaakt(true);
     } catch (err: any) {
-      toast.error(err.message || "Er ging iets mis");
+      toast.error(foutTekst(err, "Dit lukte niet. Controleer je verbinding en probeer het opnieuw."));
     }
     setRegistreren(false);
   }
@@ -242,7 +243,7 @@ export default function ContractOndertekenen() {
   if (error) return (
     <MonteurKaal midden>
       <div className="flex flex-col gap-3">
-        <FoutBlok tekst={<><span className="block" style={{ fontWeight: 500 }}>Link ongeldig</span><span style={{ color: "#C9DDF2" }}>{error}</span></>} />
+        <FoutBlok tekst={<><span className="block" style={{ fontWeight: 500 }}>Deze link werkt niet</span><span style={{ color: "#C9DDF2" }}>{error}</span></>} />
         <Contact />
       </div>
     </MonteurKaal>
@@ -251,7 +252,7 @@ export default function ContractOndertekenen() {
   if (klaar && accountAangemaakt) return (
     <MonteurKaal midden>
       <div className="flex flex-col gap-4">
-        <Klaar titel="Account aangemaakt!" tekst="Je kunt nu inloggen in de TerreVolt app met je e-mailadres en wachtwoord." />
+        <Klaar titel="Account aangemaakt" tekst="Je kunt nu inloggen in TerreVolt Werkboek met je e-mailadres en wachtwoord." />
         <Link to="/login" className="md-btn-primair w-full">Inloggen <ArrowRight size={20} strokeWidth={2} aria-hidden /></Link>
         <Contact />
       </div>
@@ -263,17 +264,17 @@ export default function ContractOndertekenen() {
     return (
       <MonteurKaal>
         <div className="flex flex-col gap-5 pt-4">
-          <Klaar titel="Bedankt voor het ondertekenen!" tekst="TerreVolt BV ondertekent nu ook en je ontvangt het definitieve contract zodra dit klaar is." />
+          <Klaar titel="Je hebt ondertekend" tekst="TerreVolt B.V. moet nog ondertekenen. Daarna staat het definitieve contract in je profiel." />
           {kandidaatEmail && kandidaatId && (
             <form className="md-groep p-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (kanAanmaken) maakAccountAan(); }}>
               <div>
                 <h2 style={kop}>Maak je account aan</h2>
-                <p style={{ ...uitleg, marginTop: 4 }}>Kies een wachtwoord om in te loggen in de TerreVolt app. Hiermee kun je je uren registreren, planning bekijken en meer.</p>
+                <p style={{ ...uitleg, marginTop: 4 }}>Kies een wachtwoord voor TerreVolt Werkboek. Daarin bekijk je je planning en vul je per klus je uren of aantallen in.</p>
               </div>
               <Veld id="co-email" label="E-mailadres"><Invoer id="co-email" type="email" autoComplete="username" value={kandidaatEmail} readOnly disabled /></Veld>
               <Veld id="co-ww" label="Kies een wachtwoord" hint="Minimaal 6 tekens"><Invoer id="co-ww" type="password" autoComplete="new-password" value={wachtwoord} onChange={(e) => setWachtwoord(e.target.value)} /></Veld>
               <Veld id="co-ww2" label="Herhaal wachtwoord"><Invoer id="co-ww2" type="password" autoComplete="new-password" value={wachtwoord2} onChange={(e) => setWachtwoord2(e.target.value)} /></Veld>
-              <button type="submit" disabled={registreren || !kanAanmaken} className="md-btn-primair w-full">{registreren ? "Account aanmaken..." : "Account aanmaken"}</button>
+              <button type="submit" disabled={registreren || !kanAanmaken} className="md-btn-primair w-full">{registreren ? "Bezig…" : "Account aanmaken"}</button>
             </form>
           )}
           <Contact />
@@ -286,7 +287,7 @@ export default function ContractOndertekenen() {
   if (correctieVerstuurd && !showCorrectie) return (
     <MonteurKaal midden>
       <div className="flex flex-col gap-4">
-        <Klaar icon={Send} titel="Correctie verstuurd" tekst="TerreVolt heeft je bericht ontvangen en past het contract aan. Je ontvangt een nieuwe link zodra dit klaar is." />
+        <Klaar icon={Send} titel="Correctie verstuurd" tekst="Je bericht is naar TerreVolt gestuurd. Is het contract aangepast, dan krijg je een nieuwe link." />
         <Contact />
       </div>
     </MonteurKaal>
@@ -327,7 +328,7 @@ export default function ContractOndertekenen() {
           <div className="flex flex-col gap-4">
             <div>
               <h1 style={kop}>Wat klopt er niet?</h1>
-              <p style={{ ...uitleg, marginTop: 4 }}>Selecteer wat er aangepast moet worden. TerreVolt past het contract aan en stuurt je een nieuwe link.</p>
+              <p style={{ ...uitleg, marginTop: 4 }}>Kies wat er aangepast moet worden. Na de aanpassing krijg je van TerreVolt een nieuwe link.</p>
             </div>
             <div role="group" aria-label="Wat klopt er niet?" className="md-groep">
               {CORRECTIE_OPTIES.map((opt) => {
@@ -343,9 +344,9 @@ export default function ContractOndertekenen() {
               })}
             </div>
             <Veld id="co-toelichting" label="Toelichting: wat moet het zijn?" hint={<span className="md-num">{correctieToelichting.length}/2000</span>}>
-              <Tekstvak id="co-toelichting" value={correctieToelichting} onChange={(e) => setCorrectieToelichting(e.target.value)} placeholder="Bijv. mijn adres is Kerkstraat 12, 1234 AB Amsterdam" maxLength={2000} />
+              <Tekstvak id="co-toelichting" value={correctieToelichting} onChange={(e) => setCorrectieToelichting(e.target.value)} placeholder="Bijvoorbeeld: mijn adres is Kerkstraat 12, 1234 AB Amsterdam" maxLength={2000} />
             </Veld>
-            <button type="button" onClick={verstuurCorrectie} disabled={correctieSaving || correctieItems.length === 0} className="md-btn-primair w-full">{correctieSaving ? "Versturen..." : "Correctie versturen"}</button>
+            <button type="button" onClick={verstuurCorrectie} disabled={correctieSaving || correctieItems.length === 0} className="md-btn-primair w-full">{correctieSaving ? "Bezig…" : "Correctie versturen"}</button>
             <button type="button" onClick={() => { setShowCorrectie(false); setCorrectieItems([]); setCorrectieToelichting(""); }} className="md-btn-sec w-full"><ChevronLeft size={18} strokeWidth={2} aria-hidden /> Toch akkoord, ga terug</button>
           </div>
         )}
@@ -403,7 +404,7 @@ export default function ContractOndertekenen() {
             <p className="md-num" style={{ fontSize: 13, color: "#C9DDF2" }}>{contractData.onderteken_plaats}, {new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => setStap(2)} className="md-btn-sec flex-1"><ChevronLeft size={18} strokeWidth={2} aria-hidden /> Vorige</button>
-              <button type="button" onClick={ondertekenen} disabled={saving || !kanTekenen} className="md-btn-primair flex-1" style={{ minHeight: 48 }}>{saving ? "Ondertekenen..." : "Ondertekenen"}</button>
+              <button type="button" onClick={ondertekenen} disabled={saving || !kanTekenen} className="md-btn-primair flex-1" style={{ minHeight: 48 }}>{saving ? "Bezig…" : "Ondertekenen"}</button>
             </div>
           </div>
         )}

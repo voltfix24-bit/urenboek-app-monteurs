@@ -45,7 +45,7 @@ export class AppErrorBoundary extends Component<Props, State> {
       const summary = formatErrorSummary(this.state.error);
       if (isDonker()) {
         return (
-          <MonteurFoutScherm volledig tekst="De app heeft een fout ondervonden. Je gegevens zijn veilig. Probeer opnieuw te laden."
+          <MonteurFoutScherm volledig tekst="Werkboek liep vast. Wat je al had opgeslagen blijft bewaard. Laad de pagina opnieuw."
             details={<>{import.meta.env.DEV && this.state.error && <span className="block" style={{ color: '#FF9C9C' }}>{this.state.error.message}</span>}{summary && <span>{summary} · v{__APP_VERSION__}</span>}</>}
             acties={[
               { label: 'Opnieuw laden', onClick: this.handleReset, primair: true },
@@ -77,7 +77,7 @@ export class AppErrorBoundary extends Component<Props, State> {
             lineHeight: 1.5,
             marginBottom: 24,
           }}>
-            De app heeft een fout ondervonden. Je gegevens zijn veilig — probeer opnieuw te laden.
+            Werkboek liep vast. Wat je al had opgeslagen blijft bewaard. Laad de pagina opnieuw.
           </p>
           {import.meta.env.DEV && this.state.error && (
             <pre style={{
@@ -163,11 +163,11 @@ export class RouteErrorBoundary extends Component<Props, State> {
       const summary = formatErrorSummary(this.state.error);
       if (isDonker()) {
         return (
-          <MonteurFoutScherm tekst="Deze pagina kon niet worden geladen."
+          <MonteurFoutScherm tekst="Deze pagina kon niet worden geladen. Probeer het opnieuw of ververs Werkboek."
             details={summary ? <span>{summary} · v{__APP_VERSION__}</span> : undefined}
             acties={[
-              { label: 'Probeer opnieuw', onClick: () => this.setState({ hasError: false, error: null }), primair: true },
-              { label: 'App verversen', onClick: () => { void clearAppCachesAndReload('/'); } },
+              { label: 'Opnieuw proberen', onClick: () => this.setState({ hasError: false, error: null }), primair: true },
+              { label: 'Werkboek verversen', onClick: () => { void clearAppCachesAndReload('/'); } },
             ]} />
         );
       }
@@ -183,7 +183,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
           color: 'hsl(var(--foreground))',
         }}>
           <p style={{ fontSize: 14, opacity: 0.7 }}>
-            Deze pagina kon niet worden geladen.
+            Deze pagina kon niet worden geladen. Probeer het opnieuw of ververs Werkboek.
           </p>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <button
@@ -199,7 +199,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
                 cursor: 'pointer',
               }}
             >
-              Probeer opnieuw
+              Opnieuw proberen
             </button>
             <button
               onClick={() => { void clearAppCachesAndReload('/'); }}
@@ -214,7 +214,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
                 cursor: 'pointer',
               }}
             >
-              App verversen
+              Werkboek verversen
             </button>
           </div>
           {summary && (

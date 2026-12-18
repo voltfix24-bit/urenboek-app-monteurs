@@ -73,7 +73,7 @@ export function FinancienDesktop() {
     if (!id) { toast.error("Bedrijfsgegevens niet gevonden"); return; }
     const { error } = await supabase.from("bedrijfsgegevens")
       .update({ vaste_kosten_per_week: waarde }).eq("id", id);
-    if (error) { toast.error("Opslaan mislukt"); return; }
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
     toast.success(`Vaste kosten op €${waarde.toFixed(2)} per week gezet`);
     setVasteKosten(null);
     herladen();

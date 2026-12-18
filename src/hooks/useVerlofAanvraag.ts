@@ -66,7 +66,7 @@ export function useVerlofAanvraag() {
   // Pre-flight validatie: zelfde regels als de live-validatie, vlak vóór het request.
   // Geeft een specifieke foutmelding terug, of null als alles klopt.
   const valideerVoorVersturen = (): string | null => {
-    if (!profileId) return "Profiel niet geladen — herlaad de pagina.";
+    if (!profileId) return "Je profiel is nog niet geladen. Ververs de pagina en probeer het opnieuw.";
     if (!range?.from || !range?.to) return "Kies een start- en einddatum.";
     if (range.from < today) return "Startdatum mag niet in het verleden liggen.";
     if (range.to < range.from) return "Einddatum kan niet vóór de startdatum liggen.";
@@ -76,7 +76,7 @@ export function useVerlofAanvraag() {
     const dagen = differenceInCalendarDays(range.to, range.from) + 1;
     if (dagen < 1) return "Periode moet minimaal 1 dag zijn.";
     if (dagen > MAX_DAGEN) return `Maximaal ${MAX_DAGEN} dagen per aanvraag (nu ${dagen}).`;
-    if (!["vakantie", "verlof", "anders"].includes(type)) return "Ongeldig type verlof.";
+    if (!["vakantie", "verlof", "anders"].includes(type)) return "Kies een soort verlof.";
     return null;
   };
 
@@ -100,7 +100,7 @@ export function useVerlofAanvraag() {
     );
     setSending(false);
     if (ok) setSuccess(true);
-    else toast.error("Dat ging niet goed. Probeer het nog een keer.");
+    else toast.error("Je aanvraag is niet verstuurd. Controleer je verbinding en probeer het opnieuw.");
   };
 
   /** Keuze in de kalender, met dezelfde harde grenzen als bij versturen. */

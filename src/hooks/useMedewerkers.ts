@@ -49,7 +49,7 @@ export function useMedewerkers(options: UseMedewerkersOptions = {}) {
       .select("user_id, role");
 
     if (pErr || rErr) {
-      setError("Kon medewerkers niet laden");
+      setError("De medewerkers konden niet worden geladen. Ververs de pagina.");
       setLoading(false);
       return;
     }

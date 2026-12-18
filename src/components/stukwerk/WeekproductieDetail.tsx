@@ -40,7 +40,7 @@ function Klus({ e, thema }: { e: TypeKlus; thema: Thema }) {
         </div>
       )}
       {e.minder > 0 && blok(`${e.minder} minder. Reden: ${e.reden || "–"}`, "geel")}
-      {e.extra > 0 && blok(`${e.extra} extra. ${e.gemeld === true ? `Gemeld bij de uitvoerder van Circet: ${e.gemeldBij || "–"}.` : "Niet gemeld bij de uitvoerder, melding staat open."} ${MEERWERK[e.meerwerk]}`, "paars")}
+      {e.extra > 0 && blok(`${e.extra} extra. ${e.gemeld === true ? `Gemeld bij de uitvoerder van Circet: ${e.gemeldBij || "–"}.` : "Nog niet gemeld bij de uitvoerder van Circet; de monteur moet dat nog doen."} ${MEERWERK[e.meerwerk]}`, "paars")}
       {e.klus.planningVerwijderd && <p style={{ fontSize: 12, color: k.geel }}>De planning van deze klus is verwijderd; het geplande aantal is niet meer bekend.</p>}
       {e.geplandBijDoorgeven !== null && <p style={{ fontSize: 12, color: k.geel }}>Planning gewijzigd na doorgeven: was {e.geplandBijDoorgeven}, nu {e.gepland}.</p>}
       {e.klus.bijgewerktOp && e.uitgevoerd !== null && (
@@ -74,7 +74,7 @@ export function WeekproductieDetail({ regel, thema, metTitel = true }: { regel: 
         {regel.klussen.map((e) => <Klus key={e.klus.id} e={e} thema={thema} />)}
       </ul>
       <p style={{ fontSize: 12, lineHeight: 1.45, color: k.meta, padding: d ? "0 4px" : 0 }}>
-        Gemeld bij de uitvoerder is nog geen goedgekeurd meerwerk. Extra stuks tellen pas mee als kantoor akkoord geeft.
+        Gemeld bij de uitvoerder is nog geen goedgekeurd meerwerk. Extra stuks tellen pas mee na een meerwerkbesluit en akkoord van kantoor.
       </p>
     </div>
   );

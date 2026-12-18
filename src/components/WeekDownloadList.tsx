@@ -19,7 +19,7 @@ export function WeekDownloadList({ orders, toonNaam = false, toonBedrag = true }
     return (
       <div className="rounded-2xl p-3.5 text-center text-xs"
         style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", color: "var(--text-muted)" }}>
-        Weken laden...
+        Weken laden…
       </div>
     );
   }

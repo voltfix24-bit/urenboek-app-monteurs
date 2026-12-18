@@ -12,7 +12,7 @@ export function WachtwoordDonker({ onKlaar }: { onKlaar?: () => void }) {
       <Veld id="ww-herhaal" label="Herhaal nieuw wachtwoord">
         <Invoer id="ww-herhaal" type="password" autoComplete="new-password" value={w.confirmPw} onChange={(e) => w.setConfirmPw(e.target.value)} />
       </Veld>
-      <button type="submit" disabled={w.saving || !w.newPw || !w.confirmPw} className="md-btn-primair w-full">{w.saving ? "Bezig..." : "Wachtwoord wijzigen"}</button>
+      <button type="submit" disabled={w.saving || !w.newPw || !w.confirmPw} className="md-btn-primair w-full">{w.saving ? "Bezig…" : "Wachtwoord wijzigen"}</button>
     </form>
   );
 }

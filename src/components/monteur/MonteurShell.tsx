@@ -100,7 +100,7 @@ export function MonteurShell({ titel, children, nav, terug, terugLabel = "Terug"
   useDonkereOndergrond();
   const metNav = nav !== null;
   const kop = typeof titel === "string"
-    ? <div className="min-w-0"><h1 className="truncate" style={{ fontSize: 22, fontWeight: 500 }}>{titel}</h1>{sub && <p className="truncate" style={{ fontSize: 13, color: "#C9DDF2" }}>{sub}</p>}</div>
+    ? <div className="min-w-0"><h1 className="truncate" style={{ fontSize: "clamp(17px, 5.6vw, 22px)", fontWeight: 500 }}>{titel}</h1>{sub && <p className="truncate" style={{ fontSize: 13, color: "#C9DDF2" }}>{sub}</p>}</div>
     : titel;
   return (
     <div data-monteur-scherm className="monteur-dark min-h-screen relative flex flex-col" style={{ minHeight: "100dvh", paddingBottom: metNav && !vol ? "calc(64px + env(safe-area-inset-bottom, 0px) + 24px)" : metNav ? "calc(64px + env(safe-area-inset-bottom, 0px))" : 0 }}>

@@ -132,10 +132,10 @@ export function HandtekeningCanvas({ onSave, bestaande, readonly = false, hoogte
       {!readonly && (
         <div className="flex gap-2">
           <button type="button" onClick={wissen} className="ht-knop ht-wissen flex-1 py-2 rounded-lg text-xs font-medium" style={{ border: '1px solid var(--planning-border-soft)', color: 'var(--text-muted)', background: 'var(--bg-surface)' }}>
-            ✕ Wissen
+            Wissen
           </button>
           <button type="button" onClick={opslaan} className="ht-knop ht-gebruik flex-1 py-2 rounded-lg text-xs font-medium" style={{ background: isEmpty ? 'var(--bg-surface-2)' : 'var(--accent)', color: isEmpty ? 'var(--text-muted)' : 'var(--on-accent)', border: 'none', opacity: isEmpty ? 0.5 : 1 }} disabled={isEmpty}>
-            ✓ Handtekening gebruiken
+            Handtekening gebruiken
           </button>
         </div>
       )}

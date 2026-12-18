@@ -19,13 +19,13 @@ export const INKOOPORDER_STATUS_CONFIG: Record<string, {
     hint: "Gebruik dit document als basis voor je factuur aan TerreVolt BV.",
   },
   factuur_ontvangen: {
-    label: "Factuur ontvangen ✓",
+    label: "Factuur ontvangen",
     color: "var(--info)",
     bg: "rgba(110,155,255,0.1)",
     border: "rgba(110,155,255,0.3)",
   },
   betaald: {
-    label: "Betaald ✓",
+    label: "Betaald",
     color: "var(--accent)",
     bg: "rgba(63,255,139,0.1)",
     border: "rgba(63,255,139,0.3)",

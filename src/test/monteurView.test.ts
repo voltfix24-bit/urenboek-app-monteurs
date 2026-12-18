@@ -62,3 +62,19 @@ describe("uren boeken", () => {
     expect(geplandeUren({ starttijd: "07:00:00", eindtijd: "16:00:00" })).toBe(8);
   });
 });
+
+describe("weekKop (koppen in Uren)", () => {
+  it("noemt alleen de echte huidige en vorige week zo", async () => {
+    const { weekKop } = await import("@/lib/monteurView");
+    // Vrijdag 18 december 2026 valt in week 51.
+    expect(weekKop("2026-12-14", "2026-12-18")).toBe("Deze week · week 51");
+    expect(weekKop("2026-12-07", "2026-12-18")).toBe("Vorige week · week 50");
+  });
+  it("toont na bladeren het weeknummer in plaats van Deze of Vorige week", async () => {
+    const { weekKop } = await import("@/lib/monteurView");
+    expect(weekKop("2026-11-30", "2026-12-18")).toBe("Week 49");
+    expect(weekKop("2026-12-21", "2026-12-18")).toBe("Week 52");
+    expect(weekKop("2026-12-28", "2026-12-18")).toBe("Week 53");
+    expect(weekKop("2027-01-04", "2026-12-18")).toBe("Week 1");
+  });
+});

@@ -32,7 +32,7 @@ export function PlanningStatusTab({ projectId }: Props) {
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <p className="text-sm py-8 text-center" style={{ color: "var(--text-muted)" }}>Laden...</p>;
+  if (loading) return <p className="text-sm py-8 text-center" style={{ color: "var(--text-muted)" }}>Laden…</p>;
 
   const isDef = status?.is_definitief || false;
 
@@ -52,7 +52,7 @@ export function PlanningStatusTab({ projectId }: Props) {
             {status?.definitief_door_naam && <>door {status.definitief_door_naam}</>}
           </p>
         ) : (
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>Planning nog niet gepubliceerd. Monteurs kunnen de planning nog niet inzien.</p>
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>De planning is nog niet gepubliceerd. Monteurs zien hem pas na publiceren.</p>
         )}
 
         <button onClick={() => navigate(`/manager-planning?project=${projectId}`)} className="w-full py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 text-white" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))" }}>

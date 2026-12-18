@@ -407,7 +407,7 @@ export async function generateForecastPdf(projectId: string) {
     w.document.write(html);
     w.document.close();
   } else {
-    alert("Pop-ups zijn geblokkeerd. Sta pop-ups toe om de PDF te downloaden.");
+    alert("De browser blokkeert pop-ups. Sta pop-ups toe voor deze pagina en probeer het opnieuw.");
   }
 }
 

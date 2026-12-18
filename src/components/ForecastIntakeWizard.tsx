@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { X, Minus, Plus, Zap, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2, AlertTriangle, RotateCcw, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -160,7 +161,7 @@ export function ForecastIntakeWizard({ projectId, project, onClose, onComplete }
   const merkConfigs = rmuConfigs.filter(c => c.merk === answers.rmu_merk);
 
   const handleSave = async () => {
-    if (tarievenFout || specCodes.length === 0) { toast.error("Tarieven niet beschikbaar — forecast niet opgeslagen."); return; }
+    if (tarievenFout || specCodes.length === 0) { toast.error("De tarieven zijn niet beschikbaar. De forecast is niet opgeslagen."); return; }
     setSaving(true);
     try {
       // Bug fix 1: check existing forecast and reuse/replace
@@ -198,10 +199,10 @@ export function ForecastIntakeWizard({ projectId, project, onClose, onComplete }
         if (error) throw error;
       }
       await supabase.from("projects").update({ intake_gedaan: true, rmu_merk: answers.rmu_merk, rmu_configuratie_id: answers.rmu_configuratie_id } as any).eq("id", projectId);
-      toast.success(existing ? "Forecast bijgewerkt!" : "Forecast aangemaakt!");
+      toast.success(existing ? "Forecast bijgewerkt" : "Forecast aangemaakt");
       onComplete();
     } catch (e: any) {
-      toast.error(e.message || "Fout bij opslaan");
+      toast.error(foutTekst(e, "Opslaan lukte niet. Probeer het opnieuw."));
     } finally {
       setSaving(false);
     }
@@ -404,7 +405,7 @@ export function ForecastIntakeWizard({ projectId, project, onClose, onComplete }
             {isProvisiorium && (
               <div className="flex gap-2 p-3 rounded-r-xl" style={{ background: "var(--warn-light)", borderLeft: "3px solid var(--warn-text)" }}>
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "var(--warn-text)" }} />
-                <p className="text-xs font-medium" style={{ color: "var(--warn-text)" }}>Provisorium — vul eindsluitingen handmatig in. Niet automatisch afgeleid.</p>
+                <p className="text-xs font-medium" style={{ color: "var(--warn-text)" }}>Provisorium: vul de eindsluitingen zelf in. Ze worden niet automatisch berekend.</p>
               </div>
             )}
             <NumberStepper value={answers.ms_moffen} onChange={v => set({ ms_moffen: v })} max={20} label="MS moffen" tarief={getSpec("R410010")?.tarief} eenheid="st" hint="Binnen het station" />

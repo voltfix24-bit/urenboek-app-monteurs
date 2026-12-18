@@ -99,7 +99,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
         body: { origin: regel.startlocatie, destination: regel.project_adres },
       });
       if (error || !data || (data as any).error) {
-        toast.error((data as any)?.error || "Afstand berekenen mislukt — vul handmatig in");
+        toast.error((data as any)?.error || "De afstand kon niet worden berekend. Vul hem zelf in.");
         return;
       }
       const retour = roundKilometers((data as any).retour_km);
@@ -108,7 +108,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
         : r));
       toast.success(`Afstand berekend: ${retour} km retour`);
     } catch {
-      toast.error("Afstand berekenen mislukt — vul handmatig in");
+      toast.error("De afstand kon niet worden berekend. Vul hem zelf in.");
     } finally {
       setBerekenenId(null);
     }
@@ -268,7 +268,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
     const vanD = vanArg ?? van;
     const totD = totArg ?? tot;
     if (!medewerker || !vanD || !totD) return;
-    if (vanD > totD) { toast.error("Van-datum moet vóór tot-datum liggen"); return; }
+    if (vanD > totD) { toast.error("De begindatum moet vóór de einddatum liggen."); return; }
     setLoadingBoekingen(true);
     try {
       // Bepaal of geselecteerde medewerker een onderaannemer is → dan ook uren van zijn monteurs meenemen
@@ -448,7 +448,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
       // Veilig ordernummer via DB-functie (geen race condition)
       const { data: nummerData, error: nummerError } = await supabase.rpc("next_inkooporder_nummer");
       if (nummerError || !nummerData) {
-        toast.error("Kon ordernummer niet genereren");
+        toast.error("Er kon geen ordernummer worden gemaakt. Probeer het opnieuw.");
         return;
       }
       const orderNummer = nummerData as string;
@@ -475,7 +475,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
       } as any).select("id").single();
 
       if (error || !order) {
-        toast.error("Fout bij aanmaken inkooporder");
+        toast.error("De inkooporder is niet aangemaakt. Probeer het opnieuw.");
         return;
       }
 
@@ -529,7 +529,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
         if (regelsError.code === "23505") {
           toast.error("Een of meer uren staan al op een andere inkooporder");
         } else {
-          toast.error("Fout bij toevoegen regels");
+          toast.error("De regels zijn niet toegevoegd. Probeer het opnieuw.");
         }
         return;
       }
@@ -622,7 +622,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
               if (!sel?.is_onderaannemer) return null;
               return (
                 <div className="rounded-xl p-2.5 text-[11px]" style={{ background: T.primarySoft, border: `1px solid ${T.borderActive}`, color: T.primary }}>
-                  Onderaannemer geselecteerd — uren van {sel.full_name} én zijn {sel.monteur_count ?? 0} monteur(s) worden in deze order verzameld.
+                  Onderaannemer gekozen: de uren van {sel.full_name} én zijn {sel.monteur_count ?? 0} monteur(s) komen samen op deze order.
                 </div>
               );
             })()}
@@ -806,7 +806,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
                         {b.uren_mismatch && (
                           <div className="pl-6 flex items-start gap-1 text-[10px]" style={{ color: T.warn }}>
                             <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
-                            <span>Ploegleden hebben afwijkende uren. Ploeguren is op het maximum gezet — controleer en pas zo nodig handmatig aan.</span>
+                            <span>De ploegleden hebben niet dezelfde uren. De ploeguren staan nu op het hoogste aantal. Controleer dit en pas het zo nodig aan.</span>
                           </div>
                         )}
                       </label>
@@ -942,7 +942,7 @@ export function InkooporderWizard({ open, medewerkers, profileId, initial, onClo
               <div className="flex items-start gap-2 p-2.5 rounded-xl" style={{ background: T.warnSoft, border: `1px solid ${T.warnBorder}` }}>
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: T.warn }} />
                 <span className="text-[11px]" style={{ color: T.warn }}>
-                  Deze monteur heeft nog geen KVK-nummer. De PDF wordt incompleet.
+                  Deze monteur heeft nog geen KvK-nummer. Dat ontbreekt dan ook op de pdf.
                 </span>
               </div>
             )}

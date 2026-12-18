@@ -92,10 +92,10 @@ export function classifyPasskeyError(err: unknown): PasskeyFoutSoort {
 }
 
 export const PASSKEY_FOUTTEKST: Record<PasskeyFoutSoort, string> = {
-  geannuleerd: "Geannuleerd.",
+  geannuleerd: "Inloggen met passkey gestopt.",
   geen_passkey: "Geen passkey gevonden voor dit account. Log in met je wachtwoord.",
   al_geregistreerd: "Dit toestel heeft al een passkey voor dit account.",
-  domein: "Passkeys werken alleen in de officiële app.",
-  verificatie: "Passkey kon niet worden gecontroleerd. Probeer het opnieuw.",
-  server: "Passkey lukte niet. Probeer het later opnieuw of log in met je wachtwoord.",
+  domein: "Een passkey werkt alleen in TerreVolt Werkboek zelf, niet in een voorbeeldweergave.",
+  verificatie: "De passkey kon niet worden gecontroleerd. Probeer het opnieuw.",
+  server: "Inloggen met passkey lukte niet. Probeer het later opnieuw of log in met je wachtwoord.",
 };

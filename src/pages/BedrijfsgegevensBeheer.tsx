@@ -102,7 +102,7 @@ export default function BedrijfsgegevensBeheer() {
     const e: Record<string, string> = {};
     if (!form.bedrijfsnaam.trim()) e.bedrijfsnaam = "Verplicht";
     if (form.kvk_nummer && !/^\d{8}$/.test(form.kvk_nummer.trim())) e.kvk_nummer = "8 cijfers vereist";
-    if (form.btw_nummer && !/^NL\d{9}B\d{2}$/.test(form.btw_nummer.trim())) e.btw_nummer = "Format: NL123456789B01";
+    if (form.btw_nummer && !/^NL\d{9}B\d{2}$/.test(form.btw_nummer.trim())) e.btw_nummer = "Vul in als NL123456789B01";
     if (form.iban) {
       const clean = form.iban.replace(/\s/g, "");
       if (!/^NL[A-Z0-9]+$/.test(clean)) e.iban = "Moet beginnen met NL";
@@ -132,9 +132,9 @@ export default function BedrijfsgegevensBeheer() {
       updated_at: new Date().toISOString(),
       updated_by: profileId,
     } as any).eq("id", bedrijf.id);
-    if (error) { toast.error("Fout bij opslaan"); setSaving(false); return; }
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); setSaving(false); return; }
     invalidateBedrijfCache();
-    toast.success("Bedrijfsgegevens opgeslagen ✓");
+    toast.success("Bedrijfsgegevens opgeslagen");
     setSaving(false);
   };
 
@@ -153,7 +153,7 @@ export default function BedrijfsgegevensBeheer() {
 
         <main className="px-4 py-4 space-y-4" style={{ maxWidth: 640, margin: "0 auto" }}>
           <div>
-            <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>TerreVolt Bedrijfsgegevens</h2>
+            <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>Bedrijfsgegevens TerreVolt</h2>
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Deze gegevens verschijnen op alle inkooporders en facturen</p>
           </div>
 
@@ -204,9 +204,9 @@ export default function BedrijfsgegevensBeheer() {
               <div className="space-y-3">
                 <Field label="KVK-nummer" hint="8 cijfers" value={form.kvk_nummer} onChange={v => set("kvk_nummer", v)} placeholder="98495976" mono />
                 {errors.kvk_nummer && <p className="text-[10px]" style={{ color: "var(--danger)" }}>⚠ {errors.kvk_nummer}</p>}
-                <Field label="BTW-nummer" hint="Format: NL123456789B01" value={form.btw_nummer} onChange={v => set("btw_nummer", v)} placeholder="NL868519522B01" mono />
+                <Field label="BTW-nummer" hint="Vul in als NL123456789B01" value={form.btw_nummer} onChange={v => set("btw_nummer", v)} placeholder="NL868519522B01" mono />
                 {errors.btw_nummer && <p className="text-[10px]" style={{ color: "var(--danger)" }}>⚠ {errors.btw_nummer}</p>}
-                <Field label="IBAN" hint="Format: NL49INGB0113028776" value={form.iban} onChange={v => set("iban", v)} placeholder="NL49INGB0113028776" mono />
+                <Field label="IBAN" hint="Vul in als NL49INGB0113028776" value={form.iban} onChange={v => set("iban", v)} placeholder="NL49INGB0113028776" mono />
                 {errors.iban && <p className="text-[10px]" style={{ color: "var(--danger)" }}>⚠ {errors.iban}</p>}
                 <Field label="IBAN tenaamstelling" value={form.iban_naam} onChange={v => set("iban_naam", v)} placeholder="TerreVolt B.V." />
                 <NumberField label="Betalingstermijn (dagen)" value={form.betalingstermijn} onChange={v => set("betalingstermijn", v)} />
@@ -239,7 +239,7 @@ export default function BedrijfsgegevensBeheer() {
 
           {/* Save button */}
           <button onClick={save} disabled={saving} className="w-full py-3 rounded-2xl text-sm font-bold disabled:opacity-50" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))", color: "#fff" }}>
-            {saving ? "Opslaan..." : "Opslaan"}
+            {saving ? "Opslaan…" : "Opslaan"}
           </button>
 
           {/* Last updated */}

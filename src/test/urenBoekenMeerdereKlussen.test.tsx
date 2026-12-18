@@ -84,8 +84,8 @@ describe("uren boeken bij meerdere klussen op één dag", () => {
     const tweede = screen.getByRole("button", { name: /Kabelstraat 8/ });
     fireEvent.click(tweede);
     expect(tweede).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Boek 4:00 uur" }));
-    expect(await screen.findByText("Verstuurd")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "4:00 uur indienen" }));
+    expect(await screen.findByText("Uren ingediend")).toBeInTheDocument();
     expect(state.inserts).toHaveLength(1);
     expect(state.inserts[0]).toMatchObject({ project_id: "project-b", datum, uren: 4 });
     expect(state.updates).toContainEqual({ status: "ingediend" });
@@ -94,9 +94,9 @@ describe("uren boeken bij meerdere klussen op één dag", () => {
   it("opent na een ingediende eerste boeking automatisch de nog te boeken klus", async () => {
     toon([boeking("project-a", "ingediend")]);
     expect(screen.getByRole("button", { name: /Kabelstraat 8/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("4:00 geboekt")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Boek 4:00 uur" }));
-    expect(await screen.findByText("Verstuurd")).toBeInTheDocument();
+    expect(screen.getByText("4:00 ingediend")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "4:00 uur indienen" }));
+    expect(await screen.findByText("Uren ingediend")).toBeInTheDocument();
     expect(state.inserts[0]).toMatchObject({ project_id: "project-b", uren: 4 });
   });
 
@@ -112,8 +112,8 @@ describe("uren boeken namens een ploeglid (onderaannemer)", () => {
   it("boekt de geplande uren op naam van het gekozen ploeglid", async () => {
     state.ploeglid = true;
     toon([]);
-    fireEvent.click(screen.getByRole("button", { name: "Boek 4:00 uur" }));
-    expect(await screen.findByText("Verstuurd")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "4:00 uur indienen" }));
+    expect(await screen.findByText("Uren ingediend")).toBeInTheDocument();
     expect(state.inserts).toHaveLength(1);
     expect(state.inserts[0]).toMatchObject({ medewerker_id: "ploeglid-2", project_id: "project-a", uren: 4 });
   });
@@ -123,10 +123,10 @@ describe("uren boeken namens een ploeglid (onderaannemer)", () => {
     toon([boeking("project-b", "ingediend")]);
     fireEvent.click(screen.getByRole("button", { name: "15 minuten meer" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Uitloop" } });
-    fireEvent.click(screen.getByRole("button", { name: "Boek 4:15 uur" }));
+    fireEvent.click(screen.getByRole("button", { name: "4:15 uur indienen" }));
     await Promise.resolve();
     expect(state.inserts).toHaveLength(0);
     expect(state.updates).toHaveLength(0);
-    expect(screen.queryByText("Verstuurd")).toBeNull();
+    expect(screen.queryByText("Uren ingediend")).toBeNull();
   });
 });

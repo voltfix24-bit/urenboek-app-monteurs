@@ -228,7 +228,7 @@ export default function IntakeRegelBeheer() {
   function startNew() { setEditId("new"); setEditForm({ ...emptyRegel, volgorde: (regels.length + 1) * 10 }); setIsNew(true); }
 
   async function saveEdit() {
-    if (!editForm.spec_code || !editForm.label || !editForm.trigger_type) { toast.error("Vul verplichte velden in"); return; }
+    if (!editForm.spec_code || !editForm.label || !editForm.trigger_type) { toast.error("Vul de verplichte velden in."); return; }
     const data: any = {
       actief: editForm.actief, volgorde: editForm.volgorde, trigger_type: editForm.trigger_type,
       trigger_veld: editForm.trigger_veld || null, trigger_waarde: editForm.trigger_waarde || null,
@@ -240,11 +240,11 @@ export default function IntakeRegelBeheer() {
     };
     if (isNew) {
       const { error } = await supabase.from("intake_regels").insert(data);
-      if (error) { toast.error("Fout bij toevoegen"); return; }
+      if (error) { toast.error("Toevoegen lukte niet. Probeer het opnieuw."); return; }
       toast.success("Regel toegevoegd");
     } else {
       const { error } = await supabase.from("intake_regels").update(data).eq("id", editId);
-      if (error) { toast.error("Fout bij opslaan"); return; }
+      if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
       toast.success("Regel opgeslagen");
     }
     setEditId(null); fetchRegels();
@@ -294,7 +294,7 @@ export default function IntakeRegelBeheer() {
       <div>
         <label className="text-[10px] uppercase tracking-wider block mb-1" style={{ color: "var(--text-muted)" }}>Wanneer:</label>
         <select value={findSituatieIndex(editForm)} onChange={e => handleSituatieChange(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl text-sm" style={inputStyle}>
-          <option value={-1}>Kies een situatie...</option>
+          <option value={-1}>Kies een situatie…</option>
           {SITUATIE_OPTIES.map((o, i) => "disabled" in o
             ? <option key={i} disabled className="font-bold">{o.label}</option>
             : <option key={i} value={i}>{o.label}</option>
@@ -308,7 +308,7 @@ export default function IntakeRegelBeheer() {
           const spec = SPEC_CODES.find(s => s.code === e.target.value);
           setEditForm(f => ({ ...f, spec_code: e.target.value, label: spec?.omschrijving || f.label || "" }));
         }} className="w-full px-3 py-2 rounded-xl text-sm" style={inputStyle}>
-          <option value="">Kies spec code...</option>
+          <option value="">Kies spec code…</option>
           {SPEC_CODES.map(s => <option key={s.code} value={s.code}>{s.code} — {s.omschrijving} ({s.eenheid})</option>)}
         </select>
       </div>
@@ -321,7 +321,7 @@ export default function IntakeRegelBeheer() {
         <div className="flex items-end">
           <label className="flex items-center gap-2 text-sm pb-2" style={{ color: "var(--text-primary)" }}>
             <input type="checkbox" checked={editForm.aanpasbaar} onChange={e => setEditForm(f => ({ ...f, aanpasbaar: e.target.checked }))} style={{ accentColor: "var(--accent)" }} />
-            Aanpasbaar in wizard
+            Aan te passen in de intake
           </label>
         </div>
       </div>
@@ -351,7 +351,7 @@ export default function IntakeRegelBeheer() {
 
       <div>
         <label className="text-[10px] uppercase tracking-wider block mb-1" style={{ color: "var(--text-muted)" }}>Waarschuwing (optioneel):</label>
-        <textarea value={editForm.waarschuwing || ""} onChange={e => setEditForm(f => ({ ...f, waarschuwing: e.target.value }))} rows={2} className="w-full px-3 py-2 rounded-xl text-sm resize-none" style={inputStyle} placeholder="Toon een waarschuwing in de wizard als deze regel getriggerd wordt" />
+        <textarea value={editForm.waarschuwing || ""} onChange={e => setEditForm(f => ({ ...f, waarschuwing: e.target.value }))} rows={2} className="w-full px-3 py-2 rounded-xl text-sm resize-none" style={inputStyle} placeholder="Toon een waarschuwing in de intake als deze regel van toepassing is" />
       </div>
 
       <div className="flex gap-2 pt-1">
@@ -389,7 +389,7 @@ export default function IntakeRegelBeheer() {
             const spec = SPEC_CODES.find(s => s.code === e.target.value);
             setEditForm(f => ({ ...f, spec_code: e.target.value, label: spec?.omschrijving || f.label || "" }));
           }} className="w-full px-2 py-1.5 rounded-lg text-xs mt-0.5" style={inputStyle}>
-            <option value="">Kies...</option>
+            <option value="">Kies…</option>
             {SPEC_CODES.map(s => <option key={s.code} value={s.code}>{s.code} — {s.omschrijving}</option>)}
           </select>
         </div>
@@ -430,8 +430,8 @@ export default function IntakeRegelBeheer() {
         <header className="mobile-safe-header mobile-header-wrap flex items-center gap-3 px-6 lg:px-10 pt-6 pb-4">
           <button onClick={() => navigate(-1)} className="w-8 h-8 rounded-lg flex items-center justify-center lg:hidden" style={{ background: "var(--bg-surface-2)" }}><ArrowLeft className="h-4 w-4" style={{ color: "var(--text-muted)" }} /></button>
           <div className="flex-1">
-            <h1 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>Intake regelmotor</h1>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Beheer de automatische forecast logica</p>
+            <h1 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>Intake-instellingen</h1>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Regels waarmee de forecast automatisch wordt gevuld</p>
           </div>
           {/* View toggle */}
           <div className="flex rounded-lg overflow-hidden" style={{ border: "1px solid var(--planning-border-soft)" }}>
@@ -456,7 +456,7 @@ export default function IntakeRegelBeheer() {
         {/* ─── Simulator ─── */}
         {showSim && (
           <div className="mx-6 lg:mx-10 mb-4 rounded-[14px] p-4 space-y-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
-            <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>🧪 Scenario testen</p>
+            <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Scenario testen</p>
             <div className="space-y-3">
               <div>
                 <p className="text-xs font-medium mb-1.5" style={{ color: "var(--text-muted)" }}>Wat voor case?</p>

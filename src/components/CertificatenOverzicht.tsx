@@ -135,10 +135,10 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
                     <span className="font-semibold truncate">{w.label}</span>
                     <span className="shrink-0 font-bold" style={{ color: w.dagen < 0 ? "var(--danger)" : "var(--warn-text)" }}>
                       {w.dagen < 0
-                        ? `${Math.abs(w.dagen)} dgn verlopen`
+                        ? `${Math.abs(w.dagen)} ${Math.abs(w.dagen) === 1 ? "dag" : "dagen"} verlopen`
                         : w.dagen === 0
                           ? "vandaag"
-                          : `nog ${w.dagen} dgn`}
+                          : `nog ${w.dagen} ${w.dagen === 1 ? "dag" : "dagen"}`}
                     </span>
                   </Tag>
                 );
@@ -159,7 +159,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
                   color: "var(--accent)",
                 }}
               >
-                Verlengen / nieuwe upload
+                Verlengen of nieuw bewijs toevoegen
               </button>
             )}
           </div>
@@ -197,7 +197,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
                     {cfg.kortLabel || cfg.label}
                   </p>
                   <p className="text-[11px]" style={{ color: "var(--warn-text)", fontWeight: 600 }}>
-                    Ontbreekt — tik om toe te voegen
+                    Ontbreekt. Tik om toe te voegen
                   </p>
                 </div>
                 {canEdit && (
@@ -236,7 +236,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
               onClick={() => setDetailType(cfg.type)}
               className="w-full text-left p-3 rounded-xl transition-colors hover:brightness-110 active:scale-[0.99]"
               style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)" }}
-              aria-label={`${cfg.kortLabel || cfg.label} — details bekijken`}
+              aria-label={`${cfg.kortLabel || cfg.label}, details bekijken`}
             >
               <div className="flex items-center justify-between gap-2 mb-1">
                 <p className="text-sm font-semibold flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
@@ -252,7 +252,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
                         color: "var(--accent)",
                         border: "1px solid var(--accent-border)",
                       }}
-                      title={`${items.length} registraties`}
+                      title={`${items.length} ${items.length === 1 ? "registratie" : "registraties"}`}
                     >
                       {items.length}×
                     </span>
@@ -352,7 +352,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
             open={!!cfg}
             onClose={() => setDetailType(null)}
             title={cfg ? (cfg.kortLabel || cfg.label) : ""}
-            ariaLabel="Certificaat details"
+            ariaLabel="Details van het certificaat"
           >
             {cfg && (
               <div className="space-y-3 pb-2">
@@ -454,7 +454,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
                                   border: "none",
                                 }}
                               >
-                                ⛔ Verlopen bewijs
+                                Verlopen bewijs
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </button>
                             )}
@@ -548,7 +548,7 @@ export default function CertificatenOverzicht({ certificaten, toonToevoegen, med
                       border: "1px solid var(--accent-border)",
                     }}
                   >
-                    Bewerken / nieuwe upload toevoegen
+                    Bewerken of nieuw bewijs toevoegen
                   </button>
                 )}
               </div>

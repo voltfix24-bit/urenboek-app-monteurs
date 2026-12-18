@@ -1,3 +1,4 @@
+import { INKOOPORDER_STATUS_CONFIG } from "@/lib/inkooporderStatus";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -221,7 +222,7 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
             type: "inkooporder" as const,
             id: o.id,
             title: o.order_nummer || "Order",
-            subtitle: o.status ? `Status: ${o.status}` : "Inkooporder",
+            subtitle: o.status ? `Inkooporder · ${INKOOPORDER_STATUS_CONFIG[o.status]?.label ?? o.status}` : "Inkooporder",
             path: `${base}?focus=${encodeURIComponent(o.id)}`,
           }));
         })());
@@ -263,7 +264,7 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
       setResults(flat);
       setActiveIndex(flat.length > 0 ? 0 : -1);
     } catch (e) {
-      if (myReq === reqIdRef.current) setError("Zoeken mislukt. Probeer opnieuw.");
+      if (myReq === reqIdRef.current) setError("Zoeken lukte niet. Probeer het opnieuw.");
     } finally {
       if (myReq === reqIdRef.current) setLoading(false);
     }

@@ -26,7 +26,7 @@ export function ManagerMaandPlanning() {
         <h2 className="capitalize font-semibold" style={{ color: "var(--text-primary)" }}>{format(maand, "MMMM yyyy", { locale: nl })}</h2>
         <button type="button" aria-label="Volgende maand" className="flex items-center justify-center" style={{ width: 48, height: 48 }} onClick={() => { setMaand(addMonths(maand, 1)); setDag(null); }}><ChevronRight /></button>
       </div>
-      {isError && <p className="text-sm p-2">Laden mislukt. <button className="underline" onClick={() => refetch()}>Opnieuw</button></p>}
+      {isError && <p className="text-sm p-2">De planning kon niet worden geladen. <button className="underline" onClick={() => refetch()}>Opnieuw</button></p>}
       <div className="grid grid-cols-7 text-center text-xs mb-1" style={{ color: "var(--text-muted)" }}>{["ma", "di", "wo", "do", "vr", "za", "zo"].map((d) => <span key={d}>{d}</span>)}</div>
       <div className="grid grid-cols-7 gap-y-1" aria-busy={isLoading}>
         {dagen.map((d) => {

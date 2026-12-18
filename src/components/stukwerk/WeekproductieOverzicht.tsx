@@ -69,7 +69,7 @@ function Samenvatting({ wp, thema, kantoor }: { wp: Weekproductie; thema: Thema;
   const onbekend = wp.onbekendeKlussen ? ` · ${wp.onbekendeKlussen} ${wp.onbekendeKlussen === 1 ? "klus" : "klussen"} zonder bekend aantal` : "";
   if (!kantoor) return (
     <div className="flex flex-col gap-2" style={{ background: k.vlak, borderRadius: 16, padding: "12px 14px" }}>
-      <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Doorgegeven</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.klussenDoorgegeven} van {wp.klussenTotaal} klussen</span></div>
+      <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Doorgegeven</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.klussenDoorgegeven} van {wp.klussenTotaal} {wp.klussenTotaal === 1 ? "klus" : "klussen"}</span></div>
       {balk}
       <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Akkoord kantoor</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.uitgevoerd === null ? "–" : `${wp.akkoord} van ${wp.uitgevoerd} stuks`}</span></div>
       {onbekend && <p style={{ fontSize: 12, color: k.geel }}>{onbekend.slice(3)}</p>}
@@ -161,7 +161,7 @@ export function WeekproductieOverzicht({ wp, thema, kantoor = false, gekozen = n
   return (
     <div className="flex flex-col" style={{ gap: d ? 12 : 14 }}>
       {wp.klussenTotaal === 0 ? (
-        <div style={{ background: k.vlak, border: d ? "none" : `1px solid ${k.lijn}`, borderRadius: 16, padding: 18, fontSize: 14, color: k.sec, textAlign: d ? "center" : "left" }}>Geen Circet-werk gepland in deze week</div>
+        <div style={{ background: k.vlak, border: d ? "none" : `1px solid ${k.lijn}`, borderRadius: 16, padding: 18, fontSize: 14, color: k.sec, textAlign: d ? "center" : "left" }}>Geen stukwerk gepland in deze week</div>
       ) : (
         <>
           <Samenvatting wp={wp} thema={thema} kantoor={kantoor} />

@@ -147,7 +147,7 @@ export default function MonteurProfiel() {
     return (
       <MonteurShell titel="Profiel">
         <div className="md-groep p-4 mt-4 flex flex-col gap-3">
-          <p style={{ fontSize: 15 }}>Je profiel kon niet worden geladen.</p>
+          <p style={{ fontSize: 15 }}>Je profiel kon niet worden geladen. Controleer je verbinding.</p>
           <button type="button" className="md-btn-sec" onClick={() => profielQ.refetch()}>Opnieuw proberen</button>
           <button type="button" className="md-btn-sec" style={{ color: "#FF9A9D" }} onClick={signOut}>Uitloggen</button>
         </div>
@@ -216,9 +216,9 @@ export default function MonteurProfiel() {
         <section className="mt-3 flex flex-col gap-2.5" style={{ background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)", borderRadius: 18, padding: "14px 16px" }}>
           <div>
             <p style={{ fontSize: 15, fontWeight: 500, color: GEEL }}>Account nog niet actief</p>
-            <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 2 }}>Vul je gegevens aan en rond je onboarding af.</p>
+            <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 2 }}>Vul je gegevens aan en rond je profiel af. Daarna keurt een manager je account goed.</p>
           </div>
-          <button type="button" className="md-geel w-full" style={{ height: 48, borderRadius: 12, fontSize: 15, fontWeight: 500 }} onClick={() => navigate("/onboarding-welkom")}>Naar onboarding</button>
+          <button type="button" className="md-geel w-full" style={{ height: 48, borderRadius: 12, fontSize: 15, fontWeight: 500 }} onClick={() => navigate("/onboarding-welkom")}>Profiel afronden</button>
         </section>
       )}
 
@@ -252,19 +252,19 @@ export default function MonteurProfiel() {
 
       <Groep kop="Werk">
         <Rij icon={Award} titel="Certificaten en aanwijzingen" onClick={() => openDeel("certificaten")}
-          meta={<span style={{ color: certInfo.toon === "ok" ? "#9DB8D6" : certInfo.toon === "verlopen" ? "#FF9A9D" : GEEL }}>{certInfo.toon === "leeg" ? "Nog niets toegevoegd · VCA, aanwijzing LS/MS" : certInfo.tekst}</span>}
+          meta={<span style={{ color: certInfo.toon === "ok" ? "#9DB8D6" : certInfo.toon === "verlopen" ? "#FF9A9D" : GEEL }}>{certInfo.toon === "leeg" ? "Nog niets toegevoegd · bijvoorbeeld VCA of een aanwijzing" : certInfo.tekst}</span>}
           rechts={certInfo.toon === "leeg" ? <span style={{ fontSize: 13, fontWeight: 500, color: GROEN }}>Toevoegen</span> : certInfo.toon !== "ok" ? <AlertTriangle size={18} strokeWidth={2} color={certInfo.toon === "verlopen" ? "#FF9A9D" : GEEL} aria-hidden /> : undefined}
           chevron={certInfo.toon !== "leeg"} />
         <Rij icon={FileText} titel="Contract" meta={<span style={{ color: contractLetOp ? GEEL : "#9DB8D6" }}>{contractQ.isLoading ? "Laden…" : contractTekst}</span>} onClick={() => openDeel("contract")} chevron />
         <Rij icon={CalendarOff} titel="Vaste vrije dagen" meta={vrijeDagen.length ? DAG_VOLGORDE.filter((d) => vrijeDagen.includes(d)).map((d) => DAGEN_LABEL[d]).join(", ") : "Geen"} onClick={() => setBlad({ soort: "vrijedagen" })} chevron />
-        {heeftStukwerk && <Rij icon={ListChecks} iconKleur="#C9C4FF" titel={stukwerkNaam ? `Stukwerk voor ${stukwerkNaam}` : "Stukwerk"} meta="Stuks doorgeven doe je bij Planning" />}
+        {heeftStukwerk && <Rij icon={ListChecks} iconKleur="#C9C4FF" titel={stukwerkNaam ? `Stukwerk voor ${stukwerkNaam}` : "Stukwerk"} meta="Aantallen doorgeven doe je per klus bij Planning" />}
       </Groep>
 
       <Groep kop={zzpTitel}>
         <Rij icon={Building2} titel={profiel.bedrijfsnaam || zzpTitel} onClick={() => setBlad({ soort: "zzp" })} chevron
-          meta={zzpCompleet ? "KvK en IBAN ingevuld" : <span style={{ color: GEEL }}>Vul aan om inkooporders te kunnen ontvangen</span>}
-          rechts={<Pil soort={zzpCompleet ? "goedgekeurd" : "niet_geboekt"}>{zzpCompleet ? "Compleet" : "Incompleet"}</Pil>} />
-        <Rij icon={Receipt} titel="Mijn inkooporders" meta="Bekijk je orders en PDF's" onClick={() => navigate("/mijn-orders")} chevron />
+          meta={zzpCompleet ? "KvK en IBAN ingevuld" : <span style={{ color: GEEL }}>Nodig voordat kantoor een inkooporder kan maken</span>}
+          rechts={<Pil soort={zzpCompleet ? "goedgekeurd" : "niet_geboekt"}>{zzpCompleet ? "Compleet" : "Niet compleet"}</Pil>} />
+        <Rij icon={Receipt} titel="Mijn inkooporders" meta="Je inkooporders en de pdf's" onClick={() => navigate("/mijn-orders")} chevron />
       </Groep>
 
       <h2 className="md-kop">Afwezig</h2>
@@ -277,7 +277,7 @@ export default function MonteurProfiel() {
         </button>
       </div>
       <div className="md-groep mt-2">
-        {afwezigQ.isError ? <p style={{ padding: "12px 14px", fontSize: 13, color: GEEL }}>Afwezigheid kon niet worden geladen.</p>
+        {afwezigQ.isError ? <p style={{ padding: "12px 14px", fontSize: 13, color: GEEL }}>Je afwezigheid kon niet worden geladen. Probeer het later opnieuw.</p>
           : !(afwezigQ.data ?? []).length ? <p style={{ padding: "12px 14px", fontSize: 13, color: "#9DB8D6" }}>{afwezigQ.isLoading ? "Laden…" : "Geen afwezigheid gepland"}</p>
           : afwezigQ.data!.map((a) => {
             const soort = AFWEZIG[a.type] ?? { label: "Afwezig", icon: CalendarOff };
@@ -292,13 +292,13 @@ export default function MonteurProfiel() {
           rechts={passkeyStatus === "beschikbaar" && passkeys === 0 ? <span style={{ fontSize: 13, fontWeight: 500, color: GROEN }}>Aanzetten</span> : undefined}
           chevron={!(passkeyStatus === "beschikbaar" && passkeys === 0)} />
         <Rij icon={KeyRound} titel="Wachtwoord wijzigen" onClick={() => setBlad({ soort: "wachtwoord" })} chevron />
-        {canShowInstallPrompt() && <Rij icon={Smartphone} titel="Zet Urenboek op je beginscherm" onClick={triggerInstallPrompt} chevron />}
+        {canShowInstallPrompt() && <Rij icon={Smartphone} titel="Zet Werkboek op je beginscherm" onClick={triggerInstallPrompt} chevron />}
       </Groep>
 
       <button type="button" onClick={() => setBlad({ soort: "uitloggen" })} className="w-full flex items-center justify-center gap-2 mt-6" style={{ height: 52, borderRadius: 14, border: "1px solid #4A6F96", fontSize: 15, fontWeight: 500, color: "#FF9A9D" }}>
         <LogOut size={18} strokeWidth={2} aria-hidden />Uitloggen
       </button>
-      <p className="text-center" style={{ fontSize: 13, color: "#9DB8D6", padding: "12px 0 8px" }}>Urenboek · TerreVolt</p>
+      <p className="text-center" style={{ fontSize: 13, color: "#9DB8D6", padding: "12px 0 8px" }}>TerreVolt Werkboek</p>
 
       {blad?.soort === "gegeven" && (
         <GegevenSheet key={blad.nr} velden={blad.velden} stappen={blad.stappen} waarden={profiel} onOpslaan={bewaar} onClose={() => setBlad(null)} />

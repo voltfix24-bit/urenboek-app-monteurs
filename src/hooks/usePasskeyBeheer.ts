@@ -77,7 +77,7 @@ export function usePasskeyBeheer(userId: string | null | undefined) {
       if (soort === "geannuleerd") toast(PASSKEY_FOUTTEKST.geannuleerd); else toast.error(PASSKEY_FOUTTEKST[soort]);
       return;
     }
-    toast.success("Passkey toegevoegd.");
+    toast.success("Passkey toegevoegd");
     await laad(gen);
   });
 
@@ -86,7 +86,7 @@ export function usePasskeyBeheer(userId: string | null | undefined) {
     if (!n) return;
     const { error } = await supabase.auth.passkey.update({ passkeyId: id, friendlyName: n });
     if (!(await geldig(gen))) return;
-    if (error) { toast.error("Naam wijzigen mislukt. De passkey zelf blijft werken."); return; }
+    if (error) { toast.error("De naam is niet gewijzigd. De passkey zelf blijft werken."); return; }
     setBewerkId(null);
     await laad(gen);
   });
@@ -96,8 +96,8 @@ export function usePasskeyBeheer(userId: string | null | undefined) {
     if (vraag && !window.confirm("Deze passkey verwijderen?")) return;
     const { error } = await supabase.auth.passkey.delete({ passkeyId: id });
     if (!(await geldig(gen))) return;
-    if (error) { toast.error("Verwijderen mislukt."); return; }
-    toast.success("Passkey verwijderd.");
+    if (error) { toast.error("De passkey is niet verwijderd. Probeer het opnieuw."); return; }
+    toast.success("Passkey verwijderd");
     await laad(gen);
   });
 

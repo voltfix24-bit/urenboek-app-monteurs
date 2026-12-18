@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,8 +94,8 @@ export default function ContractAanmaken() {
   };
 
   async function versturen() {
-    if (!uurtarief || parseFloat(uurtarief) <= 0) { toast.error("Vul een geldig uurtarief in"); return; }
-    if (!otKvk) { toast.error("KVK-nummer opdrachtnemer is verplicht"); return; }
+    if (!uurtarief || parseFloat(uurtarief) <= 0) { toast.error("Vul een geldig uurtarief in."); return; }
+    if (!otKvk) { toast.error("Vul het KvK-nummer van de opdrachtnemer in."); return; }
 
     setSaving(true);
     try {
@@ -123,21 +124,21 @@ export default function ContractAanmaken() {
         body: { contract_id: contract!.id },
       });
       if (tokenErr || !tokenResp?.token) {
-        throw new Error(tokenErr?.message || "Kon ondertekentoken niet aanmaken");
+        throw new Error(tokenErr?.message || "De link om te ondertekenen kon niet worden gemaakt. Probeer het opnieuw.");
       }
       const ondertekeningsLink = `${window.location.origin}/contract/ondertekenen/${tokenResp.token}`;
 
       // Update kandidaat status
       await supabase.from("kandidaten").update({ status: "uitgenodigd" }).eq("id", kandidaatId!);
 
-      toast.success("Contract verstuurd ✓");
+      toast.success("Contract klaargezet. Stuur de link zelf naar de kandidaat.");
       toast.info(
         <div className="space-y-1">
-          <p className="text-xs font-semibold">Ondertekeningslink:</p>
+          <p className="text-xs font-semibold">Link om te ondertekenen:</p>
           <div className="flex items-center gap-2">
             <code className="text-[10px] break-all flex-1" style={{ color: "var(--accent)" }}>{ondertekeningsLink}</code>
             <button
-              onClick={() => { navigator.clipboard.writeText(ondertekeningsLink); toast.success("Link gekopieerd ✓"); }}
+              onClick={() => { navigator.clipboard.writeText(ondertekeningsLink); toast.success("Link gekopieerd"); }}
               className="shrink-0 px-2 py-1 rounded text-[10px] font-medium"
               style={{ background: "var(--accent)", color: "var(--on-accent)" }}>
               Kopieer
@@ -148,7 +149,7 @@ export default function ContractAanmaken() {
       );
       navigate("/kandidaten");
     } catch (err) {
-      toast.error("Fout bij versturen");
+      toast.error(foutTekst(err, "Het contract is niet klaargezet. Probeer het opnieuw."));
       console.error(err);
     }
     setSaving(false);
@@ -273,7 +274,7 @@ export default function ContractAanmaken() {
           </div>
 
           <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
-            <SectieHeader>Contract preview</SectieHeader>
+            <SectieHeader>Voorbeeld van het contract</SectieHeader>
             <div className="max-h-[400px] overflow-y-auto pr-2 space-y-3 text-xs" style={{ color: "var(--text-muted)" }}>
               <p><strong>Opdrachtgever:</strong> {contractData.og_naam}, {contractData.og_adres}</p>
               <p><strong>Opdrachtnemer:</strong> {contractData.ot_handelsnaam || contractData.ot_naam}, {contractData.ot_adres}</p>
@@ -291,7 +292,7 @@ export default function ContractAanmaken() {
 
           <div className="rounded-xl p-3" style={{ background: "rgba(110,155,255,0.1)", border: "1px solid rgba(110,155,255,0.3)" }}>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              ℹ Na het versturen ontvangt {kandidaat.voornaam} een ondertekeningslink (geldig 7 dagen).
+              Na het klaarzetten krijg je een link om te ondertekenen (7 dagen geldig). Stuur die zelf naar {kandidaat.voornaam}. Werkboek verstuurt geen e-mail.
             </p>
           </div>
 
@@ -300,7 +301,7 @@ export default function ContractAanmaken() {
             <button onClick={versturen} disabled={saving}
               className="flex-1 py-3 rounded-xl text-sm font-semibold"
               style={{ background: "var(--accent)", color: "var(--on-accent)", opacity: saving ? 0.6 : 1 }}>
-              {saving ? "Versturen..." : "Contract versturen →"}
+              {saving ? "Versturen…" : "Contract klaarzetten en link maken"}
             </button>
           </div>
         </div>

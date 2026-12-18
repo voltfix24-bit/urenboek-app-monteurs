@@ -128,11 +128,11 @@ function NieuweMedewerkersSection({ navigate }: { navigate: (p: string) => void 
             </div>
             <div>
               <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{m.full_name}</p>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: "var(--accent-light)", color: "var(--accent)", border: "1px solid var(--accent-border)" }}>Klaar voor verificatie</span>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: "var(--accent-light)", color: "var(--accent)", border: "1px solid var(--accent-border)" }}>Profiel afgerond, wacht op controle</span>
             </div>
           </div>
           <button onClick={() => navigate("/medewerkers")} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold" style={{ background: "var(--accent-light)", color: "var(--accent)", border: "1px solid var(--accent-border)" }}>
-            Verifiëren →
+            Controleren
           </button>
         </div>
       ))}
@@ -253,7 +253,7 @@ export default function Dashboard() {
                       <span className="material-symbols-outlined" style={{ fontSize: 20, color: "#523700", fontVariationSettings: "'FILL' 1" }}>priority_high</span>
                     </div>
                     <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "Hanken Grotesk", color: "var(--warn-text)" }}>
-                      {pendingCount} weekstaten wachten op goedkeuring
+                      {pendingCount} {pendingCount === 1 ? "week met uren wacht" : "weken met uren wachten"} op beoordeling
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 4, background: "var(--warn-text)", borderRadius: 9999, padding: "6px 14px" }}>
@@ -299,7 +299,7 @@ export default function Dashboard() {
                       // Stukwerk wordt in stuks doorgegeven en is dus nooit "geen uren".
                       const chipColor = m.stukwerk ? "var(--text-muted)" : hasBoeking ? "var(--accent)" : "var(--warn-text)";
                       const chipBg = m.stukwerk ? "var(--bg-surface-2)" : hasBoeking ? "var(--accent-light)" : "var(--warn-light)";
-                      const chipLabel = m.stukwerk ? "STUKWERK" : hasBoeking ? `${m.boeking.uren}u GEBOEKT` : "GEEN UREN";
+                      const chipLabel = m.stukwerk ? "STUKWERK" : hasBoeking ? `${m.boeking.uren} UUR GEBOEKT` : "NOG GEEN UREN";
                       const initials = m.naam?.split(" ").map((n: string) => n[0]).slice(0, 2).join("") || "XX";
                       return (
                         <div key={m.id} style={{ background: "var(--bg-surface)", borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -330,7 +330,7 @@ export default function Dashboard() {
                 <section style={{ marginBottom: 24 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                     <span style={{ fontSize: 10, fontWeight: 700, fontFamily: "Hanken Grotesk", textTransform: "uppercase", letterSpacing: "0.2em", color: "var(--text-muted)" }}>
-                      GOEDKEURINGEN ({pendingCount})
+                      UREN BEOORDELEN ({pendingCount})
                     </span>
                     <button onClick={() => navigate("/goedkeuring")} style={{ background: "none", border: "none", cursor: "pointer" }}>
                       <span className="material-symbols-outlined" style={{ fontSize: 20, color: "var(--text-muted)" }}>arrow_forward</span>
@@ -365,7 +365,7 @@ export default function Dashboard() {
                   </div>
                   {afkeurId && (
                     <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                      <input value={afkeurReden} onChange={ev => setAfkeurReden(ev.target.value)} placeholder="Reden voor afkeuring..." autoFocus onKeyDown={ev => ev.key === "Enter" && handleReject()}
+                      <input value={afkeurReden} onChange={ev => setAfkeurReden(ev.target.value)} placeholder="Reden van afkeuren" autoFocus onKeyDown={ev => ev.key === "Enter" && handleReject()}
                         style={{ flex: 1, padding: "10px 14px", borderRadius: 12, fontSize: 13, background: "var(--bg-surface)", border: "1px solid var(--danger-border)", color: "var(--text-primary)", fontFamily: "Hanken Grotesk", outline: "none" }}
                       />
                       <button onClick={handleReject} style={{ padding: "10px 16px", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#fff", background: "var(--danger)", border: "none", cursor: "pointer", fontFamily: "Hanken Grotesk" }}>Afkeuren</button>
@@ -433,12 +433,12 @@ export default function Dashboard() {
                 </section>
               )}
 
-              {/* PROJECTEN MARGE */}
+              {/* MARGE PER PROJECT */}
               {projectsWithMarge.length > 0 && (
                 <section style={{ marginBottom: 24 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                     <span style={{ fontSize: 10, fontWeight: 700, fontFamily: "Hanken Grotesk", textTransform: "uppercase", letterSpacing: "0.2em", color: "var(--text-muted)" }}>
-                      PROJECTEN MARGE
+                      MARGE PER PROJECT
                     </span>
                     <button onClick={() => navigate("/projecten")} style={{ background: "none", border: "none", cursor: "pointer" }}>
                       <span className="material-symbols-outlined" style={{ fontSize: 20, color: "var(--text-muted)" }}>arrow_forward</span>
@@ -510,7 +510,7 @@ export default function Dashboard() {
               {expiringCerts.length > 0 && (
                 <section style={{ marginBottom: 24 }}>
                   <span style={{ fontSize: 10, fontWeight: 700, fontFamily: "Hanken Grotesk", textTransform: "uppercase", letterSpacing: "0.2em", color: "var(--warn-text)", display: "block", marginBottom: 12 }}>
-                    CERTIFICATEN VERLOPEN
+                    VERLOPEN CERTIFICATEN
                   </span>
                   <div style={{ background: "var(--bg-surface)", borderRadius: 16, overflow: "hidden" }}>
                     {expiringCerts.map((c: any, i: number) => {
@@ -538,8 +538,8 @@ export default function Dashboard() {
               {pendingEntries.length === 0 && verlofAanvragen.length === 0 && todayPlanning.length === 0 && projectsWithMarge.length === 0 && (
                 <div style={{ textAlign: "center", padding: "48px 20px", background: "var(--bg-surface)", borderRadius: 16 }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 40, color: "var(--accent)", marginBottom: 8, display: "block", fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-                  <p style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", fontFamily: "Hanken Grotesk", marginBottom: 4 }}>Alles bijgewerkt</p>
-                  <p style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "Hanken Grotesk" }}>Geen openstaande items</p>
+                  <p style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", fontFamily: "Hanken Grotesk", marginBottom: 4 }}>Alles is afgehandeld</p>
+                  <p style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "Hanken Grotesk" }}>Er staat niets open</p>
                 </div>
               )}
             </>

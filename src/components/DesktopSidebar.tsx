@@ -37,15 +37,15 @@ const MANAGER_GROEPEN: NavGroep[] = [
     ],
   },
   {
-    label: "Uren",
+    label: "Registratie en controle",
     items: [
-      { path: "/goedkeuring", icon: CheckCircle, label: "Goedkeuring", badgeKey: "openGoedkeuringen" },
+      { path: "/goedkeuring", icon: CheckCircle, label: "Uren beoordelen", badgeKey: "openGoedkeuringen" },
       { path: "/overuren", icon: AlertTriangle, label: "Overuren", badgeKey: "openOveruren" },
-      { path: "/rapportage", icon: BarChart3, label: "Rapportage" },
+      { path: "/rapportage", icon: BarChart3, label: "Urenrapport" },
       { path: "/inkooporders", icon: Receipt, label: "Inkooporders", badgeKey: "openOrders" },
       { path: "/beheer/tarieven", icon: Euro, label: "Tarieven" },
       { path: "/financien", icon: Wallet, label: "Financiën" },
-      { path: "/stukwerk", icon: Boxes, label: "Stukwerk" },
+      { path: "/stukwerk", icon: Boxes, label: "Stukwerk Circet" },
     ],
   },
   {
@@ -135,7 +135,7 @@ export function DesktopSidebar({ badges }: DesktopSidebarProps) {
         {/* Top section — always visible */}
         <div className="shrink-0 px-5 py-5">
           <button onClick={() => navigate(permissies.zietDashboard ? "/dashboard" : "/")} className="focus:outline-none">
-            <img src={terrevoltLogo} alt="TerreVolt" className="h-8" style={{ filter: "brightness(1.05) contrast(1.05)" }} />
+            <img src={terrevoltLogo} alt="TerreVolt Werkboek" className="h-8" style={{ filter: "brightness(1.05) contrast(1.05)" }} />
           </button>
           <div className="mt-2">
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: "var(--sidebar-shell-subtle-bg)", color: "var(--sidebar-shell-fg)" }}>
@@ -148,7 +148,7 @@ export function DesktopSidebar({ badges }: DesktopSidebarProps) {
         <div className="shrink-0 px-3 pb-2">
           <button onClick={() => setShowSearch(true)} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors" style={{ background: "#ffffff", border: "1px solid #e5e7eb", color: "#6c7a71" }}>
             <Search className="h-4 w-4" />
-            <span className="text-xs">Zoeken...</span>
+            <span className="text-xs">Zoeken…</span>
             <span className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded" style={{ background: "#eff4ff", color: "#3c4a42" }}>Ctrl K</span>
           </button>
         </div>

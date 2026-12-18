@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,14 +25,14 @@ export default function ResetPassword() {
   }, []);
 
   const handleReset = async () => {
-    if (password.length < 8) { setError("Wachtwoord moet minimaal 8 tekens zijn"); return; }
-    if (password !== passwordConfirm) { setError("Wachtwoorden komen niet overeen"); return; }
+    if (password.length < 8) { setError("Kies een wachtwoord van minimaal 8 tekens."); return; }
+    if (password !== passwordConfirm) { setError("De twee wachtwoorden zijn niet gelijk."); return; }
 
     setLoading(true);
     setError("");
     const { error: updateError } = await supabase.auth.updateUser({ password });
     if (updateError) {
-      setError(updateError.message);
+      setError(foutTekst(updateError, "Het wachtwoord is niet opgeslagen. Vraag een nieuwe link aan via Wachtwoord vergeten en probeer het opnieuw."));
     } else {
       setSuccess(true);
       setTimeout(() => navigate("/login"), 2000);
@@ -51,7 +52,7 @@ export default function ResetPassword() {
             <CheckCircle2 size={22} strokeWidth={2} color="#7BD99A" className="shrink-0" aria-hidden />
             <div>
               <p style={{ fontSize: 17, fontWeight: 500 }}>Wachtwoord gewijzigd</p>
-              <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 2 }}>Je wordt doorgestuurd naar inloggen...</p>
+              <p style={{ fontSize: 15, color: "#C9DDF2", marginTop: 2 }}>Je wordt doorgestuurd naar inloggen…</p>
             </div>
           </div>
         ) : (
@@ -62,7 +63,7 @@ export default function ResetPassword() {
             <Veld id="herhaal-wachtwoord" label="Wachtwoord herhalen" fout={error || null}>
               <Invoer id="herhaal-wachtwoord" type="password" autoComplete="new-password" value={passwordConfirm} onChange={(e) => setPasswordConfirm(e.target.value)} fout={!!error} />
             </Veld>
-            <button type="submit" disabled={loading || !password || !passwordConfirm} className="md-btn-primair w-full">{loading ? "Bezig..." : "Wachtwoord instellen"}</button>
+            <button type="submit" disabled={loading || !password || !passwordConfirm} className="md-btn-primair w-full">{loading ? "Bezig…" : "Wachtwoord instellen"}</button>
           </form>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { laadStukwerkSleutels, zonderStukwerk } from "@/lib/stukwerk/sleutels";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -286,7 +287,7 @@ export function ForecastTab({ projectId }: { projectId: string }) {
       .update({ methode: nieuweMethode, verwachte_omzet: 0 } as any)
       .eq("id", forecastId);
     if (error) {
-      toast.error("Kon methode niet wijzigen: " + error.message);
+      toast.error(foutTekst(error, "De vergoedingsmethode is niet gewijzigd. Probeer het opnieuw."));
       return;
     }
     setMethode(nieuweMethode);
@@ -492,7 +493,7 @@ function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }
       style={{ background: "var(--danger-light, #fef2f2)", color: "var(--danger)", border: "1px solid var(--danger)" }}
       title="Opnieuw proberen"
     >
-      <AlertTriangle className="h-3 w-3" /> Opslaan mislukt — opnieuw
+      <AlertTriangle className="h-3 w-3" /> Opslaan lukte niet. Opnieuw proberen
     </button>
   );
 }
@@ -692,7 +693,7 @@ function StuksprijzenEditor({ regels, onUpdate, specCodes, planningKosten, plann
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--text-muted)" }}>Geselecteerde bestekregels</p>
         {regels.length === 0 ? (
-          <EmptyState text="Nog geen bestekregels — open hierboven een hoofdstuk en kies de werkzaamheden." />
+          <EmptyState text="Nog geen bestekregels. Open hierboven een hoofdstuk en kies de werkzaamheden." />
         ) : (
           <>
             {/* Desktop table */}
@@ -826,7 +827,7 @@ function GeplandeInzetSectie({ planningKosten }: { planningKosten: PlanningKostR
                       </span>
                     )}
                     {r.ploegWarning && (
-                      <span className="ml-2 inline-flex items-center gap-1 text-[10px]" style={{ color: "var(--warn-text)" }} title="Ploegleden hebben afwijkende tijden op dezelfde dag — controleer de planning.">
+                      <span className="ml-2 inline-flex items-center gap-1 text-[10px]" style={{ color: "var(--warn-text)" }} title="De ploegleden hebben verschillende tijden op dezelfde dag. Controleer de planning.">
                         <AlertTriangle className="h-3 w-3" /> afwijkende ploegtijden
                       </span>
                     )}
@@ -852,7 +853,7 @@ function GeplandeInzetSectie({ planningKosten }: { planningKosten: PlanningKostR
                 <div className="min-w-0">
                   <p className="text-[12px] truncate" style={{ color: "var(--text-primary)" }}>{r.full_name}</p>
                   <p className={`text-[11px] ${mono}`} style={{ color: "var(--text-muted)" }}>{r.dagen}d · {r.uren.toFixed(1)} u · {r.uurtarief != null ? fmt(r.uurtarief) + (r.isPloeg ? "/ploeg-u" : "/u") : "geen tarief"}</p>
-                  {r.ploegWarning && <p className="text-[10px]" style={{ color: "var(--warn-text)" }}>⚠ afwijkende ploegtijden</p>}
+                  {r.ploegWarning && <p className="text-[10px]" style={{ color: "var(--warn-text)" }}>afwijkende ploegtijden</p>}
                 </div>
                 <span className={`text-[13px] font-semibold ${mono} shrink-0`} style={{ color: r.zonderTarief ? "var(--warn-text)" : "var(--text-primary)" }}>{fmt(r.kosten)}</span>
               </div>
@@ -1047,7 +1048,7 @@ function UrenEditor({ regels, monteurs, alleProfielen, onUpdate, verwachteOmzet,
       </div>
 
       {filteredRegels.length === 0 ? (
-        <EmptyState text={regels.length === 0 ? "Nog geen regels — kies een medewerker en voeg toe." : "Geen regels die aan het zoekfilter voldoen."} />
+        <EmptyState text={regels.length === 0 ? "Nog geen regels. Kies een medewerker en voeg hem toe." : "Geen regels die aan het zoekfilter voldoen."} />
       ) : (
         <>
           {/* Desktop */}

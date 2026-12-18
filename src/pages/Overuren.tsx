@@ -137,8 +137,8 @@ export default function Overuren() {
       behandeld_door: profileId,
       behandeld_op: new Date().toISOString(),
     }).in("id", ids);
-    if (error) { toast.error("Fout bij opslaan"); return; }
-    toast.success(status === "goedgekeurd" ? "Overuren goedgekeurd ✓" : "Overuren afgekeurd");
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
+    toast.success(status === "goedgekeurd" ? "Overuren goedgekeurd" : "Overuren afgekeurd");
     fetchMeldingen();
   };
 
@@ -174,7 +174,7 @@ export default function Overuren() {
     <main className="px-4 py-4 space-y-4">
       <div>
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-          {filter === "open" ? `${groepen.length} open meldingen` : `${groepen.length} meldingen`}
+          {filter === "open" ? `${groepen.length} ${groepen.length === 1 ? "open melding" : "open meldingen"}` : `${groepen.length} ${groepen.length === 1 ? "melding" : "meldingen"}`}
         </p>
       </div>
 
@@ -193,7 +193,7 @@ export default function Overuren() {
       {loading ? (
         <ListSkeleton count={3} ItemSkeleton={OverurenCardSkeleton} />
       ) : meldingen.length === 0 ? (
-        <EmptyState icoon="✓" titel="Geen overuren meldingen" subtitel="Geen meldingen voor dit filter." />
+        <EmptyState icoon="✓" titel="Geen overurenmeldingen" subtitel="Geen meldingen voor dit filter." />
       ) : (
         <div className="space-y-5">
           {groepen.map(g => {
@@ -208,7 +208,7 @@ export default function Overuren() {
             const overwerk = Math.max(0, geboektMax - 8);
             const afwijking = ingepland != null ? Math.max(0, geboektMax - ingepland) : overwerk;
             const tijdLabel = m.starttijd && m.eindtijd
-              ? `${m.starttijd}–${m.eindtijd} · ${m.pauzeUren}u pauze`
+              ? `${m.starttijd}–${m.eindtijd} · ${m.pauzeUren} uur pauze`
               : "Tijden niet beschikbaar";
             const behandeldLabel = behandeld?.behandeld_op
               ? `${format(new Date(behandeld.behandeld_op), "d MMM yyyy", { locale: nl })}${behandeld.behandeld_naam ? ` door ${behandeld.behandeld_naam}` : ""}`
@@ -217,7 +217,7 @@ export default function Overuren() {
               key={g.key}
               name={m.full_name}
               dateLabel={`${format(new Date(m.datum + "T12:00:00"), "EEEE d MMMM yyyy", { locale: nl })} · week ${getISOWeek(new Date(m.datum + "T12:00:00"))}`}
-              deviationLabel={`${afwijking}u meer dan gepland`}
+              deviationLabel={`${afwijking} uur meer dan gepland`}
               bookedHours={geboektMax}
               plannedHours={ingepland}
               overtimeHours={overwerk}
@@ -244,7 +244,7 @@ export default function Overuren() {
         <div className="px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <HeaderLogo />
-            <span className="text-base font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>Overuren meldingen</span>
+            <span className="text-base font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>Overurenmeldingen</span>
           </div>
           {filter === "open" && groepen.length > 0 && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>

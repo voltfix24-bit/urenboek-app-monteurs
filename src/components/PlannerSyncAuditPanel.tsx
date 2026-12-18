@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, RefreshCcw, ChevronDown, ChevronRight, AlertTriangle, CheckCircle2, XCircle, History } from "lucide-react";
@@ -30,7 +31,7 @@ export function PlannerSyncAuditPanel({ refreshKey = 0, openByDefault = false }:
       const { data, error } = await (supabase.rpc as any)("list_planner_planning_sync_audit_v1", { _limit: 200 });
       if (error) throw error;
       setRows((data ?? []) as AuditRow[]);
-    } catch (e: any) { setError(e?.message ?? "Onbekende fout"); }
+    } catch (e: any) { setError(foutTekst(e, "Het logboek kon niet worden geladen. Probeer het opnieuw.")); }
     finally { setBusy(false); }
   };
 
@@ -42,7 +43,7 @@ export function PlannerSyncAuditPanel({ refreshKey = 0, openByDefault = false }:
     <div id="planner-sync-audit" className="rounded-xl p-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between gap-2" style={{ color: "var(--text-primary)" }}>
         <span className="flex items-center gap-2 font-semibold">
-          <History className="h-4 w-4" /> Laatste sync-acties
+          <History className="h-4 w-4" /> Laatste synchronisaties
           {rows.length > 0 && (
             <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)" }}>
               {buckets.length}
@@ -72,7 +73,7 @@ export function PlannerSyncAuditPanel({ refreshKey = 0, openByDefault = false }:
             </div>
           )}
           {!error && !busy && buckets.length === 0 && (
-            <div className="text-xs" style={{ color: "var(--text-muted)" }}>Nog geen sync-acties geregistreerd.</div>
+            <div className="text-xs" style={{ color: "var(--text-muted)" }}>Er is nog niets gesynchroniseerd.</div>
           )}
           {buckets.map((b) => {
             const isOpen = expanded.has(b.key);

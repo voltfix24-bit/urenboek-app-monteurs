@@ -165,7 +165,7 @@ export default function Projecten() {
     const errs: Record<string, string> = {};
     if (!form.nummer.trim()) errs.nummer = "Nummer is verplicht";
     if (!form.naam.trim()) errs.naam = "Naam is verplicht";
-    if (Object.keys(errs).length) { setFormErrors(errs); toast.error("Controleer de ingevulde gegevens"); return; }
+    if (Object.keys(errs).length) { setFormErrors(errs); toast.error("Controleer de gemarkeerde velden."); return; }
     setFormErrors({});
     const data: any = {
       nummer: form.nummer.trim(), naam: form.naam.trim(), soort: "uitleen",
@@ -177,7 +177,7 @@ export default function Projecten() {
     };
     if (isNew) {
       const { error } = await supabase.from("projects").insert(data);
-      if (error) { if ((await supabase.from("projects").select("id").eq("nummer", form.nummer.trim())).data?.length) toast.error("Nummer bestaat al"); else toast.error("Fout bij aanmaken"); return; }
+      if (error) { if ((await supabase.from("projects").select("id").eq("nummer", form.nummer.trim())).data?.length) toast.error("Nummer bestaat al"); else toast.error("Aanmaken lukte niet. Probeer het opnieuw."); return; }
       toast.success("Uitleen toegevoegd"); setForm(emptyForm); setShowAdd(false); setDesktopMode("view"); fetchData();
     } else {
       if (!await mutate(supabase.from("projects").update(data).eq("id", id!))) return;
@@ -196,7 +196,7 @@ export default function Projecten() {
     const vResult = valideer(schema, form);
     if (!vResult.success) {
       setFormErrors(vResult.errors);
-      toast.error("Controleer de ingevulde gegevens");
+      toast.error("Controleer de gemarkeerde velden.");
       return;
     }
     setFormErrors({});
@@ -217,7 +217,7 @@ export default function Projecten() {
     }
     if (isNew) {
       const { data: newP, error } = await supabase.from("projects").insert(data).select("id").single();
-      if (error) { if ((await supabase.from("projects").select("id").eq("nummer", form.nummer.trim())).data?.length) toast.error("Casenummer bestaat al"); else toast.error("Fout bij aanmaken"); return; }
+      if (error) { if ((await supabase.from("projects").select("id").eq("nummer", form.nummer.trim())).data?.length) toast.error("Casenummer bestaat al"); else toast.error("Aanmaken lukte niet. Probeer het opnieuw."); return; }
       // Auto-create forecast if method chosen
       if (newP && form.vergoed_methode) {
         await supabase.from("project_forecast").insert({ project_id: newP.id, methode: form.vergoed_methode });
@@ -469,7 +469,7 @@ export default function Projecten() {
             {/* SEARCH */}
             <div style={{ position: "relative", marginBottom: 16 }}>
               <span className="material-symbols-outlined" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: 20, color: "var(--text-muted)" }}>search</span>
-              <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Zoek op naam, adres of ID..." style={{ width: "100%", height: 52, paddingLeft: 44, paddingRight: 16, background: "var(--bg-surface-2)", border: "none", borderRadius: 14, color: "var(--text-primary)", fontFamily: "Hanken Grotesk", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+              <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Zoek op naam, adres of nummer…" style={{ width: "100%", height: 52, paddingLeft: 44, paddingRight: 16, background: "var(--bg-surface-2)", border: "none", borderRadius: 14, color: "var(--text-primary)", fontFamily: "Hanken Grotesk", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
             </div>
 
             {/* FILTER CHIPS */}
@@ -492,7 +492,7 @@ export default function Projecten() {
             </div>
 
             {/* LOADING */}
-            {loading && <div style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>Laden...</div>}
+            {loading && <div style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>Laden…</div>}
 
             {/* ARCHIEF TOGGLE */}
             <button onClick={() => setMobielArchief(v => !v)} style={{ background: "none", border: "none", padding: 0, marginBottom: 16, fontSize: 12, fontWeight: 600, fontFamily: "Hanken Grotesk", color: "var(--text-muted)", cursor: "pointer" }}>
@@ -683,7 +683,7 @@ export default function Projecten() {
         const p = projects.find(pr => pr.id === intakeProjectId);
         return p ? (
           <ForecastIntakeWizard projectId={intakeProjectId} project={{ nummer: p.nummer, naam: p.naam, case_type: p.case_type }}
-            onClose={() => setIntakeProjectId(null)} onComplete={() => { setIntakeProjectId(null); fetchData(); toast.success("Forecast aangemaakt op basis van intake ✓"); }} />
+            onClose={() => setIntakeProjectId(null)} onComplete={() => { setIntakeProjectId(null); fetchData(); toast.success("Forecast aangemaakt op basis van intake"); }} />
         ) : null;
       })()}
     </>

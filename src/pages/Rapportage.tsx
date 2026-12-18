@@ -79,7 +79,7 @@ export default function Rapportage() {
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `terrevolt-uren-${startDate}-${endDate}.csv`; a.click();
-    URL.revokeObjectURL(url); toast.success("CSV gedownload!");
+    URL.revokeObjectURL(url); toast.success("Urenrapport gedownload (csv)");
   };
 
   const exportPDF = () => {
@@ -102,7 +102,7 @@ export default function Rapportage() {
     doc.setFontSize(9);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(138, 173, 110);
-    doc.text("Urenrapportage", margin + 24, 23);
+    doc.text("Urenrapport", margin + 24, 23);
     doc.setFontSize(10);
     doc.setTextColor(90, 122, 66);
     doc.text(`Week ${weekNumber} \u2022 ${format(currentWeekStart, "d MMM", { locale: nl })} \u2013 ${format(addDays(currentWeekStart, 6), "d MMM yyyy", { locale: nl })}`, pw - margin, 17, { align: "right" });
@@ -166,7 +166,7 @@ export default function Rapportage() {
 
     if (entries.length > 0) {
       doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(138, 173, 110);
-      doc.text("DETAIL OVERZICHT", margin, y); y += 4;
+      doc.text("DETAILOVERZICHT", margin, y); y += 4;
       autoTable(doc, {
         startY: y, margin: { left: margin, right: margin },
         head: [["Datum", "Project", "Medewerker", "Omschrijving", "Uren"]],
@@ -182,7 +182,7 @@ export default function Rapportage() {
     doc.text(`TerreVolt BV \u2022 Gegenereerd op ${format(new Date(), "d MMMM yyyy 'om' HH:mm", { locale: nl })}`, margin, footerY);
     doc.text("Pagina 1", pw - margin, footerY, { align: "right" });
     doc.save(`terrevolt-week${weekNumber}-${weekYear}.pdf`);
-    toast.success("PDF gedownload!");
+    toast.success("Urenrapport gedownload (pdf)");
   };
 
   if (!isManager) {
@@ -195,7 +195,7 @@ export default function Rapportage() {
         <div className="px-4 py-3">
           <div className="flex items-center gap-2.5">
             <HeaderLogo />
-            <span className="text-base font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>Rapportage</span>
+            <span className="text-base font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>Urenrapport</span>
           </div>
         </div>
       </header>
@@ -284,8 +284,8 @@ export default function Rapportage() {
             {entries.length === 0 && (
               <div className="text-center py-10 rounded-2xl" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }}>
                 <BarChart3 className="h-8 w-8 mx-auto mb-2" style={{ color: "var(--text-muted)" }} />
-                <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>Geen data gevonden</p>
-                <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Geen uren in deze periode</p>
+                <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>Geen uren gevonden</p>
+                <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>In deze week zijn geen uren geboekt met dit filter.</p>
               </div>
             )}
 

@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { addDays, format, parseISO } from "date-fns";
@@ -10,12 +11,27 @@ import { useMijnPlanning } from "@/hooks/useMonteurData";
 import { useMijnMeldingen, useMijnStukwerk, useStukwerkDoorgeven } from "@/hooks/useStukwerk";
 import { locatieVan } from "@/lib/monteurView";
 import { STUK_TYPE_VOLGORDE, aantalMetNaam, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
-import { afgehandeld, blokStatus, doorgeefHint, effectiefPlan, maakLijnen, meldingOpen, type Uitkomst } from "@/lib/stukwerk/regels";
+import { afgehandeld, blokStatus, doorgeefHint, effectiefPlan, maakLijnen, meldingOpen, type Melding, type Uitkomst } from "@/lib/stukwerk/regels";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
-const OPTIES: { m: Uitkomst; label: string }[] = [{ m: "plan", label: "Volgens planning" }, { m: "minder", label: "Minder gedaan" }, { m: "meer", label: "Meer gedaan" }];
+const OPTIES: { m: Uitkomst; label: string }[] = [{ m: "plan", label: "Volgens planning" }, { m: "minder", label: "Minder dan gepland" }, { m: "meer", label: "Meer dan gepland" }];
 const veld = { borderRadius: 12, border: "1px solid #4A6F96", background: "#123459", color: "#fff", fontSize: 15 } as const;
+
+/** Waar de melding nu staat: doorgegeven, melding bij de uitvoerder, meerwerkbesluit en akkoord van kantoor. Alleen weergave. */
+function statusRegels(m: Melding, opdrachtgever: string): string[] {
+  const extra = m.regels.filter((r) => r.uitgevoerd > r.gepland);
+  const uit: string[] = ["Je aantallen zijn doorgegeven."];
+  if (extra.length) {
+    uit.push(m.extra_gemeld === true ? `Extra werk is gemeld bij de uitvoerder van ${opdrachtgever}. Dat is nog geen goedkeuring.` : `Extra werk is nog niet gemeld bij de uitvoerder van ${opdrachtgever}.`);
+    const besluit = extra.some((r) => r.meerwerk_status === "afgewezen") ? "Meerwerk afgewezen. De extra stuks tellen niet mee."
+      : extra.every((r) => r.meerwerk_status === "goedgekeurd") ? "Meerwerk goedgekeurd." : "Er is nog geen besluit over het meerwerk.";
+    uit.push(besluit);
+  }
+  const akkoord = m.regels.filter((r) => r.akkoord).length;
+  uit.push(akkoord === 0 ? "Kantoor heeft nog geen akkoord gegeven." : akkoord === m.regels.length ? "Kantoor heeft akkoord gegeven." : "Kantoor heeft op een deel akkoord gegeven.");
+  return uit;
+}
 
 function Scherm({ titel, sub, terug, children, voet }: { titel: string; sub?: string; terug: string; children: React.ReactNode; voet?: React.ReactNode }) {
   return (
@@ -68,14 +84,15 @@ export default function StukwerkDoorgeven() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wijzigen]);
 
-  if (!geldig) return <Scherm titel="Doorgeven" terug="/planning"><div className="md-groep p-4" style={{ fontSize: 15 }}>Deze klus bestaat niet.</div></Scherm>;
+  if (!geldig) return <Scherm titel="Aantallen doorgeven" terug="/planning"><div className="md-groep p-4" style={{ fontSize: 15 }}>Deze klus is niet gevonden. Ga terug naar Planning en open de klus opnieuw.</div></Scherm>;
   const regel = plan.data?.regels.find((r) => r.id === planningId);
   const sub = `${format(parseISO(datum), "EEE d MMM", { locale: nl })} · ${regel ? (locatieVan(regel) ?? regel.project_naam) : ""}`;
-  if (stuk.isLoading || plan.isLoading || meldingen.isLoading) return <Scherm titel="Doorgeven" sub={sub} terug={terug}><div className="md-groep" style={{ minHeight: 200 }} aria-busy="true" /></Scherm>;
-  if (stuk.isError || meldingen.isError) return <Scherm titel="Doorgeven" sub={sub} terug={terug}><div className="md-groep p-4"><p style={{ fontSize: 15 }}>Laden mislukt.</p><button className="md-btn-sec mt-3" onClick={() => { stuk.refetch(); meldingen.refetch(); }}>Opnieuw</button></div></Scherm>;
-  if (!rij || !gepland) return <Scherm titel="Doorgeven" terug={terug}><div className="md-groep p-4" style={{ fontSize: 15 }}>Deze klus staat niet (meer) in je planning.</div></Scherm>;
+  if (stuk.isLoading || plan.isLoading || meldingen.isLoading) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep" style={{ minHeight: 200 }} aria-busy="true" /></Scherm>;
+  if (stuk.isError || meldingen.isError) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep p-4"><p style={{ fontSize: 15 }}>De klus kon niet worden geladen. Controleer je verbinding.</p><button className="md-btn-sec mt-3" onClick={() => { stuk.refetch(); meldingen.refetch(); }}>Opnieuw proberen</button></div></Scherm>;
+  if (!rij || !gepland) return <Scherm titel="Aantallen doorgeven" terug={terug}><div className="md-groep p-4" style={{ fontSize: 15 }}>Deze klus staat niet meer in je planning. Vraag je planner als dit niet klopt.</div></Scherm>;
 
   const blok = blokStatus(rij, stuk.data ?? []);
+  const opdrachtgever = regel?.opdrachtgever_naam ?? "Circet";
   const geplandBlok = (
     <section className="md-groep p-4" aria-label="Gepland">
       <p className="mb-2" style={{ fontSize: 13, color: "#9DB8D6" }}>Gepland · {gepland.montage ?? rij.activiteit ?? "Stukwerk"}{blok ? ` · ${blokLabel(blok.van, blok.tot)}, samen` : ""}</p>
@@ -89,8 +106,8 @@ export default function StukwerkDoorgeven() {
     const vast = afgehandeld(melding);
     const minder = melding.regels.some((r) => r.uitgevoerd < r.gepland), meer = melding.regels.some((r) => r.uitgevoerd > r.gepland);
     return (
-      <Scherm titel="Doorgeven" sub={sub} terug={terug} voet={vast
-        ? <p className="text-center" style={{ fontSize: 13, color: "#C9DDF2" }}>Kantoor heeft deze klus afgehandeld. Wijzigen kan niet meer.</p>
+      <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug} voet={vast
+        ? <p className="text-center" style={{ fontSize: 13, color: "#C9DDF2" }}>Kantoor heeft deze klus beoordeeld. Wijzigen kan niet meer.</p>
         : <button type="button" className="md-btn-sec w-full" style={{ minHeight: 52 }} onClick={() => setWijzigen(true)}>Wijzigen</button>}>
         {geplandBlok}
         <section className="rounded-2xl p-4 flex flex-col gap-2" style={{ background: "rgba(24,168,74,0.16)", border: "1px solid rgba(24,168,74,0.5)" }}>
@@ -102,17 +119,22 @@ export default function StukwerkDoorgeven() {
             </div>
           ))}
           {minder && melding.reden_minder && <p style={{ fontSize: 13, color: "#C9DDF2" }}>Reden: {melding.reden_minder}</p>}
-          {meer && melding.extra_gemeld && <p style={{ fontSize: 13, color: "#C9DDF2" }}>Gemeld bij {melding.gemeld_bij}</p>}
+          {meer && melding.extra_gemeld && <p style={{ fontSize: 13, color: "#C9DDF2" }}>Extra werk gemeld bij uitvoerder: {melding.gemeld_bij}</p>}
+        </section>
+        <section className="md-groep p-4 flex flex-col gap-1.5" aria-label="Status">
+          <p style={{ fontSize: 13, color: "#9DB8D6" }}>Status</p>
+          {statusRegels(melding, opdrachtgever).map((t) => <p key={t} style={{ fontSize: 15, lineHeight: 1.45, color: "#C9DDF2" }}>{t}</p>)}
         </section>
         {open && (
           <section className="rounded-2xl p-4 flex flex-col gap-2" style={{ background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)" }}>
-            <h2 style={{ fontSize: 15, fontWeight: 500, color: "#F5B400" }}>Melding bij uitvoerder staat open</h2>
-            <label className="flex flex-col gap-1.5" style={{ fontSize: 13, color: "#C9DDF2" }}>Alsnog gemeld? Bij wie?
-              <input value={alsnog} onChange={(e) => setAlsnog(e.target.value)} maxLength={120} placeholder="Naam uitvoerder" className="px-3" style={{ ...veld, height: 48 }} />
+            <h2 style={{ fontSize: 15, fontWeight: 500, color: "#F5B400" }}>Je moet het extra werk nog melden bij de uitvoerder van {opdrachtgever}</h2>
+            <p style={{ fontSize: 13, lineHeight: 1.45, color: "#C9DDF2" }}>Meld het bij de uitvoerder en vul hier in bij wie. Pas daarna kan kantoor het meerwerkbesluit vastleggen.</p>
+            <label className="flex flex-col gap-1.5" style={{ fontSize: 13, color: "#C9DDF2" }}>Bij wie heb je het gemeld?
+              <input value={alsnog} onChange={(e) => setAlsnog(e.target.value)} maxLength={120} placeholder="Naam van de uitvoerder" className="px-3" style={{ ...veld, height: 48 }} />
             </label>
             <button type="button" className="md-btn-sec w-full" style={{ minHeight: 48 }} disabled={!alsnog.trim() || alsnogGemeld.isPending}
-              onClick={() => alsnogGemeld.mutate({ meldingId: melding.id, bijWie: alsnog.trim() }, { onSuccess: () => { setAlsnog(""); toast.success("Melding opgeslagen"); }, onError: (e) => toast.error((e as Error).message || "Opslaan mislukt") })}>
-              Melding opslaan
+              onClick={() => alsnogGemeld.mutate({ meldingId: melding.id, bijWie: alsnog.trim() }, { onSuccess: () => { setAlsnog(""); toast.success("Melding bij de uitvoerder vastgelegd"); }, onError: (e) => toast.error(foutTekst(e, "De melding is niet opgeslagen. Controleer je verbinding en probeer het opnieuw.")) })}>
+              Melding vastleggen
             </button>
           </section>
         )}
@@ -121,11 +143,11 @@ export default function StukwerkDoorgeven() {
   }
 
   // ── Niet te doorgeven: toekomst, blok of nog te controleren ─────
-  const blokkade = datum > vandaag ? "Doorgeven kan op de dag zelf of daarna."
-    : blok && !blok.isLaatsteDag ? `Je geeft dit blok één keer door, op ${format(parseISO(blok.laatsteDag), "EEE d MMM", { locale: nl })}.`
+  const blokkade = datum > vandaag ? "Aantallen doorgeven kan vanaf de werkdag zelf."
+    : blok && !blok.isLaatsteDag ? `Je geeft de aantallen van dit blok één keer door, op ${format(parseISO(blok.laatsteDag), "EEE d MMM", { locale: nl })}.`
     : gepland.controleren ? null : null;
   if (blokkade || gepland.controleren) {
-    return <Scherm titel="Doorgeven" sub={sub} terug={terug}>{geplandBlok}{blokkade && <div className="md-groep p-4" style={{ fontSize: 15, color: "#C9DDF2" }}>{blokkade}</div>}</Scherm>;
+    return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}>{geplandBlok}{blokkade && <div className="md-groep p-4" style={{ fontSize: 15, color: "#C9DDF2" }}>{blokkade}</div>}</Scherm>;
   }
 
   // ── Invullen ────────────────────────────────────────────────────
@@ -140,17 +162,17 @@ export default function StukwerkDoorgeven() {
       planningId: rij.planning_id,
       regels: lijnen.map((l) => ({ type: l.type, gepland: l.gepland, uitgevoerd: l.uitgevoerd })),
       reden: heeftMinder ? reden.trim() : "", gemeld: heeftMeer ? gemeld : null, bijWie: heeftMeer && gemeld ? bijWie.trim() : "",
-    }, { onSuccess: () => { setWijzigen(false); toast.success("Doorgegeven"); }, onError: (e) => toast.error((e as Error).message || "Doorgeven mislukt") });
+    }, { onSuccess: () => { setWijzigen(false); toast.success("Aantallen doorgegeven"); }, onError: (e) => toast.error(foutTekst(e, "De aantallen zijn niet doorgegeven. Controleer je verbinding en probeer het opnieuw.")) });
   };
 
   return (
-    <Scherm titel="Doorgeven" sub={sub} terug={terug} voet={<>
+    <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug} voet={<>
       {hint && <p className="text-center" style={{ fontSize: 13, color: "#C9DDF2" }}>{hint}</p>}
-      <button type="button" className="md-btn-primair w-full" style={{ minHeight: 52 }} disabled={!!hint || doorgeven.isPending} onClick={verstuur}>{doorgeven.isPending ? "Bezig…" : "Doorgeven"}</button>
+      <button type="button" className="md-btn-primair w-full" style={{ minHeight: 52 }} disabled={!!hint || doorgeven.isPending} onClick={verstuur}>{doorgeven.isPending ? "Bezig…" : "Aantallen doorgeven"}</button>
     </>}>
       {geplandBlok}
       <section className="flex flex-col gap-2">
-        <h2 style={{ fontSize: 15, fontWeight: 500 }}>Hoe ging het?</h2>
+        <h2 style={{ fontSize: 15, fontWeight: 500 }}>Hoeveel heb je uitgevoerd?</h2>
         {OPTIES.map((o) => (
           <button key={o.m} type="button" aria-pressed={uitkomst === o.m} onClick={() => kies(o.m)} className="px-4 text-left rounded-2xl"
             style={{ minHeight: 52, fontSize: 15, fontWeight: 500, background: uitkomst === o.m ? "#18A84A" : "#123459", color: uitkomst === o.m ? "#081C33" : "#fff" }}>{o.label}</button>
@@ -161,7 +183,7 @@ export default function StukwerkDoorgeven() {
 
       {bewerken && (
         <section className="flex flex-col gap-2">
-          <h2 style={{ fontSize: 15, fontWeight: 500 }}>Wat heb je echt gemaakt?</h2>
+          <h2 style={{ fontSize: 15, fontWeight: 500 }}>Uitgevoerd per type</h2>
           {lijnen.map((l) => (
             <div key={l.type} className="md-groep flex items-center gap-2" style={{ padding: "8px 8px 8px 14px" }}>
               <div className="flex-1 min-w-0">
@@ -178,7 +200,7 @@ export default function StukwerkDoorgeven() {
           ))}
           {uitkomst === "meer" && (
             <>
-              <button type="button" aria-expanded={toevoegen} onClick={() => setToevoegen(!toevoegen)} className="rounded-2xl text-center" style={{ minHeight: 48, border: "1px dashed #4A6F96", fontSize: 15, color: "#C9DDF2" }}>+ Extra type mof toevoegen</button>
+              <button type="button" aria-expanded={toevoegen} onClick={() => setToevoegen(!toevoegen)} className="rounded-2xl text-center" style={{ minHeight: 48, border: "1px dashed #4A6F96", fontSize: 15, color: "#C9DDF2" }}>+ Ander type toevoegen</button>
               {toevoegen && (
                 <div className="flex flex-wrap gap-2">
                   {STUK_TYPE_VOLGORDE.map((t) => {
@@ -200,17 +222,17 @@ export default function StukwerkDoorgeven() {
 
       {bewerken && heeftMeer && (
         <section className="flex flex-col gap-2">
-          <h2 style={{ fontSize: 15, fontWeight: 500 }}>Heb je het extra werk gemeld bij de uitvoerder van Circet?</h2>
+          <h2 style={{ fontSize: 15, fontWeight: 500 }}>Heb je het extra werk gemeld bij de uitvoerder van {opdrachtgever}?</h2>
           <div className="flex gap-2">
             <button type="button" aria-pressed={gemeld === true} onClick={() => setGemeld(true)} className="flex-1 rounded-xl text-center" style={{ height: 48, fontSize: 15, fontWeight: 500, background: gemeld === true ? "#18A84A" : "#123459", color: gemeld === true ? "#081C33" : "#fff" }}>Ja</button>
             <button type="button" aria-pressed={gemeld === false} onClick={() => { setGemeld(false); setBijWie(""); }} className="flex-1 rounded-xl text-center" style={{ height: 48, fontSize: 15, fontWeight: 500, background: gemeld === false ? "#F5B400" : "#123459", color: gemeld === false ? "#081C33" : "#fff" }}>Nee</button>
           </div>
           {gemeld === true && (
-            <label className="flex flex-col gap-1.5" style={{ fontSize: 13, color: "#C9DDF2" }}>Bij wie?
-              <input value={bijWie} onChange={(e) => setBijWie(e.target.value)} maxLength={120} placeholder="Naam uitvoerder" className="px-3" style={{ ...veld, height: 48 }} />
+            <label className="flex flex-col gap-1.5" style={{ fontSize: 13, color: "#C9DDF2" }}>Bij wie heb je het gemeld?
+              <input value={bijWie} onChange={(e) => setBijWie(e.target.value)} maxLength={120} placeholder="Naam van de uitvoerder" className="px-3" style={{ ...veld, height: 48 }} />
             </label>
           )}
-          {gemeld === false && <p className="rounded-xl px-3 py-2.5" style={{ fontSize: 13, lineHeight: 1.45, color: "#F5B400", background: "rgba(245,180,0,0.12)" }}>De melding blijft open staan. Meld het alsnog en vul daarna hier in bij wie.</p>}
+          {gemeld === false && <p className="rounded-xl px-3 py-2.5" style={{ fontSize: 13, lineHeight: 1.45, color: "#F5B400", background: "rgba(245,180,0,0.12)" }}>Je kunt je aantallen nu doorgeven. Meld het extra werk daarna nog bij de uitvoerder en vul hier in bij wie. Tot die tijd kan kantoor niet over het meerwerk beslissen.</p>}
         </section>
       )}
     </Scherm>

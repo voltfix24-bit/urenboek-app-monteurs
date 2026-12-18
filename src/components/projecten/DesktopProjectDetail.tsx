@@ -68,14 +68,14 @@ export function DesktopProjectDetail({ project, ogNaam, isManager, zietFinancien
     setBusy(true);
     const { error } = await supabase.from("projects").update({ status: nieuw, status_gewijzigd_op: new Date().toISOString(), status_gewijzigd_door: profileId }).eq("id", project.id);
     setBusy(false);
-    if (error) { toast.error("Fase wijzigen mislukt"); return; }
+    if (error) { toast.error("De fase is niet gewijzigd. Probeer het opnieuw."); return; }
     toast.success(`Fase gewijzigd naar ${STATUS_CONFIG[nieuw].label.toLowerCase()}`);
     window.dispatchEvent(new CustomEvent("project-status-changed"));
   };
 
   const zetJaar = async () => {
     const { error } = await supabase.from("projects").update({ projectjaar: huidigJaar }).eq("id", project.id);
-    if (error) { toast.error("Opslaan mislukt"); return; }
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
     toast.success(`Projectjaar op ${huidigJaar} gezet`);
     window.dispatchEvent(new CustomEvent("project-status-changed"));
   };
@@ -146,7 +146,7 @@ export function DesktopProjectDetail({ project, ogNaam, isManager, zietFinancien
                 <DropdownMenuItem disabled={inzet.heeftData} onSelect={onDelete} style={{ color: "var(--danger)" }}>
                   <span className="flex flex-col">
                     Verwijderen
-                    {inzet.heeftData && <span className="text-xs" style={{ color: "var(--text-muted)" }}>Kan niet: project heeft planning, uren of orders. Archiveer het.</span>}
+                    {inzet.heeftData && <span className="text-xs" style={{ color: "var(--text-muted)" }}>Verwijderen kan niet: op dit project staan planning, uren of orders. Archiveer het project.</span>}
                   </span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

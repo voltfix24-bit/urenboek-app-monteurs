@@ -9,7 +9,7 @@ import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSh
 import { useMijnBoekingen, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
-import { dagStatus, fmtDuur, heeftNogTeBoekenKlussen, locatieVan, oudsteNietGeboekt, type DagStatus, type MijnPlanningRegel } from "@/lib/monteurView";
+import { dagStatus, fmtDuur, heeftNogTeBoekenKlussen, locatieVan, oudsteNietGeboekt, weekKop, type DagStatus, type MijnPlanningRegel } from "@/lib/monteurView";
 
 const STATUS: Record<DagStatus, { icon: typeof Clock; woord: string; pil: PilSoort }> = {
   vandaag: { icon: Clock, woord: "Vandaag", pil: "vandaag" },
@@ -47,6 +47,7 @@ export default function MonteurUren() {
   const vergeten = oudsteNietGeboekt(regels.map((r) => r.datum), vandaag, boekingen, regels);
   const openBoeken = (d: string) => { const rs = regelsOp(d); if (rs.length) setSheet({ regels: rs, datum: d }); };
 
+  // Kop per week: alleen "Deze week" en "Vorige week" als dat echt zo is, anders het weeknummer.
   const week = (start: Date) => Array.from({ length: 5 }, (_, i) => format(addDays(start, i), "yyyy-MM-dd"));
   const deze = week(weekStart);
   const gepland = deze.reduce((s, d) => s + regelsOp(d).reduce((a, r) => a + geplandeUren(r), 0), 0);
@@ -58,8 +59,8 @@ export default function MonteurUren() {
     const bs = boekingen.filter((b) => b.datum === d);
     const stuk = stukOp(d);
     if (stuk.length > 0 && rs.length === 0 && bs.length === 0) {
-      return <Rij icon={Package} titel={<span className="capitalize md-num">{format(parseISO(d), "EEEE d MMM", { locale: nl })}</span>}
-        meta={`${stuk[0].opdrachtgever_naam ?? "Stukwerk"} · geen uren`} rechts={<Pil soort="neutraal" icon={Package}>Stukwerk</Pil>} onClick={() => navigate(`/planning?dag=${d}`)} />;
+      return <Rij icon={Package} titel={<span className="capitalize md-num">{format(parseISO(d), "EEEEEE d MMM", { locale: nl })}</span>}
+        meta={`${stuk[0].opdrachtgever_naam ?? "Stukwerk"} · aantallen via Planning`} rechts={<Pil soort="neutraal" icon={Package}>Stukwerk</Pil>} onClick={() => navigate(`/planning?dag=${d}`)} />;
     }
     const st = dagStatus(d, vandaag, rs.length > 0, bs, verlof.some((v) => d >= v.datum_van && d <= v.datum_tot));
     const cfg = STATUS[st];
@@ -68,9 +69,10 @@ export default function MonteurUren() {
     const nogTeBoeken = heeftNogTeBoekenKlussen(rs, bs);
     const klikbaar = (st === "afgekeurd" || st === "niet_geboekt" || st === "vandaag" || st === "ingediend"
       || ((st === "goedgekeurd" || st === "concept") && nogTeBoeken)) && rs.length > 0;
-    const meta = st === "afgekeurd" ? `${reden || "Geen reden"} · tik om te corrigeren` : rs[0] ? (locatieVan(rs[0]) ?? rs[0].project_naam) : undefined;
+    const plek = rs[0] ? (locatieVan(rs[0]) ?? rs[0].project_naam) : undefined;
+    const meta = st === "afgekeurd" ? `${reden || "Geen reden opgegeven"} · tik om opnieuw in te dienen` : plek && stuk.length > 0 ? `${plek} · ook stukwerk` : plek;
     return <Rij icon={cfg.icon} iconKleur={st === "goedgekeurd" ? "#7BD99A" : st === "afgekeurd" ? "#FF9C9C" : st === "niet_geboekt" ? "#F5B400" : "#C9DDF2"}
-      titel={<span className="capitalize md-num">{format(parseISO(d), "EEEE d MMM", { locale: nl })}</span>} meta={meta}
+      titel={<span className="capitalize md-num">{format(parseISO(d), "EEEEEE d MMM", { locale: nl })}</span>} meta={meta}
       rechts={<Pil soort={cfg.pil} icon={cfg.icon}>{cfg.woord}{uren > 0 && (st === "goedgekeurd" || st === "ingediend") ? ` · ${fmtDuur(uren * 60)}` : ""}</Pil>}
       onClick={klikbaar ? () => openBoeken(d) : undefined} />;
   };
@@ -85,7 +87,7 @@ export default function MonteurUren() {
 
       <div className="md-groep p-4">
         <p className="md-num"><span style={{ fontSize: 28, fontWeight: 500 }}>{fmtDuur(geboekt * 60)}</span> <span style={{ fontSize: 15, color: "#9DB8D6" }}>van {fmtDuur(gepland * 60)} gepland</span></p>
-        <div className="mt-3 rounded-full overflow-hidden" style={{ height: 8, background: "#1A4675" }} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+        <div className="mt-3 rounded-full overflow-hidden" style={{ height: 8, background: "#1A4675" }} role="progressbar" aria-label="Geboekte uren van de geplande uren" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
           <div style={{ width: `${pct}%`, height: "100%", background: "#18A84A" }} />
         </div>
       </div>
@@ -94,21 +96,21 @@ export default function MonteurUren() {
         <div className="flex items-center gap-3 rounded-2xl px-4 mt-3" style={{ minHeight: 64, background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)" }}>
           <AlertTriangle size={20} strokeWidth={2} color="#F5B400" />
           <span className="flex-1 min-w-0">
-            <span className="block capitalize" style={{ fontSize: 15, fontWeight: 500 }}>{format(parseISO(vergeten), "EEE d MMM", { locale: nl })} niet geboekt</span>
+            <span className="block capitalize" style={{ fontSize: 15, fontWeight: 500 }}>{format(parseISO(vergeten), "EEE d MMM", { locale: nl })}: uren nog boeken</span>
             <span className="block truncate" style={{ fontSize: 13, color: "#C9DDF2" }}>{locatieVan(r) ?? r.project_naam}</span>
           </span>
-          <button type="button" className="md-btn-primair shrink-0" style={{ minHeight: 48 }} onClick={() => openBoeken(vergeten)}>Boek</button>
+          <button type="button" className="md-btn-primair shrink-0" style={{ minHeight: 48 }} aria-label={`Uren boeken voor ${format(parseISO(vergeten), "EEEE d MMMM", { locale: nl })}`} onClick={() => openBoeken(vergeten)}>Boeken</button>
         </div>
       ); })()}
 
-      {stukFout && <div className="md-groep p-4 mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Je planning kon niet volledig worden geladen. Probeer het later opnieuw.</div>}
+      {stukFout && <div className="md-groep p-4 mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Het stukwerk in je planning kon niet worden geladen. Daarom zie je nu geen geplande uren. Probeer het later opnieuw.</div>}
 
-      <Groep kop="Deze week">{deze.map((d) => <DagRij key={d} d={d} />)}</Groep>
-      <Groep kop="Vorige week">{week(vorigeStart).map((d) => <DagRij key={d} d={d} />)}</Groep>
+      <Groep kop={weekKop(format(weekStart, "yyyy-MM-dd"), vandaag)}>{deze.map((d) => <DagRij key={d} d={d} />)}</Groep>
+      <Groep kop={weekKop(format(vorigeStart, "yyyy-MM-dd"), vandaag)}>{week(vorigeStart).map((d) => <DagRij key={d} d={d} />)}</Groep>
       <Groep kop="Meer">
         <Rij icon={FileText} titel="Mijn orders" chevron onClick={() => navigate("/mijn-orders")}
           rechts={badges.nieuweOrders > 0 ? <span className="md-num rounded-full px-2" style={{ background: "#F5B400", color: "#081C33", fontSize: 13, fontWeight: 500 }}>{badges.nieuweOrders}</span> : undefined} />
-        <Rij icon={Palmtree} titel="Verlof aanvragen" chevron onClick={() => navigate("/verlof-aanvragen")} />
+        <Rij icon={Palmtree} titel="Vrij aanvragen" chevron onClick={() => navigate("/verlof-aanvragen")} />
         <Rij icon={Thermometer} titel="Ziek melden" chevron onClick={() => navigate("/ziek-melden")} />
       </Groep>
 

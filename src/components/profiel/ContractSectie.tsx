@@ -33,7 +33,7 @@ export function useMijnContract(profileId: string | null) {
     const { data, error } = await supabase.storage.from("contracten").createSignedUrl(contract.pdf_path, 3600);
     if (error || !data?.signedUrl) {
       if (newWin) newWin.close();
-      toast.error("Kon contract niet openen");
+      toast.error("Het contract kon niet worden geopend. Probeer het opnieuw.");
       return;
     }
     if (newWin) {
@@ -73,13 +73,13 @@ export function MonteurContractSection({ profileId }: { profileId: string | null
 
       {contract?.status === "ondertekend_beiden" && (
         <div className="rounded-xl p-3.5 space-y-2" style={{ background: "var(--accent-light)", border: "1px solid var(--accent-border)" }}>
-          <p className="text-sm font-semibold" style={{ color: "var(--accent)" }}>✅ Actief contract</p>
+          <p className="text-sm font-semibold" style={{ color: "var(--accent)" }}>Actief contract</p>
           <p className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{contract.contract_nummer}</p>
           {contract.startdatum && contract.einddatum && (
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>Geldig: {formatDatum(contract.startdatum)} — {formatDatum(contract.einddatum)}</p>
           )}
           {contractDays !== null && contractDays <= 30 && contractDays >= 0 && (
-            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: "var(--warn-light)", color: "var(--warn-text)" }}>⚠ Verloopt binnenkort</span>
+            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: "var(--warn-light)", color: "var(--warn-text)" }}>Verloopt binnenkort</span>
           )}
           <div className="flex items-center gap-3 mt-1">
             {contract.pdf_path && (
@@ -96,8 +96,8 @@ export function MonteurContractSection({ profileId }: { profileId: string | null
 
       {contract?.status === "ondertekend_ot" && (
         <div className="rounded-xl p-3.5 space-y-2" style={{ background: "rgba(110,155,255,0.1)", border: "1px solid rgba(110,155,255,0.3)" }}>
-          <p className="text-sm font-semibold" style={{ color: "var(--info)" }}>⏳ Wacht op TerreVolt</p>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>Je hebt ondertekend. TerreVolt rondt dit zo snel mogelijk af.</p>
+          <p className="text-sm font-semibold" style={{ color: "var(--info)" }}>Wacht op TerreVolt</p>
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>Je hebt ondertekend. TerreVolt moet nog ondertekenen.</p>
           <button onClick={() => setShowDetails(!showDetails)} className="text-xs font-medium mt-1" style={{ color: "var(--text-muted)" }}>
             {showDetails ? "Verberg details ▲" : "Bekijk details ▼"}
           </button>
@@ -106,9 +106,9 @@ export function MonteurContractSection({ profileId }: { profileId: string | null
 
       {contract?.status === "verstuurd" && (
         <div className="rounded-xl p-3.5 space-y-1" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>
-          <p className="text-sm font-semibold" style={{ color: "var(--warn-text)" }}>📧 Wacht op jouw handtekening</p>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>Bekijk je e-mail voor de ondertekeningslink.</p>
-          <p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>Geen e-mail ontvangen? Neem contact op via info@terrevolt.nl</p>
+          <p className="text-sm font-semibold" style={{ color: "var(--warn-text)" }}>Wacht op jouw handtekening</p>
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>Je krijgt van TerreVolt een link om te ondertekenen.</p>
+          <p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>Geen link ontvangen? Mail naar info@terrevolt.nl</p>
         </div>
       )}
 

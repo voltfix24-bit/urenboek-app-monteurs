@@ -95,7 +95,7 @@ export function NieuweGebruikerForm(props: any) {
 
         <FormSection title="4. Certificaten">
           <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Certificaten kun je na het aanmaken beheren via het medewerker detail.
+            Certificaten voeg je na het aanmaken toe bij de medewerker.
           </p>
         </FormSection>
 
@@ -108,7 +108,7 @@ export function NieuweGebruikerForm(props: any) {
               <p className="text-xs font-bold flex items-center gap-1" style={{ color: inviteMode === "invite" ? "var(--accent)" : "var(--text-primary)" }}>
                 <Mail className="h-3.5 w-3.5" /> Uitnodiging sturen
               </p>
-              <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Aanbevolen — monteur stelt zelf wachtwoord in</p>
+              <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Aanbevolen: de monteur kiest zelf een wachtwoord</p>
             </button>
             <button type="button" onClick={() => setInviteMode("password")} className="flex-1 p-3 rounded-xl text-left space-y-1" style={{
               background: inviteMode === "password" ? "var(--accent-light)" : "var(--app-navy)",
@@ -117,7 +117,7 @@ export function NieuweGebruikerForm(props: any) {
               <p className="text-xs font-bold flex items-center gap-1" style={{ color: inviteMode === "password" ? "var(--accent)" : "var(--text-primary)" }}>
                 <Key className="h-3.5 w-3.5" /> Wachtwoord instellen
               </p>
-              <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Voor direct toegang</p>
+              <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Voor directe toegang</p>
             </button>
           </div>
 
@@ -137,7 +137,7 @@ export function NieuweGebruikerForm(props: any) {
                 </div>
                 <button type="button" onClick={generatePassword} className="px-3 py-2.5 rounded-xl text-sm shrink-0" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)" }}>🎲</button>
                 {password && (
-                  <button type="button" onClick={() => { navigator.clipboard.writeText(password); toast.success("Gekopieerd!"); }} className="px-3 py-2.5 rounded-xl text-sm shrink-0" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)" }}>
+                  <button type="button" onClick={() => { navigator.clipboard.writeText(password); toast.success("Gekopieerd"); }} className="px-3 py-2.5 rounded-xl text-sm shrink-0" style={{ background: "var(--app-navy)", border: "1px solid var(--planning-border-soft)" }}>
                     <Copy className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
                   </button>
                 )}
@@ -147,7 +147,7 @@ export function NieuweGebruikerForm(props: any) {
         </FormSection>
 
         <button type="submit" disabled={loading} className="w-full py-3 rounded-xl text-sm font-bold text-white transition-colors active:scale-[0.98]" style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-dark))" }}>
-          {loading ? "Bezig..." : inviteMode === "invite" ? "Uitnodiging versturen" : "Account aanmaken"}
+          {loading ? "Bezig…" : inviteMode === "invite" ? "Uitnodiging versturen" : "Account aanmaken"}
         </button>
       </form>
     </div>

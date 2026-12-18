@@ -20,8 +20,8 @@ export default function MonteurVrijAanvragen() {
         <div className="pt-6 flex flex-col gap-4">
           <div role="status" className="flex flex-col gap-2">
             <span className="md-tegel" style={{ width: 56, height: 56, borderRadius: 18, background: "rgba(24,168,74,0.18)" }}><CheckCircle2 size={28} strokeWidth={2} color="#7BD99A" aria-hidden /></span>
-            <h2 style={{ fontSize: 28, fontWeight: 500 }}>Aanvraag verstuurd!</h2>
-            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5 }}>Je verlofaanvraag is binnen. Je krijgt bericht zodra hij goedgekeurd is.</p>
+            <h2 style={{ fontSize: 28, fontWeight: 500 }}>Aanvraag verstuurd</h2>
+            <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5 }}>Je aanvraag wacht op beoordeling. De status zie je in je profiel bij Afwezig.</p>
           </div>
           <Groep>
             <Rij icon={Hourglass} titel="Aangevraagd" meta="Status" />
@@ -35,10 +35,10 @@ export default function MonteurVrijAanvragen() {
 
   return (
     <MonteurShell titel="Vrij aanvragen" terug="/profiel" terugLabel="Terug naar profiel" nav={null}
-      voet={<button type="button" className="md-btn-primair w-full" onClick={v.handleVerstuur} disabled={!v.isValid || v.sending}>{v.sending ? "Versturen…" : "Aanvraag versturen"}</button>}>
+      voet={<button type="button" className="md-btn-primair w-full" onClick={v.handleVerstuur} disabled={!v.isValid || v.sending}>{v.sending ? "Bezig…" : "Aanvraag versturen"}</button>}>
       <div className="pt-3 pb-6 flex flex-col gap-5">
         <section aria-labelledby="vrij-type">
-          <h2 id="vrij-type" className="md-kop" style={{ marginTop: 0 }}>Type verlof</h2>
+          <h2 id="vrij-type" className="md-kop" style={{ marginTop: 0 }}>Soort verlof</h2>
           <div role="radiogroup" aria-labelledby="vrij-type" className="grid grid-cols-3 gap-1 p-1" style={{ background: "#123459", borderRadius: 16 }}>
             {TYPES.map(([t, label]) => {
               const aan = v.type === t;
@@ -54,7 +54,7 @@ export default function MonteurVrijAanvragen() {
           <div className="flex items-start justify-between gap-3 px-2 pb-2">
             <div>
               <h2 id="vrij-periode" style={{ fontSize: 17, fontWeight: 500 }}>Kies je periode</h2>
-              <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 2 }}>Tik op je eerste dag, daarna op je laatste dag.</p>
+              <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 2 }}>Tik op de eerste dag en daarna op de laatste dag.</p>
             </div>
             {(v.range?.from || v.range?.to) && (
               <button type="button" className="md-link gap-1 shrink-0" onClick={() => { v.setRange(undefined); toast.success("Selectie gewist"); }}>
@@ -72,15 +72,15 @@ export default function MonteurVrijAanvragen() {
               <div className="min-w-0">
                 <p className="md-num" style={{ fontSize: 15, fontWeight: 500 }}>{format(v.range.from, "d MMM", { locale: nl })} – {format(v.range.to, "d MMM yyyy", { locale: nl })}</p>
                 <p className="md-num" style={{ fontSize: 13, color: "#C9DDF2" }}>
-                  {v.aantalDagen} {v.aantalDagen === 1 ? "dag" : "dagen"}{v.aantalWerkdagen !== v.aantalDagen && ` · ${v.aantalWerkdagen} werkdagen`}
+                  {v.aantalDagen} {v.aantalDagen === 1 ? "dag" : "dagen"}{v.aantalWerkdagen !== v.aantalDagen && ` · ${v.aantalWerkdagen} ${v.aantalWerkdagen === 1 ? "werkdag" : "werkdagen"}`}
                 </p>
               </div>
             </div>
           )}
         </section>
 
-        <Veld id="vrij-reden" label="Reden (optioneel)">
-          <Tekstvak id="vrij-reden" value={v.reden} onChange={(e) => v.setReden(e.target.value)} placeholder="Bijv. familiebezoek, vakantie naar het buitenland..." />
+        <Veld id="vrij-reden" label="Reden (niet verplicht)">
+          <Tekstvak id="vrij-reden" value={v.reden} onChange={(e) => v.setReden(e.target.value)} placeholder="Bijvoorbeeld: vakantie" />
         </Veld>
       </div>
     </MonteurShell>

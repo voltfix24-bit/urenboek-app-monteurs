@@ -33,12 +33,12 @@ export function MobielKeurSecties() {
     const upd: TablesUpdate<"overuren_meldingen"> = { status, behandeld_door: profileId, behandeld_op: new Date().toISOString() };
     if (toel) { const m = data?.ou.find((x) => x.id === id); upd.toelichting = [m?.toelichting, `Afgekeurd: ${toel}`].filter(Boolean).join(" | "); }
     const { error } = await supabase.from("overuren_meldingen").update(upd).eq("id", id);
-    if (error) { toast.error("Opslaan mislukt"); return; }
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
     toast.success(status === "goedgekeurd" ? "Overuren goedgekeurd" : "Overuren afgekeurd"); setAfkeur(null); setReden(""); ververs();
   }
   async function verlof(id: string, status: string) {
     const { error } = await supabase.from("beschikbaarheid").update({ status, behandeld_door: profileId }).eq("id", id);
-    if (error) { toast.error("Opslaan mislukt"); return; }
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
     toast.success(status === "goedgekeurd" ? "Verlof goedgekeurd" : "Verlof afgekeurd"); setAfkeur(null); setReden(""); ververs();
   }
 
@@ -49,7 +49,7 @@ export function MobielKeurSecties() {
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="rounded-xl text-sm font-semibold" style={{ minHeight: 48, border: "1px solid var(--border)" }} onClick={() => setAfkeur(null)}>Annuleren</button>
         <button type="button" className="rounded-xl text-sm font-bold" style={{ minHeight: 48, background: "var(--danger)", color: "#fff" }}
-          onClick={() => { if (!reden.trim()) { toast.error("Vul een reden in"); return; } soort === "ou" ? overuren(id, "afgekeurd", reden.trim()) : verlof(id, "afgekeurd"); }}>Afkeuren</button>
+          onClick={() => { if (!reden.trim()) { toast.error("Vul een reden in voor het afkeuren."); return; } soort === "ou" ? overuren(id, "afgekeurd", reden.trim()) : verlof(id, "afgekeurd"); }}>Afkeuren</button>
       </div>
     </div>
   ) : (

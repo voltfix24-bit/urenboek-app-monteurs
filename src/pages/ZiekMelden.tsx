@@ -69,7 +69,7 @@ export default function ZiekMelden() {
           position: "relative",
           zIndex: 1,
         }}>
-          Beterschap!
+          Ziekmelding verstuurd
         </h1>
         <p style={{
           fontFamily: "Hanken Grotesk",
@@ -82,7 +82,7 @@ export default function ZiekMelden() {
           position: "relative",
           zIndex: 1,
         }}>
-          Je ziekmelding is verstuurd. De planning en je leidinggevende zijn nu op de hoogte.
+          Je ziekmelding staat nu in de planning. Beterschap.
         </p>
 
         {/* Buttons */}
@@ -363,7 +363,7 @@ export default function ZiekMelden() {
                 color: "var(--text-muted)",
                 lineHeight: 1.5,
               }}>
-                Deze melding gaat direct naar de planning en je leidinggevende.
+                Na het versturen staat je ziekmelding direct in de planning.
               </p>
             </div>
           </div>
@@ -417,7 +417,7 @@ export default function ZiekMelden() {
             letterSpacing: "0.15em",
             marginBottom: 8,
           }}>
-            Wanneer denk je weer te kunnen werken?
+            Wanneer verwacht je weer te werken?
           </p>
           <div style={{ position: "relative", marginBottom: 18 }}>
             <input
@@ -462,12 +462,12 @@ export default function ZiekMelden() {
             letterSpacing: "0.15em",
             marginBottom: 8,
           }}>
-            Opmerking (optioneel)
+            Opmerking (niet verplicht)
           </p>
           <textarea
             value={opmerking}
             onChange={(e) => setOpmerking(e.target.value)}
-            placeholder="Bijv. huisartsafspraak, telefonisch bereikbaar of andere belangrijke info"
+            placeholder="Bijvoorbeeld: telefonisch bereikbaar tot 15:00"
             rows={4}
             style={{
               width: "100%",
@@ -538,7 +538,7 @@ export default function ZiekMelden() {
           }}>
             {sending ? "hourglass_empty" : "check_circle"}
           </span>
-          {sending ? "Versturen..." : "Ziekmelding versturen"}
+          {sending ? "Bezig…" : "Ziekmelding versturen"}
         </button>
 
         <p style={{

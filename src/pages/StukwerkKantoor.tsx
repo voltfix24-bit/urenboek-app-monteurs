@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { addDays, addWeeks, format, getISOWeek, parseISO, startOfISOWeek } from "date-fns";
@@ -12,16 +13,16 @@ import { blokStatus, effectiefPlan, heeftExtra, magAkkoord, magMeerwerkBeoordele
 
 const kaart = { background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", borderRadius: 16 } as const;
 const knop = { minHeight: 36, padding: "0 12px", borderRadius: 8, fontSize: 13, fontWeight: 600 } as const;
-const fout = (e: unknown) => toast.error((e as Error)?.message || "Opslaan mislukt");
+const fout = (e: unknown) => toast.error(foutTekst(e, "Opslaan lukte niet. Probeer het opnieuw."));
 const dag = (d: string) => format(parseISO(d), "EEE d MMM", { locale: nl });
 
 type Chip = { tekst: string; bg: string; ink: string };
 const CHIP = {
   wacht: { tekst: "Nog niet doorgegeven", bg: "var(--bg-surface-2)", ink: "var(--text-muted)" },
-  open: { tekst: "Melding open", bg: "var(--warn-bg, #FBEFC9)", ink: "var(--warn-text)" },
+  open: { tekst: "Nog melden bij uitvoerder", bg: "var(--warn-bg, #FBEFC9)", ink: "var(--warn-text)" },
   ok: { tekst: "Doorgegeven", bg: "var(--accent-light)", ink: "var(--accent)" },
-  controle: { tekst: "Controleren", bg: "var(--warn-bg, #FBEFC9)", ink: "var(--warn-text)" },
-  blok: { tekst: "Blok · telt op laatste dag", bg: "var(--bg-surface-2)", ink: "var(--text-muted)" },
+  controle: { tekst: "Aantal invullen", bg: "var(--warn-bg, #FBEFC9)", ink: "var(--warn-text)" },
+  blok: { tekst: "Blok · telt op de laatste dag", bg: "var(--bg-surface-2)", ink: "var(--text-muted)" },
   weg: { tekst: "Planning verwijderd", bg: "var(--bg-surface-2)", ink: "var(--text-muted)" },
 } satisfies Record<string, Chip>;
 
@@ -43,7 +44,7 @@ function GeplandInvullen({ klus, reden }: { klus: KantoorKlus; reden: string | n
   const regels = STUK_TYPE_VOLGORDE.map((t) => ({ type: t, aantal: Number(waarden[t] || 0) })).filter((r) => r.aantal > 0);
   return (
     <div className="p-3 space-y-3">
-      <p className="text-sm" style={{ color: "var(--warn-text)" }}>{reden ?? "Deze notitie is niet zeker te lezen."} Vul het geplande aantal per type in.</p>
+      <p className="text-sm" style={{ color: "var(--warn-text)" }}>{reden ?? "Het aantal is niet zeker uit de planningsnotitie te halen."} Vul het geplande aantal per type in. Daarna kan de monteur doorgeven.</p>
       {klus.rij?.notitie && <p className="text-xs whitespace-pre-wrap" style={{ color: "var(--text-muted)" }}>Notitie: {klus.rij.notitie}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {STUK_TYPE_VOLGORDE.map((t) => (
@@ -53,8 +54,8 @@ function GeplandInvullen({ klus, reden }: { klus: KantoorKlus; reden: string | n
           </label>
         ))}
       </div>
-      <button type="button" disabled={!regels.length || corrigeer.isPending} onClick={() => corrigeer.mutate({ planningId: klus.planning_id!, regels }, { onSuccess: () => toast.success("Gepland aantal opgeslagen"), onError: fout })}
-        style={{ ...knop, background: "var(--accent)", color: "#fff", opacity: regels.length ? 1 : 0.5 }}>Gepland aantal opslaan</button>
+      <button type="button" disabled={!regels.length || corrigeer.isPending} onClick={() => corrigeer.mutate({ planningId: klus.planning_id!, regels }, { onSuccess: () => toast.success("Gepland aantal vastgelegd"), onError: fout })}
+        style={{ ...knop, background: "var(--accent)", color: "#fff", opacity: regels.length ? 1 : 0.5 }}>Gepland aantal vastleggen</button>
     </div>
   );
 }
@@ -68,24 +69,24 @@ function Controle({ regel, klus, geplandNu }: { regel: MeldingRegel; klus: Kanto
   // Zolang gepland niet vaststaat, beslist kantoor niets: eerst het nieuwe aantal overnemen of invullen.
   if (geplandNu === null) return regel.akkoord
     ? <button type="button" disabled={bezig} className="text-xs underline" style={{ color: "var(--warn-text)" }} onClick={() => akkoord.mutate({ regel, akkoord: false, geplandNu: regel.gepland }, { onError: fout })}>Akkoord intrekken</button>
-    : <span className="text-xs" style={{ color: "var(--warn-text)" }}>Eerst gepland aantal bijwerken</span>;
-  if (extra && !magMeerwerkBeoordelen(regel, m)) return <span className="text-xs" style={{ color: "var(--text-muted)" }}>Wacht op melding</span>;
+    : <span className="text-xs" style={{ color: "var(--warn-text)" }}>Werk eerst het geplande aantal bij</span>;
+  if (extra && !magMeerwerkBeoordelen(regel, m)) return <span className="text-xs" style={{ color: "var(--text-muted)" }}>Wacht op melding bij de uitvoerder</span>;
   return (
     <div className="flex flex-wrap gap-2">
       {extra && regel.meerwerk_status === "open" && (
         <>
-          <button type="button" disabled={bezig} style={{ ...knop, background: "var(--accent-light)", color: "var(--accent)" }} onClick={() => meerwerk.mutate({ regel, status: "goedgekeurd" }, { onError: fout })}>Goedgekeurd</button>
-          <button type="button" disabled={bezig} style={{ ...knop, background: "var(--danger-bg, #FDE7E7)", color: "var(--danger, #B42318)" }} onClick={() => meerwerk.mutate({ regel, status: "afgewezen" }, { onError: fout })}>Afgewezen</button>
+          <button type="button" disabled={bezig} style={{ ...knop, background: "var(--accent-light)", color: "var(--accent)" }} onClick={() => meerwerk.mutate({ regel, status: "goedgekeurd" }, { onError: fout })}>Meerwerk goedkeuren</button>
+          <button type="button" disabled={bezig} style={{ ...knop, background: "var(--danger-bg, #FDE7E7)", color: "var(--danger, #B42318)" }} onClick={() => meerwerk.mutate({ regel, status: "afgewezen" }, { onError: fout })}>Meerwerk afwijzen</button>
         </>
       )}
       {magAkkoord(regel, m) && (
         <button type="button" disabled={bezig} aria-pressed={regel.akkoord} onClick={() => akkoord.mutate({ regel, akkoord: !regel.akkoord, geplandNu }, { onError: fout })}
           style={{ ...knop, background: regel.akkoord ? "var(--accent-light)" : "var(--bg-surface)", color: regel.akkoord ? "var(--accent)" : "var(--text-primary)", border: `1px solid ${regel.akkoord ? "var(--accent-border)" : "var(--planning-border-soft)"}` }}>
-          {regel.akkoord ? `Akkoord ✓${regel.akkoord_aantal != null && regel.akkoord_aantal !== regel.uitgevoerd ? ` (${regel.akkoord_aantal})` : ""}` : "Akkoord"}
+          {regel.akkoord ? `Akkoord gegeven${regel.akkoord_aantal != null && regel.akkoord_aantal !== regel.uitgevoerd ? ` (${regel.akkoord_aantal})` : ""} · intrekken` : "Akkoord geven"}
         </button>
       )}
       {extra && regel.meerwerk_status !== "open" && !regel.akkoord && (
-        <button type="button" disabled={bezig} className="text-xs underline" style={{ color: "var(--text-muted)" }} onClick={() => meerwerk.mutate({ regel, status: "open" }, { onError: fout })}>Besluit terugzetten</button>
+        <button type="button" disabled={bezig} className="text-xs underline" style={{ color: "var(--text-muted)" }} onClick={() => meerwerk.mutate({ regel, status: "open" }, { onError: fout })}>Meerwerkbesluit terugzetten</button>
       )}
     </div>
   );
@@ -96,8 +97,8 @@ function toelichting(regel: MeldingRegel, klus: KantoorKlus): { tekst: string; l
   const d = regel.uitgevoerd - regel.gepland;
   if (d < 0) return { tekst: `Reden: ${m.reden_minder || "–"}`, let: true };
   if (d > 0) {
-    const mw = regel.meerwerk_status === "goedgekeurd" ? "meerwerk goedgekeurd door Circet" : regel.meerwerk_status === "afgewezen" ? "meerwerk afgewezen" : "nog niet goedgekeurd";
-    return { tekst: `${m.extra_gemeld ? `Gemeld bij ${m.gemeld_bij}` : "Niet gemeld bij uitvoerder, melding open"} · ${mw}`, let: !m.extra_gemeld };
+    const mw = regel.meerwerk_status === "goedgekeurd" ? "meerwerk goedgekeurd" : regel.meerwerk_status === "afgewezen" ? "meerwerk afgewezen, telt niet mee" : "nog geen meerwerkbesluit";
+    return { tekst: `${m.extra_gemeld ? `Gemeld bij uitvoerder: ${m.gemeld_bij}` : "Nog niet gemeld bij de uitvoerder"} · ${mw}`, let: !m.extra_gemeld };
   }
   return { tekst: "Volgens planning", let: false };
 }
@@ -164,7 +165,7 @@ function KlusBlok({ klus, alle }: { klus: KantoorKlus; alle: KantoorKlus[] }) {
       )}
 
       {plan && plan.overig.length > 0 && !wachtBlok && <p className="px-3 py-2 text-xs" style={{ color: "var(--text-muted)", borderTop: "1px solid var(--planning-border-soft)" }}>Overig werk (telt niet als stuk): {plan.overig.join(", ")}</p>}
-      {m && plan?.controleren && <div style={{ borderTop: "1px solid var(--planning-border-soft)" }}><GeplandInvullen klus={klus} reden={`De notitie is niet zeker te lezen (${plan.controleReden}).`} /></div>}
+      {m && plan?.controleren && <div style={{ borderTop: "1px solid var(--planning-border-soft)" }}><GeplandInvullen klus={klus} reden={`Het aantal is niet zeker uit de planningsnotitie te halen (${plan.controleReden}).`} /></div>}
       {m && !klus.rij && <p className="px-3 py-2 text-xs" style={{ color: "var(--warn-text)", borderTop: "1px solid var(--planning-border-soft)" }}>De planning van deze klus is verwijderd; het geplande aantal is niet meer te controleren.</p>}
       {m && verschoven.length > 0 && (
         <div className="px-3 py-2 flex items-center gap-3 flex-wrap text-sm" style={{ borderTop: "1px solid var(--planning-border-soft)", background: "var(--warn-bg, #FBEFC9)", color: "var(--warn-text)" }}>
@@ -209,7 +210,7 @@ export default function StukwerkKantoor() {
         <header className="flex items-start gap-3 flex-wrap">
           <div className="flex-1 min-w-0">
             <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--text-primary)" }}>Stukwerk Circet</h1>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>{namen.length ? `${namen.join(", ")} · ` : ""}controle vóór het afrekenen, zonder prijzen</p>
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>{namen.length ? `${namen.join(", ")} · ` : ""}aantallen controleren vóór het afrekenen, zonder prijzen</p>
           </div>
           <div className="flex items-center gap-1">
             <button type="button" aria-label="Vorige week" onClick={() => zetWeek(addWeeks(start, -1))} className="inline-flex items-center justify-center rounded-xl" style={{ width: 44, height: 44, ...kaart }}><ChevronLeft size={18} /></button>
@@ -230,16 +231,16 @@ export default function StukwerkKantoor() {
           <Teller label="Gepland" waarde={tel.gepland} eenheid="stuks" />
           <Teller label="Doorgegeven" waarde={tel.gedaan} eenheid="stuks" />
           <Teller label="Afwijkingen" waarde={tel.afwijkingen} />
-          <Teller label="Open meldingen" waarde={tel.open} let={tel.open > 0} />
+          <Teller label="Nog te melden" waarde={tel.open} let={tel.open > 0} />
         </div>
 
         {isLoading ? <div style={{ ...kaart, minHeight: 160 }} aria-busy="true" />
-          : isError ? <div style={kaart} className="p-4 text-sm">Stukwerk kon niet worden geladen. <button type="button" className="underline ml-1" onClick={() => refetch()}>Opnieuw</button></div>
+          : isError ? <div style={kaart} className="p-4 text-sm">Het stukwerk kon niet worden geladen. Controleer de verbinding. <button type="button" className="underline ml-1" onClick={() => refetch()}>Opnieuw proberen</button></div>
           : week.length === 0 ? <div style={kaart} className="p-4 text-sm" >Geen stukwerk gepland in deze week.</div>
           : week.map((k) => <KlusBlok key={k.sleutel} klus={k} alle={data} />)}
 
         <p className="text-sm rounded-xl px-4 py-3" style={{ background: "var(--bg-surface-2)", color: "var(--text-secondary)", lineHeight: 1.45 }}>
-          Gemeld bij de uitvoerder is nog geen goedkeuring. Extra stuks tellen pas mee voor de afrekening als Circet het meerwerk heeft goedgekeurd.
+          Gemeld bij de uitvoerder is nog geen goedkeuring. Extra stuks tellen pas mee na een goedgekeurd meerwerkbesluit en akkoord. Met Meerwerk goedkeuren of afwijzen leg jij het besluit vast; Werkboek registreert niet wie bij Circet heeft besloten. Uren staan hier niet: die vind je in het Urenrapport.
         </p>
         </>}
       </div>

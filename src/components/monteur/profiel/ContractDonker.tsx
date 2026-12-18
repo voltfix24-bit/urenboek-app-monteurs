@@ -34,15 +34,15 @@ export function ContractDonker({ profileId }: { profileId: string | null }) {
       {contract.status === "ondertekend_ot" && (
         <div className="md-groep p-4 flex flex-col gap-3">
           <p className="flex items-center gap-2" style={{ fontSize: 17, fontWeight: 500 }}><Hourglass size={20} strokeWidth={2} color="#85B7EB" aria-hidden />Wacht op TerreVolt</p>
-          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Je hebt ondertekend. TerreVolt rondt dit zo snel mogelijk af.</p>
+          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Je hebt ondertekend. TerreVolt moet nog ondertekenen.</p>
           {detailKnop}
         </div>
       )}
       {contract.status === "verstuurd" && (
         <LetOp icon={Mail}>
           <p style={{ fontWeight: 500 }}>Wacht op jouw handtekening</p>
-          <p style={{ color: "#C9DDF2" }}>Bekijk je e-mail voor de ondertekeningslink.</p>
-          <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 4 }}>Geen e-mail ontvangen? Neem contact op via info@terrevolt.nl</p>
+          <p style={{ color: "#C9DDF2" }}>Je krijgt van TerreVolt een link om te ondertekenen.</p>
+          <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 4 }}>Geen link ontvangen? Mail naar info@terrevolt.nl</p>
         </LetOp>
       )}
       {open && detailRows.length > 0 && (

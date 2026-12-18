@@ -100,7 +100,7 @@ export default function AuthCallback() {
 
   return (
     <MonteurKaal midden>
-      <Laden label="Account activeren..." />
+      <Laden label="Account activeren…" />
     </MonteurKaal>
   );
 }

@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { format, addDays } from "date-fns";
@@ -86,17 +87,17 @@ export function useGoedkeuring(weekStart: Date, filter: string) {
       .eq("id", id);
 
     if (error) {
-      toast.error(error.code === "23514" ? error.message : "Fout bij goedkeuren");
+      toast.error(error.code === "23514" ? foutTekst(error, "Goedkeuren lukte niet: deze uren passen niet binnen de regels voor deze dag.") : "Goedkeuren lukte niet. Probeer het opnieuw.");
       return false;
     }
-    toast.success("Uren goedgekeurd ✓");
+    toast.success("Uren goedgekeurd");
     fetchEntries();
     return true;
   };
 
   const keurAf = async (id: string, reden: string) => {
     if (!reden.trim()) {
-      toast.error("Vul een reden in");
+      toast.error("Vul een reden in voor het afkeuren.");
       return false;
     }
     const { error } = await supabase
@@ -105,7 +106,7 @@ export function useGoedkeuring(weekStart: Date, filter: string) {
       .eq("id", id);
 
     if (error) {
-      toast.error("Fout bij afkeuren");
+      toast.error("Afkeuren lukte niet. Probeer het opnieuw.");
       return false;
     }
     toast.success("Uren afgekeurd");

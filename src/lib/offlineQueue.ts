@@ -91,12 +91,12 @@ export async function syncOfflineEntries() {
 
   if (synced > 0) {
     toast.success(
-      `${synced} offline boeking${synced > 1 ? "en" : ""} gesynchroniseerd ✓`
+      `${synced} ${synced === 1 ? "boeking die je zonder verbinding maakte is" : "boekingen die je zonder verbinding maakte zijn"} nu verstuurd`
     );
   }
   if (failed > 0) {
     toast.error(
-      `${failed} boeking${failed > 1 ? "en" : ""} kon niet worden gesynchroniseerd`
+      `${failed} ${failed === 1 ? "boeking is" : "boekingen zijn"} niet verstuurd. Open Uren en boek ${failed === 1 ? "hem" : "ze"} opnieuw.`
     );
   }
 }

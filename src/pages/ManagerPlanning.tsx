@@ -186,7 +186,7 @@ function MobileManagerPlanning() {
       );
     } catch (err) {
       console.error("PDF generation failed", err);
-      toast.error("PDF genereren mislukt");
+      toast.error("De pdf kon niet worden gemaakt. Probeer het opnieuw.");
     }
   };
 
@@ -202,7 +202,7 @@ function MobileManagerPlanning() {
       );
     } catch (err) {
       console.error("PDF generation failed", err);
-      toast.error("PDF genereren mislukt");
+      toast.error("De pdf kon niet worden gemaakt. Probeer het opnieuw.");
     }
   };
 
@@ -304,14 +304,14 @@ function MobileManagerPlanning() {
       } else if (rows.length > 1) {
         toast.success(`Ingepland voor ${rows.length} monteurs`);
       } else {
-        toast.success("Ingepland!");
+        toast.success("Ingepland");
       }
       if (skipped.length > 0) {
         const tekst = skipped
           .slice(0, 4)
           .map(({ medId, datum }) => `${medewerkers.find(mm => mm.id === medId)?.full_name || "Medewerker"} ${format(new Date(datum + "T12:00:00"), "EEE d/M", { locale: nl })}`)
           .join(", ");
-        toast.info(`Overgeslagen (al ingepland): ${tekst}${skipped.length > 4 ? "..." : ""}`);
+        toast.info(`Overgeslagen (al ingepland): ${tekst}${skipped.length > 4 ? "…" : ""}`);
       }
       setShowModal(false); fetchAll();
     }
@@ -340,7 +340,7 @@ function MobileManagerPlanning() {
       fetchAll();
     } catch (error) {
       console.error("Week copy failed", error);
-      toast.error("Vorige week kopiëren is mislukt");
+      toast.error("De vorige week is niet gekopieerd. Probeer het opnieuw.");
     } finally {
       setCopyingWeek(false);
     }

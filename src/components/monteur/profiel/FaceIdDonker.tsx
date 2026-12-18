@@ -18,14 +18,14 @@ export function FaceIdDonker({ userId }: { userId: string | null | undefined }) 
     <section aria-label="Beveiliging" className="pt-2 flex flex-col gap-3">
       <p style={uitleg}>Log in met Face ID, vingerafdruk of toestelcode in plaats van je wachtwoord.</p>
       {p.status === "laden" && <Laden />}
-      {(p.status === "backend_uit" || p.status === "fout") && <div className="md-groep p-4" style={uitleg}>Nog niet beschikbaar.</div>}
-      {p.status === "browser_niet" && <div className="md-groep p-4" style={uitleg}>Deze browser ondersteunt geen passkeys.</div>}
+      {(p.status === "backend_uit" || p.status === "fout") && <div className="md-groep p-4" style={uitleg}>Inloggen met een passkey staat nog niet aan voor Werkboek.</div>}
+      {p.status === "browser_niet" && <div className="md-groep p-4" style={uitleg}>Deze browser kan niet met passkeys werken. Gebruik een recente versie van Safari of Chrome.</div>}
       {p.status === "verkeerde_omgeving" && (
-        <div className="md-groep p-4" style={uitleg}>Passkeys beheer je in de <a href={PASSKEY_ORIGIN} target="_top" rel="noopener" style={{ color: "#7BD99A", fontWeight: 500, textDecoration: "underline" }}>officiële app</a>.</div>
+        <div className="md-groep p-4" style={uitleg}>Passkeys beheer je in <a href={PASSKEY_ORIGIN} target="_top" rel="noopener" style={{ color: "#7BD99A", fontWeight: 500, textDecoration: "underline" }}>TerreVolt Werkboek</a>.</div>
       )}
       {p.status === "beschikbaar" && (
         <>
-          {p.lijstFout && <FoutBlok tekst="Passkeys laden mislukt." onOpnieuw={p.bezig ? undefined : () => p.laad(p.generatie.current)} />}
+          {p.lijstFout && <FoutBlok tekst="Je passkeys konden niet worden geladen. Probeer het opnieuw." onOpnieuw={p.bezig ? undefined : () => p.laad(p.generatie.current)} />}
           {p.lijst === null && !p.lijstFout && <Laden />}
           {p.lijst?.length === 0 && <LegeToestand icon={KeyRound} titel="Nog geen passkeys" tekst="Voeg er een toe om sneller in te loggen." />}
           {!!p.lijst?.length && (
@@ -37,7 +37,7 @@ export function FaceIdDonker({ userId }: { userId: string | null | undefined }) 
                       <label htmlFor={`passkey-${k.id}`} style={{ fontSize: 13, color: "#C9DDF2" }}>Naam passkey</label>
                       <Invoer id={`passkey-${k.id}`} value={p.naam} maxLength={120} onChange={(e) => p.setNaam(e.target.value)} aria-label="Naam passkey" />
                       <div className="flex gap-2">
-                        <button type="button" disabled={p.bezig} className="md-btn-sec flex-1" onClick={() => p.setBewerkId(null)}>Annuleer</button>
+                        <button type="button" disabled={p.bezig} className="md-btn-sec flex-1" onClick={() => p.setBewerkId(null)}>Annuleren</button>
                         <button type="submit" disabled={p.bezig || !p.naam.trim()} className="md-btn-primair flex-1" style={{ minHeight: 48 }}>Opslaan</button>
                       </div>
                     </form>
@@ -60,7 +60,7 @@ export function FaceIdDonker({ userId }: { userId: string | null | undefined }) 
               ))}
             </div>
           )}
-          <button type="button" onClick={p.toevoegen} disabled={p.bezig || !userId} className="md-btn-primair w-full"><Plus size={20} strokeWidth={2} aria-hidden /> {p.bezig ? "Bezig..." : "Passkey toevoegen"}</button>
+          <button type="button" onClick={p.toevoegen} disabled={p.bezig || !userId} className="md-btn-primair w-full"><Plus size={20} strokeWidth={2} aria-hidden /> {p.bezig ? "Bezig…" : "Passkey toevoegen"}</button>
         </>
       )}
       <BevestigBlad open={!!weg} titel="Deze passkey verwijderen?" tekst="Je kunt daarna op dit toestel niet meer met deze passkey inloggen." bevestig="Verwijderen" gevaar

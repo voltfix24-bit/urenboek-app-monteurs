@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { useState } from "react";
 import { Loader2, FolderInput, Info } from "lucide-react";
 import { toast } from "sonner";
@@ -8,14 +9,14 @@ interface Resultaat { planner_id: string; uitkomst: "overgenomen" | "overgeslage
 
 const BLOKKADE: Record<string, string> = {
   geen_casenummer: "Geen casenummer in de Planner",
-  nummer_bestaat_al: "Dit nummer bestaat al in Urenboek; koppel het hieronder bij Bestaande gegevens koppelen",
+  nummer_bestaat_al: "Dit nummer bestaat al in Werkboek. Koppel het hieronder bij Bestaande gegevens koppelen",
 };
 const MAX = 25;
 
 async function roep(body: unknown) {
   const { data, error } = await supabase.functions.invoke("overnemen-planner-projecten", { body });
   if (error) {
-    let msg = error.message ?? "Mislukt";
+    let msg = error.message ?? "";
     try { const b = await (error as any)?.context?.json?.(); if (typeof b?.error === "string") msg = b.error; } catch { /* negeren */ }
     throw new Error(msg);
   }
@@ -38,7 +39,7 @@ export function CircetProjectenBlok({ cardStyle }: { cardStyle: React.CSSPropert
       setVeldOntbreekt(!!d.veld_ontbreekt);
       setKandidaten(d.kandidaten ?? []);
       setGeladen(true);
-    } catch (e) { toast.error((e as Error).message || "Planner-lijst ophalen mislukt"); }
+    } catch (e) { toast.error(foutTekst(e, "De lijst uit de Planner kon niet worden opgehaald. Probeer het opnieuw.")); }
     finally { setBezig(null); }
   }
 
@@ -51,11 +52,11 @@ export function CircetProjectenBlok({ cardStyle }: { cardStyle: React.CSSPropert
       const ok = r.filter((x) => x.uitkomst === "overgenomen").length;
       const half = r.filter((x) => x.reden === "terugdraaien_mislukt");
       const mis = r.length - ok - half.length;
-      if (half.length) toast.error(`Let op: ${half.map((x) => x.nummer ?? "een project").join(", ")} staat in Urenboek maar is niet gekoppeld aan de Planner. Verwijder het project of koppel het hieronder.`, { duration: 15000 });
+      if (half.length) toast.error(`Let op: ${half.map((x) => x.nummer ?? "een project").join(", ")} staat in Werkboek maar is niet gekoppeld aan de Planner. Verwijder het project of koppel het hieronder.`, { duration: 15000 });
       if (ok) toast.success(`${ok} Circet-${ok === 1 ? "project" : "projecten"} overgenomen en gekoppeld`);
-      if (mis) toast.error(`${mis} niet overgenomen; er is niets half blijven staan`);
+      if (mis) toast.error(`${mis} niet overgenomen. Daarvan is niets blijven staan.`);
       await laad();
-    } catch (e) { toast.error((e as Error).message || "Overnemen mislukt"); }
+    } catch (e) { toast.error(foutTekst(e, "Overnemen lukte niet. Er is niets gewijzigd. Probeer het opnieuw.")); }
     finally { setBezig(null); setBevestig(false); }
   }
 
@@ -71,7 +72,7 @@ export function CircetProjectenBlok({ cardStyle }: { cardStyle: React.CSSPropert
       </div>
       <p className="text-xs flex items-start gap-1.5" style={{ color: "var(--text-muted)" }}>
         <Info className="h-3 w-3 mt-0.5 shrink-0" />
-        Toont Planner-projecten met opdrachtgever Circet die nog geen Urenboek-project hebben, ook als ze op concept staan. Overnemen maakt het project aan onder opdrachtgever Circet en koppelt beide kanten. Andere projecten worden niet aangeraakt.
+        Toont Planner-projecten met opdrachtgever Circet die nog niet als project in Werkboek staan, ook als ze op concept staan. Overnemen maakt het project aan onder opdrachtgever Circet en koppelt beide kanten. Andere projecten worden niet aangeraakt.
       </p>
 
       {geladen && veldOntbreekt && (
@@ -79,7 +80,7 @@ export function CircetProjectenBlok({ cardStyle }: { cardStyle: React.CSSPropert
           De Planner stuurt de opdrachtgever nog niet mee. Pas eerst de Planner aan; daarna verschijnen de Circet-projecten hier.
         </p>
       )}
-      {geladen && !veldOntbreekt && kandidaten.length === 0 && <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Alle Circet-projecten uit de Planner staan al in Urenboek.</p>}
+      {geladen && !veldOntbreekt && kandidaten.length === 0 && <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Alle Circet-projecten uit de Planner staan al in Werkboek.</p>}
 
       {geladen && !veldOntbreekt && kandidaten.length > 0 && (
         <ul className="divide-y" style={{ borderColor: "var(--planning-border-soft)" }}>

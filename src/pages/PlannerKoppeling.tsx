@@ -1,3 +1,4 @@
+import { foutTekst } from "@/lib/foutmelding";
 import { CircetProjectenBlok } from "@/components/stukwerk/CircetProjectenBlok";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -209,7 +210,7 @@ export default function PlannerKoppeling() {
       toast.success(`Keuze vastgelegd: ${data?.uitkomst ?? keuze}`);
       setAuditRefreshKey(k => k + 1);
     } catch (e: any) {
-      toast.error(`Vastleggen mislukt: ${e?.message ?? "onbekend"}`);
+      toast.error(foutTekst(e, "De keuze is niet vastgelegd. Probeer het opnieuw."));
     } finally {
       setKeuzeBusyKey(null);
     }
@@ -240,7 +241,7 @@ export default function PlannerKoppeling() {
       });
       if (error) {
         const ctx = (error as any)?.context;
-        let msg = (error as any)?.message ?? "Adoptie mislukt";
+        let msg = (error as any)?.message ?? "Overnemen lukte niet. Probeer het opnieuw.";
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
           if (body?.error) msg = body.error;
@@ -249,13 +250,13 @@ export default function PlannerKoppeling() {
       }
       const uitkomst = (data as any)?.uitkomst;
       if (uitkomst === "reeds_geadopteerd") {
-        toast.success("Was al geadopteerd");
+        toast.success("Deze regel was al aan de Planner gekoppeld");
       } else {
-        toast.success("Adoptie geslaagd");
+        toast.success("Regel gekoppeld aan de Planner");
       }
       await runPreview();
     } catch (e: any) {
-      toast.error(e?.message ?? "Adoptie mislukt");
+      toast.error(foutTekst(e, "Overnemen lukte niet. Probeer het opnieuw."));
     } finally {
       setAdoptBusyKey(null);
     }
@@ -276,7 +277,7 @@ export default function PlannerKoppeling() {
       });
       if (error) {
         const ctx = (error as any)?.context;
-        let msg = (error as any)?.message ?? "Proefsync mislukt";
+        let msg = (error as any)?.message ?? "De proef met één dag lukte niet. Probeer het opnieuw.";
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
           if (body?.error) msg = body.error;
@@ -285,13 +286,13 @@ export default function PlannerKoppeling() {
       }
       const uitkomst = (data as any)?.uitkomst;
       if (uitkomst === "reeds_gesynchroniseerd") {
-        toast.success("Was al gesynchroniseerd");
+        toast.success("Deze regel was al overgenomen");
       } else {
-        toast.success("Proefsync geslaagd");
+        toast.success("Proef geslaagd: de regel is overgenomen");
       }
       await runPreview();
     } catch (e: any) {
-      toast.error(e?.message ?? "Proefsync mislukt");
+      toast.error(foutTekst(e, "De proef met één dag lukte niet. Probeer het opnieuw."));
     } finally {
       setProefsyncBusyKey(null);
     }
@@ -311,7 +312,7 @@ export default function PlannerKoppeling() {
       });
       if (error) {
         const ctx = (error as any)?.context;
-        let msg = (error as any)?.message ?? "Batch-sync mislukt";
+        let msg = (error as any)?.message ?? "Het synchroniseren van de selectie lukte niet. Probeer het opnieuw.";
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
           if (body?.error) msg = body.error;
@@ -321,13 +322,13 @@ export default function PlannerKoppeling() {
       const d = data as any;
       setBatchResult({ aantallen: d.aantallen, verwerkt: d.verwerkt });
       if ((d.aantallen?.fout ?? 0) > 0 || (d.aantallen?.geweigerd ?? 0) > 0) {
-        toast.warning(`Batch klaar met ${d.aantallen.fout} fouten en ${d.aantallen.geweigerd} geweigerd`);
+        toast.warning(`Klaar, maar niet alles is gelukt: ${d.aantallen.fout} met een fout, ${d.aantallen.geweigerd} geweigerd`);
       } else {
-        toast.success(`Batch klaar: ${d.aantallen.gesynchroniseerd} gesynchroniseerd`);
+        toast.success(`Klaar: ${d.aantallen.gesynchroniseerd} regels overgenomen`);
       }
       await runPreview();
     } catch (e: any) {
-      toast.error(e?.message ?? "Batch-sync mislukt");
+      toast.error(foutTekst(e, "Het synchroniseren van de selectie lukte niet. Probeer het opnieuw."));
     } finally {
       setBatchBusy(false);
     }
@@ -347,7 +348,7 @@ export default function PlannerKoppeling() {
       });
       if (error) {
         const ctx = (error as any)?.context;
-        let msg = (error as any)?.message ?? "Wijzigingen verwerken mislukt";
+        let msg = (error as any)?.message ?? "De wijzigingen zijn niet verwerkt. Probeer het opnieuw.";
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
           if (body?.error) msg = body.error;
@@ -357,13 +358,13 @@ export default function PlannerKoppeling() {
       const d = data as any;
       setUpdatesResult({ aantallen: d.aantallen, verwerkt: d.verwerkt });
       if ((d.aantallen?.fout ?? 0) > 0 || (d.aantallen?.geweigerd ?? 0) > 0) {
-        toast.warning(`Update klaar: ${d.aantallen.bijgewerkt} bijgewerkt · ${d.aantallen.geweigerd} geweigerd · ${d.aantallen.fout} fout`);
+        toast.warning(`Klaar, maar niet alles is gelukt: ${d.aantallen.bijgewerkt} bijgewerkt · ${d.aantallen.geweigerd} geweigerd · ${d.aantallen.fout} met een fout`);
       } else {
-        toast.success(`Update klaar: ${d.aantallen.bijgewerkt} bijgewerkt`);
+        toast.success(`Klaar: ${d.aantallen.bijgewerkt} regels bijgewerkt`);
       }
       await runPreview();
     } catch (e: any) {
-      toast.error(e?.message ?? "Wijzigingen verwerken mislukt");
+      toast.error(foutTekst(e, "De wijzigingen zijn niet verwerkt. Probeer het opnieuw."));
     } finally {
       setUpdatesBusy(false);
     }
@@ -383,7 +384,7 @@ export default function PlannerKoppeling() {
       });
       if (error) {
         const ctx = (error as any)?.context;
-        let msg = (error as any)?.message ?? "Verwijderingen verwerken mislukt";
+        let msg = (error as any)?.message ?? "De verwijderingen zijn niet verwerkt. Probeer het opnieuw.";
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
           if (body?.error) msg = body.error;
@@ -393,13 +394,13 @@ export default function PlannerKoppeling() {
       const d = data as any;
       setDeletionsResult({ aantallen: d.aantallen, verwerkt: d.verwerkt });
       if ((d.aantallen?.fout ?? 0) > 0 || (d.aantallen?.geweigerd ?? 0) > 0) {
-        toast.warning(`Verwijderingen klaar: ${d.aantallen.verwijderd} verwijderd · ${d.aantallen.gemarkeerd_verwijderd} gemarkeerd · ${d.aantallen.fout} fout`);
+        toast.warning(`Klaar, maar niet alles is gelukt: ${d.aantallen.verwijderd} definitief verwijderd · ${d.aantallen.gemarkeerd_verwijderd} bewaard als verwijderd · ${d.aantallen.fout} met een fout`);
       } else {
-        toast.success(`Verwijderingen klaar: ${d.aantallen.verwijderd} verwijderd · ${d.aantallen.gemarkeerd_verwijderd} gemarkeerd`);
+        toast.success(`Klaar: ${d.aantallen.verwijderd} definitief verwijderd · ${d.aantallen.gemarkeerd_verwijderd} bewaard als verwijderd`);
       }
       await runPreview();
     } catch (e: any) {
-      toast.error(e?.message ?? "Verwijderingen verwerken mislukt");
+      toast.error(foutTekst(e, "De verwijderingen zijn niet verwerkt. Probeer het opnieuw."));
     } finally {
       setDeletionsBusy(false);
     }
@@ -413,7 +414,7 @@ export default function PlannerKoppeling() {
       });
       if (error) {
         const ctx = (error as any)?.context;
-        let msg = (error as any)?.message ?? "Voorvertoning mislukt";
+        let msg = (error as any)?.message ?? "De voorvertoning kon niet worden geladen. Probeer het opnieuw.";
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
           if (body?.error) msg = body.error;
@@ -423,7 +424,7 @@ export default function PlannerKoppeling() {
       setPreview(data as PreviewResponse);
       toast.success("Voorvertoning klaar");
     } catch (e: any) {
-      toast.error(e?.message ?? "Voorvertoning mislukt");
+      toast.error(foutTekst(e, "De voorvertoning kon niet worden geladen. Probeer het opnieuw."));
     } finally {
       setPreviewBusy(false);
     }
@@ -437,7 +438,7 @@ export default function PlannerKoppeling() {
       setAnalyse(data as AnalyseResponse);
       toast.success("Analyse klaar");
     } catch (e: any) {
-      toast.error(e?.message ?? "Analyse mislukt");
+      toast.error(foutTekst(e, "De analyse lukte niet. Probeer het opnieuw."));
     } finally {
       setAnalyseBusy(false);
     }
@@ -453,18 +454,18 @@ export default function PlannerKoppeling() {
       });
       if (error) {
         const ctx = (error as any)?.context;
-        let msg = (error as any)?.message ?? "Koppelen mislukt";
+        let msg = (error as any)?.message ?? "Koppelen lukte niet. Probeer het opnieuw.";
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
           if (body?.error) msg = body.error;
         } catch { /* ignore */ }
         throw new Error(msg);
       }
-      if ((data as any)?.reeds_gekoppeld) toast.info("Records waren al gekoppeld");
+      if ((data as any)?.reeds_gekoppeld) toast.info("Deze gegevens waren al gekoppeld");
       else toast.success("Gekoppeld");
       await runAnalyse();
     } catch (e: any) {
-      toast.error(e?.message ?? "Koppelen mislukt");
+      toast.error(foutTekst(e, "Koppelen lukte niet. Probeer het opnieuw."));
     } finally {
       setKoppelBusyKey(null);
       setKoppelConfirm(null);
@@ -528,10 +529,10 @@ export default function PlannerKoppeling() {
       const { data, error } = await supabase.functions.invoke("send-masterdata-to-planner", { body: { actie, dry_run } });
       if (error) throw error;
       setResponse(data as SyncResponse);
-      toast.success(dry_run ? "Dry-run klaar" : "Synchronisatie klaar");
+      toast.success(dry_run ? "Controle klaar, er is niets verstuurd" : "Synchronisatie klaar");
       if (!dry_run) loadStats();
     } catch (e: any) {
-      toast.error(e?.message ?? "Synchronisatie mislukt");
+      toast.error(foutTekst(e, "Synchroniseren lukte niet. Probeer het opnieuw."));
     } finally {
       setBusy(null);
       setConfirm(null);
@@ -557,7 +558,7 @@ export default function PlannerKoppeling() {
       setConfirm(null);
       await loadStats();
     } catch (e: any) {
-      toast.error(e?.message ?? "Wijzigen mislukt");
+      toast.error(foutTekst(e, "Wijzigen lukte niet. Probeer het opnieuw."));
     } finally {
       setBusy(null);
     }
@@ -575,7 +576,7 @@ export default function PlannerKoppeling() {
       toast.success("Synchronisatie klaar");
       loadStats();
     } catch (e: any) {
-      toast.error(e?.message ?? "Synchronisatie mislukt");
+      toast.error(foutTekst(e, "Synchroniseren lukte niet. Probeer het opnieuw."));
     } finally {
       setBusy(null);
       setConfirm(null);
@@ -610,7 +611,7 @@ export default function PlannerKoppeling() {
         <Link2 className="h-6 w-6" style={{ color: "var(--accent)" }} />
         <div>
           <h1 className="text-xl font-bold" style={{ color: "var(--text-primary)", fontFamily: "Hanken Grotesk" }}>Planner-koppeling</h1>
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>Handmatige verzending van masterdata naar TerreVolt Planner.</p>
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>Stuur projecten en monteurs handmatig naar de TerreVolt Planner en neem planning uit de Planner over.</p>
         </div>
         <button onClick={loadStats} className="ml-auto p-2 rounded-lg" style={{ background: "var(--bg-surface-2)", border: "1px solid var(--planning-border-soft)" }} title="Ververs">
           <RefreshCcw className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
@@ -632,7 +633,7 @@ export default function PlannerKoppeling() {
         <>
           <section className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {statBox("Projecten totaal", stats.projectenTotaal)}
-            {statBox("Uitgesloten van sync", stats.projectenUitgesloten)}
+            {statBox("Niet in synchronisatie", stats.projectenUitgesloten)}
             {statBox("Zonder projectjaar", stats.projectenZonderJaar, stats.projectenZonderJaar > 0)}
             {statBox("Gekoppeld aan Planner", `${stats.projectenGekoppeld}/${stats.projectenTotaal}`)}
             {statBox("Planbare monteurs", stats.monteursPlanbaar)}
@@ -640,7 +641,7 @@ export default function PlannerKoppeling() {
             <div style={card}>
               <p className="text-[11px] uppercase tracking-wider font-semibold" style={{ color: "var(--text-muted)" }}>Endpoint</p>
               <p className="text-xs mt-1 break-all" style={{ color: "var(--text-secondary)", fontFamily: "DM Mono, monospace" }}>nafldfgbhjpswwaqfjwr…/receive-urenapp-masterdata</p>
-              <p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>Status: alleen bij dry-run testbaar</p>
+              <p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>Status: alleen te testen met Controleren zonder versturen</p>
             </div>
           </section>
 
@@ -653,11 +654,11 @@ export default function PlannerKoppeling() {
             <div className="flex items-start gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
               <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               <p>
-                Het Planner-endpoint <code style={{ fontFamily: "DM Mono, monospace" }}>receive-urenapp-masterdata</code> heeft <strong>geen ping- of health-route</strong>. Elke geldige aanroep verwerkt direct een project of monteur (upsert). Een dummy-record sturen om verbinding te toetsen zou een testitem in Planner aanmaken; dat doen we bewust niet.
+                Het Planner-endpoint <code style={{ fontFamily: "DM Mono, monospace" }}>receive-urenapp-masterdata</code> heeft <strong>geen aparte verbindingstest</strong> (geen ping- of health-route). Elke geldige aanroep maakt direct een project of monteur aan of werkt die bij. Een testbericht zou dus een testitem in de Planner aanmaken; dat doen we bewust niet.
               </p>
             </div>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Gebruik in plaats daarvan <strong>Controleren (dry-run)</strong> — die voert de hele pijplijn lokaal door zonder daadwerkelijk te versturen, of synchroniseer één geselecteerd item om de echte verbinding te valideren.
+              Gebruik in plaats daarvan <strong>Controleren zonder versturen</strong>. Dat loopt alle stappen na zonder iets te versturen, of synchroniseer één geselecteerd item om de echte verbinding te valideren.
             </p>
           </section>
 
@@ -665,7 +666,7 @@ export default function PlannerKoppeling() {
             <div className="rounded-xl p-3 flex items-start gap-2" style={{ background: "var(--warn-light)", border: "1px solid var(--warn-border)" }}>
               <AlertTriangle className="h-4 w-4 mt-0.5" style={{ color: "var(--warn-text)" }} />
               <p className="text-xs" style={{ color: "var(--warn-text)" }}>
-                Er {stats.projectenZonderJaar === 1 ? "is" : "zijn"} <strong>{stats.projectenZonderJaar}</strong> project{stats.projectenZonderJaar === 1 ? "" : "en"} zonder projectjaar. Deze worden overgeslagen bij synchronisatie. Vul het projectjaar in via Projecten.
+                Er {stats.projectenZonderJaar === 1 ? "is" : "zijn"} <strong>{stats.projectenZonderJaar}</strong> project{stats.projectenZonderJaar === 1 ? "" : "en"} zonder projectjaar. Die worden overgeslagen bij het synchroniseren. Vul het projectjaar in bij Projecten.
               </p>
             </div>
           )}
@@ -678,7 +679,7 @@ export default function PlannerKoppeling() {
               style={{ background: "var(--bg-surface-2)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)", opacity: busy ? 0.5 : 1 }}
             >
               {busy === "dry" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
-              Controleren (dry-run)
+              Controleren zonder versturen
             </button>
             <button
               disabled={busy !== null}
@@ -752,7 +753,7 @@ export default function PlannerKoppeling() {
                       onClick={() => setConfirm({ kind: "project", row: p })}
                       className="px-2 py-1 rounded text-[11px] font-semibold"
                       style={{ background: syncBaar ? "var(--accent)" : "var(--bg-surface)", color: syncBaar ? "white" : "var(--text-muted)", opacity: busy || !syncBaar ? 0.5 : 1 }}
-                      title={uitgesloten ? `Uitgesloten van sync — ${exclusionLabel(p.planner_sync_exclusion_reason)}` : jaarOk ? "Synchroniseer dit project" : "Vul eerst het projectjaar in"}
+                      title={uitgesloten ? `Niet in synchronisatie — ${exclusionLabel(p.planner_sync_exclusion_reason)}` : jaarOk ? "Synchroniseer dit project" : "Vul eerst het projectjaar in"}
                     >
                       Sync
                     </button>
@@ -797,7 +798,7 @@ export default function PlannerKoppeling() {
             <div className="flex items-center gap-2 flex-wrap">
               <Search className="h-4 w-4" style={{ color: "var(--accent)" }} />
               <h2 className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>Bestaande gegevens koppelen</h2>
-              <span className="text-[10px] px-2 py-0.5 rounded" style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)" }}>read-only — fase 1</span>
+              <span className="text-[10px] px-2 py-0.5 rounded" style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)" }}>alleen kijken</span>
               <button
                 onClick={runAnalyse}
                 disabled={analyseBusy}
@@ -810,7 +811,7 @@ export default function PlannerKoppeling() {
             </div>
             <p className="text-xs flex items-start gap-1.5" style={{ color: "var(--text-muted)" }}>
               <Info className="h-3 w-3 mt-0.5 shrink-0" />
-              Deze analyse vergelijkt urenapp-records met Planner-records. Er worden geen koppelingen gemaakt, geen records gewijzigd en geen secrets getoond.
+              Deze analyse vergelijkt de gegevens in Werkboek met die in de Planner. Er wordt niets gekoppeld of gewijzigd en er worden geen sleutels getoond.
             </p>
 
             {analyse && (
@@ -879,7 +880,7 @@ export default function PlannerKoppeling() {
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                             <div>
-                              <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>Urenapp</div>
+                              <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>Werkboek</div>
                               {isProj ? (
                                 <>
                                   <div style={{ color: "var(--text-primary)" }}>
@@ -901,7 +902,7 @@ export default function PlannerKoppeling() {
                               )}
                             </div>
                             <div>
-                              <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>Planner kandidaat</div>
+                              <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>Mogelijke match in de Planner</div>
                               {c ? (
                                 isProj ? (
                                   <>
@@ -934,7 +935,7 @@ export default function PlannerKoppeling() {
                                 {r.afwijkingen.map((a, j) => (
                                   <li key={j}>
                                     <strong style={{ color: "var(--text-primary)" }}>{a.veld}:</strong>{" "}
-                                    urenapp <code style={{ fontFamily: "DM Mono, monospace" }}>{String(a.urenapp ?? "—")}</code>{" "}
+                                    Werkboek <code style={{ fontFamily: "DM Mono, monospace" }}>{String(a.urenapp ?? "—")}</code>{" "}
                                     ≠ planner <code style={{ fontFamily: "DM Mono, monospace" }}>{String(a.planner ?? "—")}</code>
                                   </li>
                                 ))}
@@ -1001,11 +1002,11 @@ export default function PlannerKoppeling() {
             <div className="flex items-center gap-2 flex-wrap">
               <Calendar className="h-4 w-4" style={{ color: "var(--accent)" }} />
               <h2 className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>Planning voorvertoning</h2>
-              <span className="text-[10px] px-2 py-0.5 rounded" style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)" }}>read-only — fase 2</span>
+              <span className="text-[10px] px-2 py-0.5 rounded" style={{ background: "var(--bg-surface-2)", color: "var(--text-muted)" }}>alleen kijken</span>
             </div>
             <p className="text-xs flex items-start gap-1.5" style={{ color: "var(--text-muted)" }}>
               <Info className="h-3 w-3 mt-0.5 shrink-0" />
-              Vergelijkt Planner-planning met de eigen planning binnen het opgegeven datumbereik (maximaal 93 dagen). Voorgestelde tijden 07:00 — 16:00. Er worden geen records gewijzigd, aangemaakt of verwijderd.
+              Vergelijkt Planner-planning met de eigen planning binnen het opgegeven datumbereik (maximaal 93 dagen). Voorgestelde tijden: 07:00 tot 16:00. Er wordt niets gewijzigd, aangemaakt of verwijderd.
             </p>
             <div className="flex flex-wrap items-end gap-2">
               <div>
@@ -1073,7 +1074,7 @@ export default function PlannerKoppeling() {
                   return (
                     <div className="flex items-center gap-2 flex-wrap p-2 rounded-lg" style={{ background: "var(--accent-light, #ecfdf5)", border: "1px solid var(--accent)" }}>
                       <span className="text-xs" style={{ color: "var(--text-primary)" }}>
-                        <strong>{a.nieuw}</strong> nieuwe Planner-regels gereed voor synchronisatie. Limiet per batch: <strong>{BATCH_LIMIT}</strong>.
+                        <strong>{a.nieuw}</strong> nieuwe Planner-regels gereed voor synchronisatie. Maximaal per keer: <strong>{BATCH_LIMIT}</strong>.
                       </span>
                       <button
                         onClick={() => setBatchConfirm(true)}
@@ -1096,7 +1097,7 @@ export default function PlannerKoppeling() {
                   return (
                     <div className="flex items-center gap-2 flex-wrap p-2 rounded-lg" style={{ background: "#fffbeb", border: "1px solid #f59e0b" }}>
                       <span className="text-xs" style={{ color: "#92400e" }}>
-                        <strong>{a.gewijzigd}</strong> Planner-wijziging(en) gevonden voor bestaande regels. Limiet per batch: <strong>{BATCH_LIMIT}</strong>.
+                        <strong>{a.gewijzigd}</strong> Planner-wijziging(en) gevonden voor bestaande regels. Maximaal per keer: <strong>{BATCH_LIMIT}</strong>.
                       </span>
                       <button
                         onClick={() => setUpdatesConfirm(true)}
@@ -1119,7 +1120,7 @@ export default function PlannerKoppeling() {
                   return (
                     <div className="flex items-center gap-2 flex-wrap p-2 rounded-lg" style={{ background: "#fef2f2", border: "1px solid #ef4444" }}>
                       <span className="text-xs" style={{ color: "#991b1b" }}>
-                        <strong>{a.verwijderd_in_planner}</strong> Planner-regel(s) verwijderd. Regels met urenboekingen worden gemarkeerd, andere worden hard verwijderd. Limiet per batch: <strong>{BATCH_LIMIT}</strong>.
+                        <strong>{a.verwijderd_in_planner}</strong> regel(s) zijn in de Planner verwijderd. Regels waarop uren zijn geboekt blijven bewaard en krijgen de markering verwijderd; de andere worden definitief verwijderd. Maximaal per keer: <strong>{BATCH_LIMIT}</strong>.
                       </span>
                       <button
                         onClick={() => setDeletionsConfirm(true)}
@@ -1136,7 +1137,7 @@ export default function PlannerKoppeling() {
 
                 {batchResult && (
                   <div className="p-2 rounded-lg text-xs" style={{ background: "var(--bg-surface-2)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }}>
-                    Laatste batch — verwerkt: <strong>{batchResult.verwerkt}</strong>{" · "}
+                    Laatste keer overgenomen, verwerkt: <strong>{batchResult.verwerkt}</strong>{" · "}
                     gesynchroniseerd: <strong>{batchResult.aantallen.gesynchroniseerd}</strong>{" · "}
                     reeds: <strong>{batchResult.aantallen.reeds_gesynchroniseerd}</strong>{" · "}
                     geweigerd: <strong style={{ color: batchResult.aantallen.geweigerd > 0 ? "#b91c1c" : undefined }}>{batchResult.aantallen.geweigerd}</strong>{" · "}
@@ -1146,7 +1147,7 @@ export default function PlannerKoppeling() {
 
                 {updatesResult && (
                   <div className="p-2 rounded-lg text-xs" style={{ background: "var(--bg-surface-2)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }}>
-                    Laatste update — verwerkt: <strong>{updatesResult.verwerkt}</strong>{" · "}
+                    Laatste keer wijzigingen, verwerkt: <strong>{updatesResult.verwerkt}</strong>{" · "}
                     bijgewerkt: <strong>{updatesResult.aantallen.bijgewerkt}</strong>{" · "}
                     overgeslagen: <strong>{updatesResult.aantallen.overgeslagen}</strong>{" · "}
                     geweigerd: <strong style={{ color: updatesResult.aantallen.geweigerd > 0 ? "#b91c1c" : undefined }}>{updatesResult.aantallen.geweigerd}</strong>{" · "}
@@ -1156,7 +1157,7 @@ export default function PlannerKoppeling() {
 
                 {deletionsResult && (
                   <div className="p-2 rounded-lg text-xs" style={{ background: "var(--bg-surface-2)", border: "1px solid var(--planning-border-soft)", color: "var(--text-primary)" }}>
-                    Laatste verwijderingen — verwerkt: <strong>{deletionsResult.verwerkt}</strong>{" · "}
+                    Laatste keer verwijderingen, verwerkt: <strong>{deletionsResult.verwerkt}</strong>{" · "}
                     verwijderd: <strong>{deletionsResult.aantallen.verwijderd}</strong>{" · "}
                     gemarkeerd: <strong>{deletionsResult.aantallen.gemarkeerd_verwijderd}</strong>{" · "}
                     overgeslagen: <strong>{deletionsResult.aantallen.overgeslagen}</strong>{" · "}
@@ -1225,10 +1226,10 @@ export default function PlannerKoppeling() {
                           )}
                           {r.status === "conflict" && (
                             <div className="mt-2 pt-2 space-y-1.5" style={{ borderTop: "1px dashed var(--planning-border-soft)" }}>
-                              <div className="text-[10px] uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Manager-keuze (alleen vastleggen, geen automatische verwerking)</div>
+                              <div className="text-[10px] uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Jouw keuze (wordt alleen vastgelegd, er wordt niets automatisch verwerkt)</div>
                               <div className="flex flex-wrap gap-1.5">
                                 {([
-                                  { k: "terrevolt" as const, label: "TerreVolt behouden", bg: "var(--bg-surface-2)", fg: "var(--text-primary)" },
+                                  { k: "terrevolt" as const, label: "Werkboek behouden", bg: "var(--bg-surface-2)", fg: "var(--text-primary)" },
                                   { k: "planner" as const,   label: "Planner overnemen",  bg: "var(--accent)",       fg: "white" },
                                   { k: "overslaan" as const, label: "Overslaan",          bg: "#ede9fe",             fg: "#5b21b6" },
                                 ]).map(({ k, label, bg, fg }) => {
@@ -1265,7 +1266,7 @@ export default function PlannerKoppeling() {
                                 {proefsyncBusyKey === r.external_id
                                   ? <Loader2 className="h-3 w-3 animate-spin" />
                                   : <Send className="h-3 w-3" />}
-                                Proefsync
+                                Proef met deze regel
                               </button>
                             </div>
                           )}
@@ -1285,7 +1286,7 @@ export default function PlannerKoppeling() {
                                 {adoptBusyKey === r.external_id
                                   ? <Loader2 className="h-3 w-3 animate-spin" />
                                   : <Send className="h-3 w-3" />}
-                                Adopteren
+                                Aan Planner koppelen
                               </button>
                             </div>
                           )}
@@ -1308,7 +1309,7 @@ export default function PlannerKoppeling() {
             <section style={card}>
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>
-                  Resultaat {response.dry_run && <span className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>(dry-run, niets verzonden)</span>}
+                  Resultaat {response.dry_run && <span className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>(controle, er is niets verstuurd)</span>}
                 </h2>
                 <div className="flex gap-2 text-xs">
                   <span style={{ color: "var(--text-muted)" }}>Gevonden: <strong>{response.aantallen.gevonden}</strong></span>
@@ -1354,7 +1355,7 @@ export default function PlannerKoppeling() {
                 <div className="flex gap-2"><dt className="w-24">Naam</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.naam}</dd></div>
                 <div className="flex gap-2"><dt className="w-24">Nummer</dt><dd style={{ color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }}>{confirm.row.nummer}</dd></div>
                 <div className="flex gap-2"><dt className="w-24">Projectjaar</dt><dd style={{ color: confirm.row.projectjaar ? "var(--text-primary)" : "var(--warn-text)" }}>{confirm.row.projectjaar ?? "ontbreekt"}</dd></div>
-                <div className="flex gap-2"><dt className="w-24">Koppelstatus</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.planner_project_id ? "Reeds gekoppeld (update)" : "Nog niet gekoppeld (create)"}</dd></div>
+                <div className="flex gap-2"><dt className="w-24">Koppelstatus</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.planner_project_id ? "Al gekoppeld (wordt bijgewerkt)" : "Nog niet gekoppeld (wordt aangemaakt)"}</dd></div>
               </dl>
             )}
             {confirm.kind === "monteur" && (
@@ -1362,7 +1363,7 @@ export default function PlannerKoppeling() {
                 <div className="flex gap-2"><dt className="w-24">Naam</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.full_name}</dd></div>
                 <div className="flex gap-2"><dt className="w-24">Rollen</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.roles.join(", ")}</dd></div>
                 <div className="flex gap-2"><dt className="w-24">Status</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.account_status}</dd></div>
-                <div className="flex gap-2"><dt className="w-24">Koppelstatus</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.planner_monteur_id ? "Reeds gekoppeld (update)" : "Nog niet gekoppeld (create)"}</dd></div>
+                <div className="flex gap-2"><dt className="w-24">Koppelstatus</dt><dd style={{ color: "var(--text-primary)" }}>{confirm.row.planner_monteur_id ? "Al gekoppeld (wordt bijgewerkt)" : "Nog niet gekoppeld (wordt aangemaakt)"}</dd></div>
               </dl>
             )}
             {confirm.kind === "bulk" && (
@@ -1398,7 +1399,7 @@ export default function PlannerKoppeling() {
               <div>
                 <h3 className="font-bold text-sm" style={{ color: "var(--text-primary)" }}>Controleer voor koppelen</h3>
                 <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-                  Dit is een <strong>waarschijnlijke</strong> match. Bevestig alleen wanneer u zeker weet dat dit hetzelfde {koppelConfirm.kind} is.
+                  Dit is een <strong>waarschijnlijke</strong> match. Bevestig alleen als je zeker weet dat dit hetzelfde {koppelConfirm.kind} is.
                 </p>
               </div>
             </div>
@@ -1414,7 +1415,7 @@ export default function PlannerKoppeling() {
                 <ul className="space-y-0.5" style={{ color: "var(--text-primary)" }}>
                   {koppelConfirm.afwijkingen.map((a, i) => (
                     <li key={i}>
-                      <strong>{a.veld}:</strong> urenapp <code style={{ fontFamily: "DM Mono, monospace" }}>{String(a.urenapp ?? "—")}</code> ≠ planner <code style={{ fontFamily: "DM Mono, monospace" }}>{String(a.planner ?? "—")}</code>
+                      <strong>{a.veld}:</strong> Werkboek <code style={{ fontFamily: "DM Mono, monospace" }}>{String(a.urenapp ?? "—")}</code> ≠ planner <code style={{ fontFamily: "DM Mono, monospace" }}>{String(a.planner ?? "—")}</code>
                     </li>
                   ))}
                 </ul>
@@ -1441,7 +1442,7 @@ export default function PlannerKoppeling() {
       {batchConfirm && preview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }} onClick={() => setBatchConfirm(false)}>
           <div className="rounded-2xl p-4 max-w-md w-full" style={{ background: "var(--bg-surface)" }} onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Bevestig batch-synchronisatie</h3>
+            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Nieuwe regels uit de Planner overnemen</h3>
             <dl className="text-xs space-y-1.5" style={{ color: "var(--text-muted)" }}>
               <div className="flex gap-2"><dt className="w-32">Bereik</dt><dd style={{ color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }}>{preview.datum_vanaf} — {preview.datum_tot}</dd></div>
               <div className="flex gap-2"><dt className="w-32">Nieuwe regels</dt><dd style={{ color: "var(--text-primary)" }}>{preview.aantallen.nieuw}</dd></div>
@@ -1462,7 +1463,7 @@ export default function PlannerKoppeling() {
                 className="px-3 py-1.5 text-xs rounded-lg font-bold inline-flex items-center gap-1.5"
                 style={{ background: "var(--accent)", color: "white", opacity: batchBusy ? 0.5 : 1 }}>
                 {batchBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-                Start batch-sync
+                Regels overnemen
               </button>
             </div>
           </div>
@@ -1472,14 +1473,14 @@ export default function PlannerKoppeling() {
       {updatesConfirm && preview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }} onClick={() => setUpdatesConfirm(false)}>
           <div className="rounded-2xl p-4 max-w-md w-full" style={{ background: "var(--bg-surface)" }} onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Bevestig Planner-wijzigingen</h3>
+            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Wijzigingen uit de Planner verwerken</h3>
             <dl className="text-xs space-y-1.5" style={{ color: "var(--text-muted)" }}>
               <div className="flex gap-2"><dt className="w-32">Bereik</dt><dd style={{ color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }}>{preview.datum_vanaf} — {preview.datum_tot}</dd></div>
               <div className="flex gap-2"><dt className="w-32">Wijzigingen</dt><dd style={{ color: "var(--text-primary)" }}>{preview.aantallen.gewijzigd}</dd></div>
               <div className="flex gap-2"><dt className="w-32">Te verwerken</dt><dd style={{ color: "var(--text-primary)" }}>{Math.min(preview.aantallen.gewijzigd, BATCH_LIMIT)} (limiet {BATCH_LIMIT})</dd></div>
             </dl>
             <p className="text-[11px] mt-3" style={{ color: "#92400e", background: "#fffbeb", padding: "6px 8px", borderRadius: 6, border: "1px solid #fde68a" }}>
-              Regels met bestaande urenboekingen, time-entries, of handmatige overlap op de doel-datum worden geweigerd of overgeslagen. Bestaande external_source en external_id blijven intact.
+              Een regel wordt geweigerd of overgeslagen als er al uren op zijn geboekt (urenboekingen of oude time-entries) of als er op de nieuwe datum al handmatige planning staat. De koppeling zelf (external_source en external_id) verandert niet.
             </p>
             <div className="flex gap-2 mt-4 justify-end">
               <button onClick={() => setUpdatesConfirm(false)} className="px-3 py-1.5 text-xs rounded-lg"
@@ -1492,7 +1493,7 @@ export default function PlannerKoppeling() {
                 className="px-3 py-1.5 text-xs rounded-lg font-bold inline-flex items-center gap-1.5 text-white"
                 style={{ background: "#f59e0b", opacity: updatesBusy ? 0.5 : 1 }}>
                 {updatesBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-                Start update-batch
+                Wijzigingen verwerken
               </button>
             </div>
           </div>
@@ -1502,14 +1503,14 @@ export default function PlannerKoppeling() {
       {deletionsConfirm && preview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }} onClick={() => setDeletionsConfirm(false)}>
           <div className="rounded-2xl p-4 max-w-md w-full" style={{ background: "var(--bg-surface)" }} onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Bevestig verwijderingen</h3>
+            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Verwijderingen uit de Planner verwerken</h3>
             <dl className="text-xs space-y-1.5" style={{ color: "var(--text-muted)" }}>
               <div className="flex gap-2"><dt className="w-32">Bereik</dt><dd style={{ color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }}>{preview.datum_vanaf} — {preview.datum_tot}</dd></div>
               <div className="flex gap-2"><dt className="w-32">Verwijderingen</dt><dd style={{ color: "var(--text-primary)" }}>{preview.aantallen.verwijderd_in_planner}</dd></div>
               <div className="flex gap-2"><dt className="w-32">Te verwerken</dt><dd style={{ color: "var(--text-primary)" }}>{Math.min(preview.aantallen.verwijderd_in_planner, BATCH_LIMIT)} (limiet {BATCH_LIMIT})</dd></div>
             </dl>
             <p className="text-[11px] mt-3" style={{ color: "#991b1b", background: "#fef2f2", padding: "6px 8px", borderRadius: 6, border: "1px solid #fecaca" }}>
-              Regels zonder urenboekingen of time-entries worden hard verwijderd. Regels met boekingen worden gemarkeerd met external_deleted_at en blijven beschikbaar voor de mobiele planning en urencontrole.
+              Regels zonder geboekte uren (urenboekingen of oude time-entries) worden definitief verwijderd; dat is niet terug te draaien. Regels met geboekte uren blijven bewaard met de markering verwijderd (external_deleted_at) en blijven zichtbaar in de planning van de monteur en bij Uren beoordelen.
             </p>
             <div className="flex gap-2 mt-4 justify-end">
               <button onClick={() => setDeletionsConfirm(false)} className="px-3 py-1.5 text-xs rounded-lg"
@@ -1522,7 +1523,7 @@ export default function PlannerKoppeling() {
                 className="px-3 py-1.5 text-xs rounded-lg font-bold inline-flex items-center gap-1.5 text-white"
                 style={{ background: "#ef4444", opacity: deletionsBusy ? 0.5 : 1 }}>
                 {deletionsBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
-                Start verwijderbatch
+                Verwijderingen verwerken
               </button>
             </div>
           </div>
@@ -1534,7 +1535,7 @@ export default function PlannerKoppeling() {
       {proefsyncConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }} onClick={() => setProefsyncConfirm(null)}>
           <div className="rounded-xl p-5 max-w-sm w-full" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }} onClick={e => e.stopPropagation()}>
-            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Bevestig proefsync</h3>
+            <h3 className="font-bold text-base mb-3" style={{ color: "var(--text-primary)" }}>Proef: één regel uit de Planner overnemen</h3>
             <dl className="text-xs space-y-1 mb-4" style={{ color: "var(--text-muted)" }}>
               <div className="flex gap-2"><dt className="w-24">Datum</dt><dd style={{ color: "var(--text-primary)", fontFamily: "DM Mono, monospace" }}>{proefsyncConfirm.datum}</dd></div>
               <div className="flex gap-2"><dt className="w-24">Project</dt><dd style={{ color: "var(--text-primary)" }}>{proefsyncConfirm.project_label ?? "—"}</dd></div>
@@ -1546,12 +1547,12 @@ export default function PlannerKoppeling() {
               )}
             </dl>
             <p className="text-[11px] mb-3" style={{ color: "var(--text-muted)" }}>
-              Eén regel wordt aangemaakt en gemarkeerd als sync-locked. Bestaande planning wordt niet gewijzigd.
+              Er wordt één planningsregel aangemaakt. Die is daarna beschermd tegen handmatig wijzigen (sync-locked). Bestaande planning verandert niet.
             </p>
             <div className="flex gap-2 justify-end">
               <button onClick={() => setProefsyncConfirm(null)} className="px-3 py-1.5 text-xs rounded-lg"
                 style={{ background: "var(--bg-surface-2)", color: "var(--text-primary)" }}>
-                Annuleer
+                Annuleren
               </button>
               <button
                 onClick={() => runProefsync(proefsyncConfirm)}
@@ -1559,7 +1560,7 @@ export default function PlannerKoppeling() {
                 className="px-3 py-1.5 text-xs rounded-lg font-semibold inline-flex items-center gap-1.5"
                 style={{ background: "var(--accent)", color: "white", opacity: proefsyncBusyKey ? 0.5 : 1 }}>
                 {proefsyncBusyKey ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-                Start proefsync
+                Regel overnemen
               </button>
             </div>
           </div>
@@ -1569,9 +1570,9 @@ export default function PlannerKoppeling() {
       {adoptConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }} onClick={() => setAdoptConfirm(null)}>
           <div className="rounded-xl p-5 max-w-md w-full" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }} onClick={e => e.stopPropagation()}>
-            <h3 className="font-bold text-base mb-2" style={{ color: "var(--text-primary)" }}>Bevestig adoptie</h3>
+            <h3 className="font-bold text-base mb-2" style={{ color: "var(--text-primary)" }}>Bestaande regel aan de Planner koppelen</h3>
             <p className="text-[11px] mb-3" style={{ color: "var(--text-muted)" }}>
-              De bestaande handmatige regel blijft behouden (zelfde id, project, monteur, datum, tijden) en wordt onder Planner gehangen via external_source en external_id. Lege velden worden aangevuld vanuit Planner.
+              De regel die je zelf hebt gepland blijft bestaan (zelfde id, project, monteur, datum en tijden) en wordt aan de Planner gekoppeld. Daarna beheert de Planner deze regel en kun je hem hier niet meer wijzigen. Lege velden worden aangevuld vanuit de Planner. Technisch: external_source en external_id worden ingevuld.
             </p>
             <div className="grid grid-cols-2 gap-3 text-[11px] mb-3">
               <div className="rounded-lg p-2" style={{ background: "var(--bg-surface-2)" }}>
@@ -1607,7 +1608,7 @@ export default function PlannerKoppeling() {
             <div className="flex gap-2 justify-end">
               <button onClick={() => setAdoptConfirm(null)} className="px-3 py-1.5 text-xs rounded-lg"
                 style={{ background: "var(--bg-surface-2)", color: "var(--text-primary)" }}>
-                Annuleer
+                Annuleren
               </button>
               <button
                 onClick={() => runAdoptie(adoptConfirm)}
@@ -1644,7 +1645,7 @@ function ExclusionDialog({ row, busy, onClose, onSave }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
       <div className="rounded-xl p-5 max-w-sm w-full space-y-3" style={{ background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)" }} onClick={e => e.stopPropagation()}>
-        <h3 className="font-bold text-base" style={{ color: "var(--text-primary)" }}>Sync-uitsluiting beheren</h3>
+        <h3 className="font-bold text-base" style={{ color: "var(--text-primary)" }}>Uitsluiten van synchronisatie</h3>
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
           <span style={{ fontFamily: "DM Mono, monospace" }}>{row.nummer}</span> — {row.naam}
         </p>

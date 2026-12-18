@@ -74,7 +74,7 @@ describe("Mijn weekproductie (monteur)", () => {
     toon("/mijn-weekproductie", <MijnWeekproductie />);
     fireEvent.click(screen.getByRole("button", { name: "Volgende week" }));
     expect(screen.getByTestId("plek")).toHaveTextContent(`week=${verschuifWeek(WEEK, 1)}`);
-    expect(screen.getByText("Geen Circet-werk gepland in deze week")).toBeInTheDocument();
+    expect(screen.getByText("Geen stukwerk gepland in deze week")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Vorige week" }));
     fireEvent.click(screen.getByRole("button", { name: "Vorige week" }));
     expect(screen.getByTestId("plek")).toHaveTextContent(`week=${verschuifWeek(WEEK, -1)}`);

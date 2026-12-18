@@ -26,15 +26,15 @@ export const CONTRACT_STATUS_CONFIG: Record<string, StatusConfig> = {
   },
   ondertekend_ot: {
     label: 'Wacht op TerreVolt',
-    labelMonteur: 'Ondertekend — wacht op TerreVolt',
+    labelMonteur: 'Ondertekend, wacht op TerreVolt',
     color: 'var(--warn-text)',
     bg: 'var(--warn-light)',
     border: 'var(--warn-border)',
     icoon: '⏳',
   },
   ondertekend_beiden: {
-    label: 'Actief ✓',
-    labelMonteur: 'Actief ✓',
+    label: 'Actief',
+    labelMonteur: 'Actief',
     color: 'var(--success)',
     bg: 'var(--success-light)',
     border: 'var(--success-border)',

@@ -70,7 +70,7 @@ export function WeekSummary({
       <div className="rounded-2xl border bg-card shadow-card p-4">
         <h3 className="text-xs font-bold text-foreground mb-3 uppercase tracking-wider">Per project</h3>
         {Object.keys(hoursByProject).length === 0 ? (
-          <p className="text-xs text-muted-foreground">Geen data</p>
+          <p className="text-xs text-muted-foreground">Nog geen uren</p>
         ) : (
           <div className="space-y-2.5">
             {Object.entries(hoursByProject)

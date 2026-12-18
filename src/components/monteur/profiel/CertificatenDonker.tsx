@@ -58,7 +58,7 @@ export function CertificatenDonker({ certificaten, medewerkerId, onRefresh }: { 
           </p>
           <ul className="flex flex-col">
             {waarschuwingen.map((w) => {
-              const rechts = <span className="md-num shrink-0" style={{ fontSize: 13, color: w.dagen < 0 ? "#FF9C9C" : "#F5C84C" }}>{w.dagen < 0 ? `${Math.abs(w.dagen)} dgn verlopen` : w.dagen === 0 ? "vandaag" : `nog ${w.dagen} dgn`}</span>;
+              const rechts = <span className="md-num shrink-0" style={{ fontSize: 13, color: w.dagen < 0 ? "#FF9C9C" : "#F5C84C" }}>{w.dagen < 0 ? `${Math.abs(w.dagen)} ${Math.abs(w.dagen) === 1 ? "dag" : "dagen"} verlopen` : w.dagen === 0 ? "vandaag" : `nog ${w.dagen} ${w.dagen === 1 ? "dag" : "dagen"}`}</span>;
               return (
                 <li key={w.type}>
                   {kanBewerken

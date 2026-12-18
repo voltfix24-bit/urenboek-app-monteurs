@@ -21,18 +21,18 @@ export function PasskeyBeveiliging({ userId }: { userId: string | null | undefin
       <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>Met Face ID, vingerafdruk of toestelcode</p>
 
       {status === "laden" && <p style={muted}>Laden…</p>}
-      {(status === "backend_uit" || status === "fout") && <p style={muted}>Nog niet beschikbaar.</p>}
-      {status === "browser_niet" && <p style={muted}>Deze browser ondersteunt geen passkeys.</p>}
+      {(status === "backend_uit" || status === "fout") && <p style={muted}>Inloggen met een passkey staat nog niet aan voor Werkboek.</p>}
+      {status === "browser_niet" && <p style={muted}>Deze browser kan niet met passkeys werken. Gebruik een recente versie van Safari, Chrome of Edge.</p>}
       {status === "verkeerde_omgeving" && (
-        <p style={muted}>Passkeys beheer je in de <a href={PASSKEY_ORIGIN} target="_top" rel="noopener" style={{ color: "var(--accent)", fontWeight: 700 }}>officiële app</a>.</p>
+        <p style={muted}>Passkeys beheer je in <a href={PASSKEY_ORIGIN} target="_top" rel="noopener" style={{ color: "var(--accent)", fontWeight: 700 }}>TerreVolt Werkboek</a>.</p>
       )}
 
       {status === "beschikbaar" && (
         <div className="space-y-2" style={{ marginTop: 12 }}>
           {lijstFout && (
             <div className="flex items-center justify-between gap-2">
-              <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Passkeys laden mislukt.</p>
-              <button disabled={bezig} onClick={() => laad(generatie.current)} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>Opnieuw</button>
+              <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Je passkeys konden niet worden geladen.</p>
+              <button disabled={bezig} onClick={() => laad(generatie.current)} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>Opnieuw proberen</button>
             </div>
           )}
           {lijst === null && !lijstFout && <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Laden…</p>}
@@ -44,7 +44,7 @@ export function PasskeyBeveiliging({ userId }: { userId: string | null | undefin
                   <input value={naam} maxLength={120} onChange={e => setNaam(e.target.value)} className="min-w-0 flex-1 basis-40 px-3 py-2 rounded-xl text-sm" style={veld} aria-label="Naam passkey" />
                   <div className="flex gap-2 shrink-0">
                     <button disabled={bezig || !naam.trim()} onClick={() => hernoem(p.id)} className="px-3 py-2 rounded-xl text-xs font-semibold disabled:opacity-40" style={knop}>Opslaan</button>
-                    <button disabled={bezig} onClick={() => setBewerkId(null)} className="px-2 text-xs" style={{ color: "var(--text-muted)" }}>Annuleer</button>
+                    <button disabled={bezig} onClick={() => setBewerkId(null)} className="px-2 text-xs" style={{ color: "var(--text-muted)" }}>Annuleren</button>
                   </div>
                 </div>
               ) : (
@@ -64,7 +64,7 @@ export function PasskeyBeveiliging({ userId }: { userId: string | null | undefin
             </div>
           ))}
           <button onClick={toevoegen} disabled={bezig || !userId} className="w-full py-2.5 rounded-xl text-xs font-semibold disabled:opacity-40" style={knop}>
-            {bezig ? "Bezig..." : "Passkey toevoegen"}
+            {bezig ? "Bezig…" : "Passkey toevoegen"}
           </button>
         </div>
       )}

@@ -50,7 +50,7 @@ export function DetacheringenKaart(p: {
       tarief_override: vorm.tarief ? parseFloat(vorm.tarief.replace(",", ".")) : null,
       notitie: vorm.notitie || null,
     } as any);
-    if (error) { toast.error("Toevoegen mislukt"); return; }
+    if (error) { toast.error("Toevoegen lukte niet. Probeer het opnieuw."); return; }
     toast.success("Uitleen toegevoegd");
     setOpen(false);
     setVorm({ opdrachtgever_id: "", rol: "", van: vandaag(), tot: "", uren_per_week: "40", tarief: "", notitie: "" });
@@ -59,7 +59,7 @@ export function DetacheringenKaart(p: {
 
   async function beindigen(d: any) {
     const { error } = await supabase.from("detacheringen").update({ tot: vandaag() }).eq("id", d.id);
-    if (error) { toast.error("Beëindigen mislukt"); return; }
+    if (error) { toast.error("Beëindigen lukte niet. Probeer het opnieuw."); return; }
     toast.success("Uitleen per vandaag beëindigd");
     p.onRefresh();
   }
@@ -190,7 +190,7 @@ export function TariefKaart(p: {
     const { error } = await supabase.from("kostentarieven").insert({
       medewerker_id: p.medewerkerId, uurtarief: bedrag, geldig_vanaf: vorm.datum,
     } as any);
-    if (error) { toast.error("Opslaan mislukt"); return; }
+    if (error) { toast.error("Opslaan lukte niet. Probeer het opnieuw."); return; }
     toast.success("Kostentarief toegevoegd");
     setVorm(null);
     p.onRefresh();

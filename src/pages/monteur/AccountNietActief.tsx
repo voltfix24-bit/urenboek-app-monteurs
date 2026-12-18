@@ -9,8 +9,8 @@ export default function AccountNietActief({ titel }: { titel: string }) {
     <MonteurShell titel={titel}>
       <div className="pt-4">
         <LegeToestand icon={Hourglass} titel="Account nog niet actief"
-          tekst="Je kunt je planning bekijken zodra je account door een manager is geverifieerd."
-          actie={<Link to="/onboarding-welkom" className="md-btn-primair w-full">Naar onboarding</Link>} />
+          tekst="Je ziet je planning en uren zodra een manager je account heeft goedgekeurd."
+          actie={<Link to="/onboarding-welkom" className="md-btn-primair w-full">Profiel afronden</Link>} />
       </div>
     </MonteurShell>
   );
