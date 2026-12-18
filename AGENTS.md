@@ -32,5 +32,3 @@
 - Planned piece counts are never stored: they are re-read from the live planning note by `leesStukwerkNotitie` (plus office corrections); reports keep the count as it was when submitted, and writes go only through the `stukwerk_*_v1` SECURITY DEFINER functions. Why: Planner note changes must show up without losing what was reported, and approval rules must hold server-side.
 
 - The "Mijn dagbon" pilot (`/proef/dagbon`, `src/lib/dagbon.ts`) is manager-only and in-memory: no backend calls, storage or prices. Why: pilot data must never reach planning, hours or orders.
-- `MonteurShell` sets `monteur-dark` on `<body>`; legacy components inside monteur screens are themed via that class's CSS variables. Why: portalled sheets and the safe area must be dark too.
-- Missing monteur profile data is decided only by `src/lib/profielGegevens.ts`. Why: card, step sheet and rows must agree.
