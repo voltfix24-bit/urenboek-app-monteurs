@@ -6,8 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { classifyPasskeyError, isEchteSessie, PASSKEY_FOUTTEKST, PASSKEY_ORIGIN } from "@/lib/passkeys";
 import { toast } from "sonner";
-import { ArrowRight, ChevronLeft, ChevronRight, KeyRound, Mail, MailCheck, ScanFace, User } from "lucide-react";
-import { MonteurKaal, TerreVoltLogo, VersieRegel } from "@/components/monteur/MonteurShell";
+import { ArrowRight, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Mail, MailCheck, ScanFace, User } from "lucide-react";
+import { MonteurKaal, TerreVoltLogo } from "@/components/monteur/MonteurShell";
 import { Invoer, Veld, Groep, Rij, LetOp } from "@/components/monteur/MonteurUI";
 
 function DevLoginPicker() {
@@ -31,6 +31,7 @@ function DevLoginPicker() {
 export function RealLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [toonWachtwoord, setToonWachtwoord] = useState(false);
   
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -151,12 +152,12 @@ export function RealLoginForm() {
   }
 
   return (
-    <MonteurKaal kop={false} midden>
-      <div className="flex flex-col gap-6 py-8">
-        <div className="flex flex-col gap-2">
-          <TerreVoltLogo groot />
-          <h1 style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.2, marginTop: 8 }}>Werkboek</h1>
-          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5 }}>Bekijk je planning en vul per klus je uren of aantallen in.</p>
+    <MonteurKaal kop={false} watermerk={false} inhoudStijl={{ paddingTop: "max(112px, calc(env(safe-area-inset-top, 0px) + 56px))", paddingLeft: 24, paddingRight: 24, paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col items-center text-center" style={{ marginBottom: 24 }}>
+          <img src="/app-icon-512.png?v=3" width={84} height={84} alt="" aria-hidden="true" style={{ width: 84, height: 84, borderRadius: 19, boxShadow: "0 10px 24px rgba(3,10,22,0.45)" }} />
+          <h1 style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.01em", marginTop: 22 }}>Werkboek</h1>
+          <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.5, maxWidth: 290, textWrap: "balance", marginTop: 8 }}>Bekijk je planning en vul per klus je uren of aantallen in.</p>
         </div>
 
         {noManagers && (
@@ -167,13 +168,18 @@ export function RealLoginForm() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Veld id="inlog-email" label="E-mailadres">
-            <Invoer id="inlog-email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="naam@terrevolt.nl" required />
+            <Invoer id="inlog-email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="naam@terrevolt.nl" required style={{ height: 54, borderColor: "#5A7FA8", fontSize: 17, padding: "0 16px" }} />
           </Veld>
           <Veld id="inlog-wachtwoord" label="Wachtwoord">
-            <Invoer id="inlog-wachtwoord" type={password ? "password" : "text"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••••" required minLength={6} />
+            <div className="relative">
+              <Invoer id="inlog-wachtwoord" type={toonWachtwoord ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Je wachtwoord" required minLength={6} style={{ height: 54, borderColor: "#5A7FA8", fontSize: 17, padding: "0 56px 0 16px" }} />
+              <button type="button" aria-label={toonWachtwoord ? "Wachtwoord verbergen" : "Wachtwoord tonen"} onClick={() => setToonWachtwoord((toon) => !toon)} className="absolute inline-flex items-center justify-center" style={{ width: 44, height: 44, right: 5, top: 5, color: "#C9DDF2" }}>
+                {toonWachtwoord ? <EyeOff size={22} aria-hidden /> : <Eye size={22} aria-hidden />}
+              </button>
+            </div>
+            <button type="button" className="self-end inline-flex items-center justify-end" style={{ minHeight: 44, fontSize: 14, fontWeight: 500, color: "#7BD99A" }} onClick={() => setShowForgot(true)}>Wachtwoord vergeten?</button>
           </Veld>
-          <button type="submit" className="md-btn-primair w-full" disabled={inlog !== null}>{loading ? "Bezig…" : "Inloggen"}</button>
-          <button type="button" className="md-link self-center" onClick={() => setShowForgot(true)}>Wachtwoord vergeten?</button>
+          <button type="submit" className="md-btn-primair w-full" style={{ height: 54, minHeight: 54, borderRadius: 14, background: "#18A84A", color: "#081C33", fontSize: 17, fontWeight: 600 }} disabled={inlog !== null}>{loading ? "Bezig…" : "Inloggen"}</button>
         </form>
 
         {passkeyStatus === "verkeerde_omgeving" && (
@@ -199,8 +205,8 @@ export function RealLoginForm() {
           </div>
         )}
 
-        <VersieRegel />
       </div>
+      <p className="text-center mt-auto" style={{ paddingTop: 32, fontSize: 12, color: "#9DB8D6", fontVariantNumeric: "tabular-nums" }}>TerreVolt B.V. · v{__APP_VERSION__}</p>
     </MonteurKaal>
   );
 }

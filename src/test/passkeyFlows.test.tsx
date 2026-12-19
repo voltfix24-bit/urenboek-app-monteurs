@@ -5,9 +5,11 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 const h = vi.hoisted(() => {
   const chain: any = {};
   for (const m of ["select", "eq", "limit"]) chain[m] = () => chain;
-  chain.maybeSingle = async () => ({ data: { setup_done: true } });
+  const setup = { done: true };
+  chain.maybeSingle = async () => ({ data: { setup_done: setup.done } });
   chain.then = (r: any) => r({ data: [{ id: "x" }] });
   return {
+    setup,
     navigate: vi.fn(),
     status: { value: "beschikbaar" as string },
     toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
@@ -31,6 +33,7 @@ vi.mock("react-router-dom", async (orig) => ({ ...(await orig<any>()), useNaviga
 
 import { RealLoginForm } from "@/pages/Auth";
 import { PasskeyBeveiliging } from "@/components/PasskeyBeveiliging";
+import { MonteurKaal } from "@/components/monteur/MonteurShell";
 
 const sessie = (uid: string) => ({ access_token: "a", refresh_token: "r", user: { id: uid } });
 const deferred = <T,>() => { let resolve!: (v: T) => void; const p = new Promise<T>(r => (resolve = r)); return { p, resolve }; };
@@ -39,6 +42,7 @@ let actieveUser = "u1";
 beforeEach(() => {
   vi.clearAllMocks();
   h.status.value = "beschikbaar";
+  h.setup.done = true;
   actieveUser = "u1";
   h.auth.getSession.mockImplementation(async () => ({ data: { session: actieveUser ? sessie(actieveUser) : null } }));
 });
@@ -47,6 +51,55 @@ const passkeyKnop = () => screen.getByRole("button", { name: /Inloggen met passk
 const inlogKnop = () => screen.getByRole("button", { name: /^(Inloggen|Bezig\.\.\.)$/ });
 
 describe("Inlogscherm", () => {
+  it("toont het app-icoon en de versie zonder watermerk; andere kale schermen behouden hun watermerk", () => {
+    h.status.value = "backend_uit";
+    const { container, unmount } = render(<RealLoginForm />);
+    expect(screen.getByRole("heading", { name: "Werkboek" })).toBeInTheDocument();
+    expect(container.querySelector('img')).toHaveAttribute("src", "/app-icon-512.png?v=3");
+    expect(container.querySelector('img')).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector('svg[viewBox="0 0 100 120"]')).toBeNull();
+    expect(screen.getByText("TerreVolt B.V. · vtest")).toBeInTheDocument();
+    unmount();
+    const ander = render(<MonteurKaal>Ander scherm</MonteurKaal>);
+    expect(ander.container.querySelector('svg[viewBox="0 0 100 120"]')).not.toBeNull();
+  });
+
+  it("verbergt ook een leeg wachtwoord en kan het tonen en opnieuw verbergen zonder de waarde te veranderen", () => {
+    render(<RealLoginForm />);
+    const veld = screen.getByLabelText("Wachtwoord", { exact: true });
+    expect(veld).toHaveAttribute("type", "password");
+    expect(veld).toHaveAttribute("placeholder", "Je wachtwoord");
+    fireEvent.change(veld, { target: { value: "voorbeeld123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Wachtwoord tonen" }));
+    expect(veld).toHaveAttribute("type", "text");
+    expect(veld).toHaveValue("voorbeeld123");
+    fireEvent.click(screen.getByRole("button", { name: "Wachtwoord verbergen" }));
+    expect(veld).toHaveAttribute("type", "password");
+    expect(h.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("behoudt wachtwoord vergeten, de neutrale e-mailbevestiging en terug naar inloggen", async () => {
+    h.auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    render(<RealLoginForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Wachtwoord vergeten?" }));
+    expect(screen.getByRole("heading", { name: "Wachtwoord vergeten?" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("E-mailadres", { exact: true }), { target: { value: "test@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link versturen" }));
+    expect(await screen.findByRole("heading", { name: "Kijk in je e-mail" })).toBeInTheDocument();
+    expect(h.auth.resetPasswordForEmail).toHaveBeenCalledWith("test@example.test", { redirectTo: window.location.origin + "/reset-password" });
+    fireEvent.click(screen.getByRole("button", { name: "Terug naar inloggen" }));
+    expect(screen.getByRole("heading", { name: "Werkboek" })).toBeInTheDocument();
+  });
+
+  it("behoudt de eerste-manageractie als de installatie nog geen manager heeft", async () => {
+    h.setup.done = false;
+    h.from.mockImplementationOnce(() => ({ select: () => ({ limit: () => ({ maybeSingle: async () => ({ data: { setup_done: false } }) }) }) }) as any)
+      .mockImplementationOnce(() => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [] }) }) }) }) as any);
+    render(<RealLoginForm />);
+    fireEvent.click(await screen.findByRole("button", { name: /Eerste keer hier/ }));
+    expect(h.navigate).toHaveBeenCalledWith("/setup");
+  });
+
   it("passkeyknop verborgen als backend uit staat, wachtwoordlogin blijft", () => {
     h.status.value = "backend_uit";
     render(<RealLoginForm />);
@@ -132,7 +185,7 @@ describe("Inlogscherm", () => {
     h.auth.signInWithPassword.mockReturnValue(d.p);
     const { container } = render(<RealLoginForm />);
     fireEvent.change(container.querySelector('input[type="email"]')!, { target: { value: "a@b.nl" } });
-    fireEvent.change(container.querySelector('input[placeholder="••••••••••••"]')!, { target: { value: "geheim123" } });
+    fireEvent.change(screen.getByLabelText("Wachtwoord", { exact: true }), { target: { value: "geheim123" } });
     fireEvent.submit(container.querySelector("form")!);
     fireEvent.submit(container.querySelector("form")!);
     await waitFor(() => expect(passkeyKnop()).toBeDisabled());

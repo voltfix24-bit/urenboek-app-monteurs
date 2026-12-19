@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { CSSProperties, ReactNode, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Sun, CalendarDays, Clock, User, FileText, ChevronLeft, Zap, BarChart3, type LucideIcon } from "lucide-react";
 import { useNavBadges } from "@/hooks/useNavBadges";
@@ -189,18 +189,18 @@ export function TerreVoltLogo({ groot }: { groot?: boolean }) {
 }
 
 /** Kaal raamwerk zonder menubalk en belletje: inloggen, onboarding, contract tekenen, fout- en laadschermen. */
-export function MonteurKaal({ children, kop = true, breed, midden }: { children: ReactNode; kop?: boolean; breed?: boolean; midden?: boolean }) {
+export function MonteurKaal({ children, kop = true, breed, midden, watermerk = true, inhoudStijl }: { children: ReactNode; kop?: boolean; breed?: boolean; midden?: boolean; watermerk?: boolean; inhoudStijl?: CSSProperties }) {
   useDonkereOndergrond();
   return (
     <div data-monteur-scherm className="monteur-dark min-h-screen relative flex flex-col" style={{ minHeight: "100dvh" }}>
-      <TerreVoltWatermerk />
+      {watermerk && <TerreVoltWatermerk />}
       {kop && (
         <header className="relative z-10" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
           <div className="flex items-center px-4 mx-auto" style={{ maxWidth: breed ? 720 : KOLOM, minHeight: 60 }}><TerreVoltLogo /></div>
         </header>
       )}
       <main className={`relative z-10 mx-auto w-full flex-1 px-4 flex flex-col ${midden ? "justify-center" : ""}`}
-        style={{ maxWidth: breed ? 720 : KOLOM, paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))" }}>{children}</main>
+        style={{ maxWidth: breed ? 720 : KOLOM, paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))", ...inhoudStijl }}>{children}</main>
     </div>
   );
 }
