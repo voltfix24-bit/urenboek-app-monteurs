@@ -13,22 +13,22 @@ describe("doorgeven", () => {
 
   it("reden is verplicht bij minder", () => {
     const lijnen = maakLijnen(gepland, { TEM: 5 });
-    expect(doorgeefHint({ uitkomst: "minder", lijnen, reden: " ", gemeld: null, bijWie: "" })).toBe("Vul kort in waarom er werk is blijven liggen.");
-    expect(doorgeefHint({ uitkomst: "minder", lijnen, reden: "Kabel niet vrijgegeven", gemeld: null, bijWie: "" })).toBeNull();
+    expect(doorgeefHint({ uitkomst: "aanpassen", lijnen, reden: " ", gemeld: null, bijWie: "" })).toBe("Vul kort in waarom er werk is blijven liggen.");
+    expect(doorgeefHint({ uitkomst: "aanpassen", lijnen, reden: "Kabel niet vrijgegeven", gemeld: null, bijWie: "" })).toBeNull();
   });
 
   it("bij meer moet gemeld ja/nee, en bij ja de naam", () => {
     const lijnen = maakLijnen(gepland, { TEM: 7 });
-    expect(doorgeefHint({ uitkomst: "meer", lijnen, reden: "", gemeld: null, bijWie: "" })).toBe("Geef aan of je het extra werk bij de uitvoerder hebt gemeld.");
-    expect(doorgeefHint({ uitkomst: "meer", lijnen, reden: "", gemeld: true, bijWie: "" })).toBe("Vul in bij wie je het extra werk hebt gemeld.");
-    expect(doorgeefHint({ uitkomst: "meer", lijnen, reden: "", gemeld: true, bijWie: "Piet" })).toBeNull();
-    expect(doorgeefHint({ uitkomst: "meer", lijnen, reden: "", gemeld: false, bijWie: "" })).toBeNull();
+    expect(doorgeefHint({ uitkomst: "aanpassen", lijnen, reden: "", gemeld: null, bijWie: "" })).toBe("Geef aan of je het extra werk bij de uitvoerder hebt gemeld.");
+    expect(doorgeefHint({ uitkomst: "aanpassen", lijnen, reden: "", gemeld: true, bijWie: "" })).toBe("Vul in bij wie je het extra werk hebt gemeld.");
+    expect(doorgeefHint({ uitkomst: "aanpassen", lijnen, reden: "", gemeld: true, bijWie: "Piet" })).toBeNull();
+    expect(doorgeefHint({ uitkomst: "aanpassen", lijnen, reden: "", gemeld: false, bijWie: "" })).toBeNull();
   });
 
   it("volgens planning heeft niets extra nodig; zonder keuze kan niets", () => {
     const lijnen = maakLijnen(gepland, {});
     expect(doorgeefHint({ uitkomst: "plan", lijnen, reden: "", gemeld: null, bijWie: "" })).toBeNull();
-    expect(doorgeefHint({ uitkomst: null, lijnen, reden: "", gemeld: null, bijWie: "" })).toBe("Kies eerst of het volgens planning, minder of meer was.");
+    expect(doorgeefHint({ uitkomst: null, lijnen, reden: "", gemeld: null, bijWie: "" })).toBe("Kies eerst: volgens planning, of aantallen aanpassen.");
   });
 });
 

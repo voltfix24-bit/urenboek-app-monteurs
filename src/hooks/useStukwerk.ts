@@ -117,7 +117,7 @@ export async function laadStukwerkKantoor(van: string, tot: string): Promise<Kan
       const klussen: KantoorKlus[] = rijen.map((r) => ({
         sleutel: r.id, planning_id: r.id, datum: r.datum, medewerker_id: r.medewerker_id, medewerker_naam: naam.get(r.medewerker_id) ?? "Onbekend",
         project_id: r.project_id, ...info(r.project_id), activiteit: r.activiteit,
-        rij: { planning_id: r.id, datum: r.datum, project_id: r.project_id, activiteit: r.activiteit, notitie: r.notitie,
+        rij: { planning_id: r.id, datum: r.datum, project_id: r.project_id, medewerker_id: r.medewerker_id, activiteit: r.activiteit, notitie: r.notitie,
           correcties: ((cor.data ?? []) as { planning_id: string; type: StukType; aantal: number }[]).filter((c) => c.planning_id === r.id) },
         melding: perPlanning.get(r.id) ?? null,
       }));

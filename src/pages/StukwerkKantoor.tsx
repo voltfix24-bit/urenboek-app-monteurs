@@ -7,7 +7,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { PageShell } from "@/components/PageShell";
 import { useStukwerkKantoor, useStukwerkKantoorActies, type KantoorKlus } from "@/hooks/useStukwerk";
-import { STUK_TYPE_VOLGORDE, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
+import { STUK_TYPE_VOLGORDE, typeNaam, type StukType, type StukwerkPlan } from "@/lib/stukwerk/notitie";
+import { klusControle } from "@/lib/stukwerk/kantoorControle";
 import { KantoorWeekproductie } from "@/components/stukwerk/KantoorWeekproductie";
 import { blokStatus, effectiefPlan, heeftExtra, magAkkoord, magMeerwerkBeoordelen, meldingOpen, planningVerschoven, type MeldingRegel } from "@/lib/stukwerk/regels";
 
@@ -21,7 +22,7 @@ const CHIP = {
   wacht: { tekst: "Nog niet doorgegeven", bg: "var(--bg-surface-2)", ink: "var(--text-muted)" },
   open: { tekst: "Nog melden bij uitvoerder", bg: "var(--warn-bg, #FBEFC9)", ink: "var(--warn-text)" },
   ok: { tekst: "Doorgegeven", bg: "var(--accent-light)", ink: "var(--accent)" },
-  controle: { tekst: "Aantal invullen", bg: "var(--warn-bg, #FBEFC9)", ink: "var(--warn-text)" },
+  controle: { tekst: "Aantal controleren", bg: "var(--warn-bg, #FBEFC9)", ink: "var(--warn-text)" },
   blok: { tekst: "Blok · telt op de laatste dag", bg: "var(--bg-surface-2)", ink: "var(--text-muted)" },
   weg: { tekst: "Planning verwijderd", bg: "var(--bg-surface-2)", ink: "var(--text-muted)" },
 } satisfies Record<string, Chip>;
@@ -37,6 +38,21 @@ function Teller({ label, waarde, eenheid, let: opvallen }: { label: string; waar
   );
 }
 
+type Filter = "alle" | "controle" | "mofcodes";
+const FILTERS: { id: Filter; naam: string }[] = [{ id: "alle", naam: "Alle klussen" }, { id: "controle", naam: "Aantal controleren" }, { id: "mofcodes", naam: "Mofcodes nakijken" }];
+
+/** De notitie zoals die in de planning staat, met wat alleen voor kantoor is. Dit scherm is alleen voor managers. */
+function OrigineleNotitie({ klus, plan, open }: { klus: KantoorKlus; plan: StukwerkPlan | null; open?: boolean }) {
+  if (!klus.rij?.notitie) return null;
+  return (
+    <details open={open} className="px-3 py-2 text-xs" style={{ borderTop: "1px solid var(--planning-border-soft)", color: "var(--text-secondary)" }}>
+      <summary className="cursor-pointer font-semibold" style={{ minHeight: 28 }}>Originele notitie uit de planning</summary>
+      <p className="whitespace-pre-wrap mt-1" style={{ color: "var(--text-primary)" }}>{klus.rij.notitie}</p>
+      {!!plan?.intern.length && <p className="mt-2">Alleen voor kantoor, niet zichtbaar voor de monteur: {plan.intern.join(" · ")}</p>}
+    </details>
+  );
+}
+
 /** Kantoor vult het geplande aantal aan als de notitie niet zeker te lezen is. */
 function GeplandInvullen({ klus, reden }: { klus: KantoorKlus; reden: string | null }) {
   const { corrigeer } = useStukwerkKantoorActies();
@@ -44,8 +60,8 @@ function GeplandInvullen({ klus, reden }: { klus: KantoorKlus; reden: string | n
   const regels = STUK_TYPE_VOLGORDE.map((t) => ({ type: t, aantal: Number(waarden[t] || 0) })).filter((r) => r.aantal > 0);
   return (
     <div className="p-3 space-y-3">
-      <p className="text-sm" style={{ color: "var(--warn-text)" }}>{reden ?? "Het aantal is niet zeker uit de planningsnotitie te halen."} Vul het geplande aantal per type in. Daarna kan de monteur doorgeven.</p>
-      {klus.rij?.notitie && <p className="text-xs whitespace-pre-wrap" style={{ color: "var(--text-muted)" }}>Notitie: {klus.rij.notitie}</p>}
+      <p className="text-sm" style={{ color: "var(--warn-text)" }}><strong>Oorzaak:</strong> {reden ?? "het aantal is niet zeker uit de planningsnotitie te halen"}.</p>
+      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Vul het geplande aantal per type in. Daarna kan de monteur doorgeven. De notitie in de planning blijft ongewijzigd.</p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {STUK_TYPE_VOLGORDE.map((t) => (
           <label key={t} className="text-xs flex flex-col gap-1" style={{ color: "var(--text-secondary)" }}>{typeNaam(t)}
@@ -105,10 +121,8 @@ function toelichting(regel: MeldingRegel, klus: KantoorKlus): { tekst: string; l
 
 function KlusBlok({ klus, alle }: { klus: KantoorKlus; alle: KantoorKlus[] }) {
   const { overnemen } = useStukwerkKantoorActies();
-  const plan = klus.rij ? effectiefPlan(klus.rij) : null;
-  const blok = klus.rij ? blokStatus(klus.rij, alle.filter((k) => k.rij && k.medewerker_id === klus.medewerker_id).map((k) => k.rij!)) : null;
+  const { plan, blok, wachtBlok, controleren, mofcodes } = klusControle(klus, alle);
   const m = klus.melding;
-  const wachtBlok = !!blok && !blok.isLaatsteDag && !m;
   const chip: Chip = !klus.rij ? CHIP.weg : m ? (meldingOpen(m) ? CHIP.open : CHIP.ok) : wachtBlok ? CHIP.blok : plan?.controleren ? CHIP.controle : CHIP.wacht;
   const verschoven = m && plan && !plan.controleren ? planningVerschoven(plan.items.map((i) => ({ type: i.type, aantal: i.aantal })), m.regels) : [];
   // Besluiten kunnen alleen als de planning nog bestaat, zeker te lezen is en gelijk is aan de melding.
@@ -164,8 +178,14 @@ function KlusBlok({ klus, alle }: { klus: KantoorKlus; alle: KantoorKlus[] }) {
         </div>
       )}
 
-      {plan && plan.overig.length > 0 && !wachtBlok && <p className="px-3 py-2 text-xs" style={{ color: "var(--text-muted)", borderTop: "1px solid var(--planning-border-soft)" }}>Overig werk (telt niet als stuk): {plan.overig.join(", ")}</p>}
-      {m && plan?.controleren && <div style={{ borderTop: "1px solid var(--planning-border-soft)" }}><GeplandInvullen klus={klus} reden={`Het aantal is niet zeker uit de planningsnotitie te halen (${plan.controleReden}).`} /></div>}
+      {mofcodes.length > 0 && (
+        <p className="px-3 py-2 text-sm" role="note" style={{ borderTop: "1px solid var(--planning-border-soft)", background: "var(--warn-bg, #FBEFC9)", color: "var(--warn-text)" }}>
+          <strong>Mofcodes nakijken:</strong> {mofcodes.map((s) => s.tekst).join("; ")}. Dit is alleen een signaal: de aantallen blijven zoals gepland en codes worden niet naar een ander type verplaatst.
+        </p>
+      )}
+      {plan && plan.overig.length > 0 && !wachtBlok && <p className="px-3 py-2 text-xs" style={{ color: "var(--text-muted)", borderTop: "1px solid var(--planning-border-soft)" }}>Overige werkzaamheden: {plan.overig.join(", ")}</p>}
+      {m && plan?.controleren && <div style={{ borderTop: "1px solid var(--planning-border-soft)" }}><GeplandInvullen klus={klus} reden={plan.controleReden} /></div>}
+      {!wachtBlok && <OrigineleNotitie klus={klus} plan={plan} open={controleren} />}
       {m && !klus.rij && <p className="px-3 py-2 text-xs" style={{ color: "var(--warn-text)", borderTop: "1px solid var(--planning-border-soft)" }}>De planning van deze klus is verwijderd; het geplande aantal is niet meer te controleren.</p>}
       {m && verschoven.length > 0 && (
         <div className="px-3 py-2 flex items-center gap-3 flex-wrap text-sm" style={{ borderTop: "1px solid var(--planning-border-soft)", background: "var(--warn-bg, #FBEFC9)", color: "var(--warn-text)" }}>
@@ -203,6 +223,16 @@ export default function StukwerkKantoor() {
     }
   });
   const namen = [...new Set(week.map((k) => k.medewerker_naam))];
+  const controles = new Map(week.map((k) => [k.sleutel, klusControle(k, data)]));
+  const aantal: Record<Filter, number> = {
+    alle: week.length,
+    controle: week.filter((k) => controles.get(k.sleutel)!.controleren).length,
+    mofcodes: week.filter((k) => controles.get(k.sleutel)!.mofcodes.length > 0).length,
+  };
+  const ruwFilter = params.get("toon");
+  const filter: Filter = ruwFilter === "controle" || ruwFilter === "mofcodes" ? ruwFilter : "alle";
+  const zetFilter = (f: Filter) => setParams((p) => { const n = new URLSearchParams(p); if (f === "alle") n.delete("toon"); else n.set("toon", f); return n; }, { replace: true });
+  const zichtbaar = week.filter((k) => filter === "alle" || (filter === "controle" ? controles.get(k.sleutel)!.controleren : controles.get(k.sleutel)!.mofcodes.length > 0));
 
   return (
     <PageShell mobileConstrained={false}>
@@ -237,7 +267,25 @@ export default function StukwerkKantoor() {
         {isLoading ? <div style={{ ...kaart, minHeight: 160 }} aria-busy="true" />
           : isError ? <div style={kaart} className="p-4 text-sm">Het stukwerk kon niet worden geladen. Controleer de verbinding. <button type="button" className="underline ml-1" onClick={() => refetch()}>Opnieuw proberen</button></div>
           : week.length === 0 ? <div style={kaart} className="p-4 text-sm" >Geen stukwerk gepland in deze week.</div>
-          : week.map((k) => <KlusBlok key={k.sleutel} klus={k} alle={data} />)}
+          : <>
+            <div role="group" aria-label="Klussen filteren" className="flex flex-wrap gap-2">
+              {FILTERS.map((f) => {
+                const aan = filter === f.id, let_op = f.id !== "alle" && aantal[f.id] > 0;
+                return (
+                  <button key={f.id} type="button" aria-pressed={aan} onClick={() => zetFilter(f.id)} className="rounded-xl px-3 text-sm inline-flex items-center gap-2"
+                    style={{ minHeight: 40, fontWeight: 600, background: aan ? "var(--accent-light)" : "var(--bg-surface)", color: aan ? "var(--accent)" : "var(--text-primary)", border: `1px solid ${aan ? "var(--accent-border)" : "var(--planning-border-soft)"}` }}>
+                    {f.naam}
+                    <span className="rounded-md px-1.5" style={{ fontFamily: "DM Mono, monospace", fontSize: 12, background: let_op ? "var(--warn-bg, #FBEFC9)" : "var(--bg-surface-2)", color: let_op ? "var(--warn-text)" : "var(--text-muted)" }}>{aantal[f.id]}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {filter === "controle" && <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Bij deze klussen is het geplande aantal niet zeker uit de notitie te halen. De monteur kan pas doorgeven nadat je het aantal hebt vastgelegd. Een blok staat hier één keer, op de laatste dag.</p>}
+            {filter === "mofcodes" && <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Bij deze klussen sluiten de mofcodes niet aan op het geplande aantal, of ontbreken ze. De monteur kan gewoon doorgeven.</p>}
+            {zichtbaar.length === 0
+              ? <div style={kaart} className="p-4 text-sm">{filter === "controle" ? "Geen klussen om te controleren in deze week." : "Geen klussen met afwijkende of ontbrekende mofcodes in deze week."}</div>
+              : zichtbaar.map((k) => <KlusBlok key={k.sleutel} klus={k} alle={data} />)}
+          </>}
 
         <p className="text-sm rounded-xl px-4 py-3" style={{ background: "var(--bg-surface-2)", color: "var(--text-secondary)", lineHeight: 1.45 }}>
           Gemeld bij de uitvoerder is nog geen goedkeuring. Extra stuks tellen pas mee na een goedgekeurd meerwerkbesluit en akkoord. Met Meerwerk goedkeuren of afwijzen leg jij het besluit vast; Werkboek registreert niet wie bij Circet heeft besloten. Uren staan hier niet: die vind je in het Urenrapport.

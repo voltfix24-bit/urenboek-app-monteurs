@@ -1,9 +1,9 @@
 import { foutTekst } from "@/lib/foutmelding";
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { addDays, format, parseISO } from "date-fns";
 import { nl } from "date-fns/locale";
-import { Minus, Plus } from "lucide-react";
+import { ChevronRight, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { MonteurShell } from "@/components/monteur/MonteurShell";
 import { GeplandeStuks, blokLabel } from "@/components/monteur/StukwerkKlusKaart";
@@ -11,13 +11,16 @@ import { useMijnPlanning } from "@/hooks/useMonteurData";
 import { useMijnMeldingen, useMijnStukwerk, useStukwerkDoorgeven } from "@/hooks/useStukwerk";
 import { locatieVan } from "@/lib/monteurView";
 import { STUK_TYPE_VOLGORDE, aantalMetNaam, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
-import { afgehandeld, blokStatus, doorgeefHint, effectiefPlan, maakLijnen, meldingOpen, type Uitkomst } from "@/lib/stukwerk/regels";
+import { afgehandeld, blokStatus, doorgeefHints, effectiefPlan, maakLijnen, meldingOpen, verschilTekst, type Uitkomst } from "@/lib/stukwerk/regels";
 import { statusRegels } from "@/lib/stukwerk/statusTekst";
 import { geldigeDatum } from "@/lib/datumNL";
-import { klusTerugPad } from "@/lib/monteurNavigatie";
+import { klusPad, klusTerugPad, leesPlanningContext } from "@/lib/monteurNavigatie";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const OPTIES: { m: Uitkomst; label: string }[] = [{ m: "plan", label: "Volgens planning" }, { m: "minder", label: "Minder dan gepland" }, { m: "meer", label: "Meer dan gepland" }];
+const OPTIES: { m: Uitkomst; label: string; uitleg: string }[] = [
+  { m: "plan", label: "Volgens planning", uitleg: "Je hebt precies de geplande aantallen uitgevoerd." },
+  { m: "aanpassen", label: "Aantallen aanpassen", uitleg: "Minder, meer of een ander type. Dat kan ook tegelijk." },
+];
 const veld = { borderRadius: 12, border: "1px solid #4A6F96", background: "#123459", color: "#fff", fontSize: 15 } as const;
 
 function Scherm({ titel, sub, terug, children, voet }: { titel: string; sub?: string; terug: string; children: React.ReactNode; voet?: React.ReactNode }) {
@@ -63,8 +66,7 @@ export default function StukwerkDoorgeven() {
   // Wijzigen begint met wat er eerder is doorgegeven.
   useEffect(() => {
     if (!wijzigen || !melding) return;
-    const m = melding.regels.some((r) => r.uitgevoerd > r.gepland), l = melding.regels.some((r) => r.uitgevoerd < r.gepland);
-    setUitkomst(m ? "meer" : l ? "minder" : "plan");
+    setUitkomst(melding.regels.some((r) => r.uitgevoerd !== r.gepland) ? "aanpassen" : "plan");
     setAct(Object.fromEntries(melding.regels.map((r) => [r.type, r.uitgevoerd])));
     setReden(melding.reden_minder ?? "");
     setGemeld(melding.extra_gemeld);
@@ -135,70 +137,98 @@ export default function StukwerkDoorgeven() {
     : blok && !blok.isLaatsteDag ? `Je geeft de aantallen van dit blok één keer door, op ${format(parseISO(blok.laatsteDag), "EEE d MMM", { locale: nl })}.`
     : gepland.controleren ? null : null;
   if (blokkade || gepland.controleren) {
-    return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}>{geplandBlok}{blokkade && <div className="md-groep p-4" style={{ fontSize: 15, color: "#C9DDF2" }}>{blokkade}</div>}</Scherm>;
+    // Bij een blok: door naar precies de klus van de laatste dag, met dezelfde weg terug.
+    const c = leesPlanningContext(params);
+    const naarLaatste = blok && !blok.isLaatsteDag && blok.laatsteId !== rij.planning_id
+      ? klusPad(blok.laatsteId, blok.laatsteDag, params.get("van") === "productie"
+        ? { van: "productie", week: geldigeDatum(params.get("week")), dag: c.dag, maand: c.maand }
+        : { maand: c.maand, dag: c.dag ?? datum })
+      : null;
+    return (
+      <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}>
+        {geplandBlok}
+        {blokkade && <div className="md-groep p-4" style={{ fontSize: 15, color: "#C9DDF2" }}>{blokkade}</div>}
+        {naarLaatste && (
+          <Link to={naarLaatste} className="md-groep px-4 flex items-center justify-between" style={{ minHeight: 52, fontSize: 15, fontWeight: 500, color: "#7BD99A" }}>
+            <span>Open de klus van <span className="capitalize">{format(parseISO(blok!.laatsteDag), "EEE d MMM", { locale: nl })}</span></span><ChevronRight size={18} strokeWidth={2} aria-hidden />
+          </Link>
+        )}
+      </Scherm>
+    );
   }
 
   // ── Invullen ────────────────────────────────────────────────────
-  const bewerken = uitkomst === "minder" || uitkomst === "meer";
+  // De lijnen komen steeds uit de planning van nu: verandert het geplande aantal, dan rekent het verschil direct mee.
+  const bewerken = uitkomst === "aanpassen";
   const heeftMinder = lijnen.some((l) => l.verschil < 0), heeftMeer = lijnen.some((l) => l.verschil > 0);
-  const hint = doorgeefHint({ uitkomst, lijnen, reden, gemeld, bijWie });
+  const hints = doorgeefHints({ uitkomst, lijnen, reden, gemeld, bijWie });
+  const verschillen = lijnen.map(verschilTekst).filter(Boolean) as string[];
+  const nogToeTeVoegen = STUK_TYPE_VOLGORDE.filter((t) => !lijnen.some((l) => l.type === t));
   const zet = (t: StukType, n: number) => setAct((a) => ({ ...a, [t]: Math.max(0, Math.min(999, n)) }));
   const kies = (m: Uitkomst) => { setUitkomst(m); setToevoegen(false); if (m === "plan") setAct({}); };
   const verstuur = () => {
-    if (hint || doorgeven.isPending) return;
+    if (hints.length || doorgeven.isPending) return;
     doorgeven.mutate({
       planningId: rij.planning_id,
       regels: lijnen.map((l) => ({ type: l.type, gepland: l.gepland, uitgevoerd: l.uitgevoerd })),
       reden: heeftMinder ? reden.trim() : "", gemeld: heeftMeer ? gemeld : null, bijWie: heeftMeer && gemeld ? bijWie.trim() : "",
     }, { onSuccess: () => { setWijzigen(false); toast.success("Aantallen doorgegeven"); }, onError: (e) => toast.error(foutTekst(e, "De aantallen zijn niet doorgegeven. Controleer je verbinding en probeer het opnieuw.")) });
   };
+  const stapKnop = { width: 48, height: 48, background: "#1A4675" } as const;
 
   return (
     <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug} voet={<>
-      {hint && <p className="text-center" style={{ fontSize: 13, color: "#C9DDF2" }}>{hint}</p>}
-      <button type="button" className="md-btn-primair w-full" style={{ minHeight: 52 }} disabled={!!hint || doorgeven.isPending} onClick={verstuur}>{doorgeven.isPending ? "Bezig…" : "Aantallen doorgeven"}</button>
+      {hints.map((h) => <p key={h} className="text-center" style={{ fontSize: 13, color: "#C9DDF2" }}>{h}</p>)}
+      <button type="button" className="md-btn-primair w-full" style={{ minHeight: 52 }} disabled={hints.length > 0 || doorgeven.isPending} onClick={verstuur}>{doorgeven.isPending ? "Bezig…" : "Aantallen doorgeven"}</button>
     </>}>
       {geplandBlok}
       <section className="flex flex-col gap-2">
         <h2 style={{ fontSize: 15, fontWeight: 500 }}>Hoeveel heb je uitgevoerd?</h2>
         {OPTIES.map((o) => (
-          <button key={o.m} type="button" aria-pressed={uitkomst === o.m} onClick={() => kies(o.m)} className="px-4 text-left rounded-2xl"
-            style={{ minHeight: 52, fontSize: 15, fontWeight: 500, background: uitkomst === o.m ? "#18A84A" : "#123459", color: uitkomst === o.m ? "#081C33" : "#fff" }}>{o.label}</button>
+          <button key={o.m} type="button" aria-pressed={uitkomst === o.m} onClick={() => kies(o.m)} className="px-4 py-2.5 text-left rounded-2xl flex flex-col justify-center"
+            style={{ minHeight: 60, background: uitkomst === o.m ? "#18A84A" : "#123459", color: uitkomst === o.m ? "#081C33" : "#fff" }}>
+            <span style={{ fontSize: 15, fontWeight: 500 }}>{o.label}</span>
+            <span style={{ fontSize: 13, color: uitkomst === o.m ? "#081C33" : "#C9DDF2" }}>{o.uitleg}</span>
+          </button>
         ))}
       </section>
 
       {uitkomst === "plan" && <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45 }}>Je bevestigt de geplande aantallen: {geplandItems.map((i) => aantalMetNaam(i.type, i.aantal)).join(" en ")}.</p>}
 
       {bewerken && (
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2" aria-label="Uitgevoerd per type">
           <h2 style={{ fontSize: 15, fontWeight: 500 }}>Uitgevoerd per type</h2>
           {lijnen.map((l) => (
             <div key={l.type} className="md-groep flex items-center gap-2" style={{ padding: "8px 8px 8px 14px" }}>
               <div className="flex-1 min-w-0">
                 <p style={{ fontSize: 15, fontWeight: 500 }}>{typeNaam(l.type)}</p>
                 <p className="flex items-center gap-1.5 flex-wrap" style={{ fontSize: 13, color: "#9DB8D6" }}>
-                  {l.extra ? "extra, niet gepland" : `gepland ${l.gepland}`}
-                  {l.verschil !== 0 && <span className="md-num rounded-md px-1.5" style={{ fontSize: 12, fontWeight: 500, background: l.verschil < 0 ? "rgba(245,180,0,0.16)" : "#1A4675", color: l.verschil < 0 ? "#F5B400" : "#fff" }}>{Math.abs(l.verschil)} {l.verschil < 0 ? "minder" : "meer"}</span>}
+                  {l.extra ? "niet gepland" : `gepland ${l.gepland}`}
+                  {l.verschil !== 0 && <span className="md-num rounded-md px-1.5" style={{ fontSize: 12, fontWeight: 500, background: l.verschil < 0 ? "rgba(245,180,0,0.16)" : "#1A4675", color: l.verschil < 0 ? "#F5B400" : "#fff" }}>{Math.abs(l.verschil)} {l.verschil < 0 ? "minder" : "extra"}</span>}
                 </p>
               </div>
-              <button type="button" aria-label={`Eén ${typeNaam(l.type)} minder`} onClick={() => zet(l.type, l.uitgevoerd - 1)} className="inline-flex items-center justify-center rounded-xl" style={{ width: 48, height: 48, background: "#1A4675" }}><Minus size={20} strokeWidth={2} /></button>
-              <span className="md-num text-center" aria-live="polite" style={{ width: 32, fontSize: 20, fontWeight: 500 }}>{l.uitgevoerd}</span>
-              <button type="button" aria-label={`Eén ${typeNaam(l.type)} meer`} onClick={() => zet(l.type, l.uitgevoerd + 1)} className="inline-flex items-center justify-center rounded-xl" style={{ width: 48, height: 48, background: "#1A4675" }}><Plus size={20} strokeWidth={2} /></button>
+              <button type="button" aria-label={`Eén ${typeNaam(l.type)} minder`} disabled={l.uitgevoerd <= 0} onClick={() => zet(l.type, l.uitgevoerd - 1)} className="inline-flex items-center justify-center rounded-xl shrink-0" style={{ ...stapKnop, opacity: l.uitgevoerd <= 0 ? 0.4 : 1 }}><Minus size={20} strokeWidth={2} /></button>
+              <span className="md-num text-center shrink-0" aria-live="polite" aria-label={`${typeNaam(l.type)} uitgevoerd`} style={{ width: 36, fontSize: 20, fontWeight: 500 }}>{l.uitgevoerd}</span>
+              <button type="button" aria-label={`Eén ${typeNaam(l.type)} meer`} disabled={l.uitgevoerd >= 999} onClick={() => zet(l.type, l.uitgevoerd + 1)} className="inline-flex items-center justify-center rounded-xl shrink-0" style={{ ...stapKnop, opacity: l.uitgevoerd >= 999 ? 0.4 : 1 }}><Plus size={20} strokeWidth={2} /></button>
             </div>
           ))}
-          {uitkomst === "meer" && (
+          {nogToeTeVoegen.length > 0 && (
             <>
               <button type="button" aria-expanded={toevoegen} onClick={() => setToevoegen(!toevoegen)} className="rounded-2xl text-center" style={{ minHeight: 48, border: "1px dashed #4A6F96", fontSize: 15, color: "#C9DDF2" }}>+ Ander type toevoegen</button>
               {toevoegen && (
-                <div className="flex flex-wrap gap-2">
-                  {STUK_TYPE_VOLGORDE.map((t) => {
-                    const l = lijnen.find((x) => x.type === t);
-                    return <button key={t} type="button" onClick={() => { zet(t, (l?.uitgevoerd ?? 0) + 1); setToevoegen(false); }} className="px-3 rounded-xl" style={{ minHeight: 48, background: "#1A4675", fontSize: 13, fontWeight: 500 }}>{typeNaam(t)}</button>;
-                  })}
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Type toevoegen">
+                  {nogToeTeVoegen.map((t) => <button key={t} type="button" onClick={() => { zet(t, 1); setToevoegen(false); }} className="px-3 rounded-xl" style={{ minHeight: 48, background: "#1A4675", fontSize: 13, fontWeight: 500 }}>{typeNaam(t)}</button>)}
                 </div>
               )}
             </>
           )}
+        </section>
+      )}
+
+      {bewerken && verschillen.length > 0 && (
+        <section className="md-groep p-4 flex flex-col gap-1" aria-label="Verschil met de planning">
+          <p style={{ fontSize: 13, color: "#9DB8D6" }}>Verschil met de planning</p>
+          {verschillen.map((v) => <p key={v} style={{ fontSize: 15, color: "#fff" }}>{v}</p>)}
         </section>
       )}
 

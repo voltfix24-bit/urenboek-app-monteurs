@@ -1,7 +1,7 @@
 // Regels voor stukwerk: effectief gepland, blok, verschil, verplichtingen en wat kantoor mag.
-import { blokPeriode, leesStukwerkNotitie, STUK_TYPE_VOLGORDE, type GeplandItem, type StukType, type StukwerkPlan } from "./notitie";
+import { blokPeriode, leesStukwerkNotitie, STUK_TYPE_VOLGORDE, typeNaam, type GeplandItem, type StukType, type StukwerkPlan } from "./notitie";
 
-export interface StukwerkRij { planning_id: string; datum: string; project_id: string; activiteit: string | null; notitie: string | null; correcties: { type: StukType; aantal: number }[] }
+export interface StukwerkRij { planning_id: string; datum: string; project_id: string; /** Alleen gevuld in overzichten met meer dan één medewerker. */ medewerker_id?: string; activiteit: string | null; notitie: string | null; correcties: { type: StukType; aantal: number }[] }
 
 export interface MeldingRegel {
   id: string; type: StukType; gepland_bij_doorgeven: number; gepland: number; uitgevoerd: number;
@@ -18,21 +18,31 @@ export function effectiefPlan(rij: Pick<StukwerkRij, "notitie" | "correcties">):
   const plan = leesStukwerkNotitie(rij.notitie);
   if (!rij.correcties?.length) return plan;
   const perType = new Map(rij.correcties.map((c) => [c.type, c.aantal]));
-  const codes = new Map(plan.items.map((i) => [i.type, i.codes]));
-  const items: GeplandItem[] = STUK_TYPE_VOLGORDE.filter((t) => (perType.get(t) ?? 0) > 0).map((t) => ({ type: t, aantal: perType.get(t)!, codes: codes.get(t) ?? [] }));
+  // De aanvulling van kantoor is leidend voor de aantallen; de mofcodes uit de notitie blijven erbij staan.
+  const items: GeplandItem[] = STUK_TYPE_VOLGORDE.filter((t) => (perType.get(t) ?? 0) > 0).map((t) => ({ type: t, aantal: perType.get(t)!, codes: plan.codes[t] ?? [] }));
   return { ...plan, items, controleren: false, controleReden: null };
 }
 
-export interface BlokStatus { van: string; tot: string; laatsteDag: string; isLaatsteDag: boolean; dagen: string[] }
+export interface BlokStatus { van: string; tot: string; laatsteDag: string; /** De planningsregel van dit blok op de laatste dag: daar geef je door. */ laatsteId: string; isLaatsteDag: boolean; dagen: string[] }
 
-/** Bij een bloktotaal: alle geplande dagen van hetzelfde project binnen de periode; doorgeven kan alleen op de laatste. */
+const getrimd = (n: string | null | undefined) => (n ?? "").trim();
+/**
+ * Hetzelfde blok als bij de server: zelfde medewerker en project en precies dezelfde (getrimde) notitie.
+ * Een andere activiteit of een ander blok op hetzelfde adres en dezelfde dag hoort er dus nooit bij.
+ */
+export const zelfdeBlok = (a: Pick<StukwerkRij, "project_id" | "medewerker_id" | "notitie">, b: Pick<StukwerkRij, "project_id" | "medewerker_id" | "notitie">) =>
+  a.project_id === b.project_id && (a.medewerker_id ?? null) === (b.medewerker_id ?? null) && getrimd(a.notitie) === getrimd(b.notitie);
+
+/** Bij een bloktotaal: alle geplande dagen van precies dit blok; doorgeven kan alleen op de laatste. De volgorde van `alle` maakt niet uit. */
 export function blokStatus(rij: StukwerkRij, alle: StukwerkRij[]): BlokStatus | null {
   const plan = leesStukwerkNotitie(rij.notitie);
   if (!plan.blok) return null;
   const { van, tot } = blokPeriode(plan.blok, rij.datum);
-  const dagen = [...new Set(alle.filter((r) => r.project_id === rij.project_id && r.datum >= van && r.datum <= tot && !!leesStukwerkNotitie(r.notitie).blok).map((r) => r.datum).concat(rij.datum))].sort();
+  const groep = [rij, ...alle.filter((r) => r.planning_id !== rij.planning_id && zelfdeBlok(r, rij))];
+  const dagen = [...new Set(groep.map((r) => r.datum))].sort();
   const laatsteDag = dagen[dagen.length - 1];
-  return { van, tot, laatsteDag, isLaatsteDag: rij.datum === laatsteDag, dagen };
+  const laatsteId = groep.filter((r) => r.datum === laatsteDag).map((r) => r.planning_id).sort()[0];
+  return { van, tot, laatsteDag, laatsteId, isLaatsteDag: rij.datum === laatsteDag, dagen };
 }
 
 export interface Lijn { type: StukType; gepland: number; uitgevoerd: number; verschil: number; extra: boolean }
@@ -47,21 +57,32 @@ export function maakLijnen(gepland: { type: StukType; aantal: number }[], uitgev
   });
 }
 
-export type Uitkomst = "plan" | "minder" | "meer";
+/** Twee keuzes: de geplande aantallen bevestigen, of ze aanpassen (minder, meer en een ander type kunnen samen). */
+export type Uitkomst = "plan" | "aanpassen";
 export interface DoorgeefInvoer { uitkomst: Uitkomst | null; lijnen: Lijn[]; reden: string; gemeld: boolean | null; bijWie: string }
 
-/** Wat er nog ontbreekt voordat doorgeven kan; null als alles is ingevuld. */
-export function doorgeefHint(i: DoorgeefInvoer): string | null {
+/** Alles wat nog ontbreekt voordat doorgeven kan; minder en meer kunnen allebei iets vragen. */
+export function doorgeefHints(i: DoorgeefInvoer): string[] {
+  if (!i.uitkomst) return ["Kies eerst: volgens planning, of aantallen aanpassen."];
+  if (i.uitkomst === "plan") return [];
   const minder = i.lijnen.some((l) => l.verschil < 0);
   const meer = i.lijnen.some((l) => l.verschil > 0);
-  if (!i.uitkomst) return "Kies eerst of het volgens planning, minder of meer was.";
-  if (i.uitkomst === "plan") return null;
-  if (i.uitkomst === "minder" && !minder) return "Zet het aantal lager bij het type waarvan je minder hebt uitgevoerd.";
-  if (i.uitkomst === "meer" && !meer) return "Zet een aantal hoger of voeg een ander type toe.";
-  if (minder && !i.reden.trim()) return "Vul kort in waarom er werk is blijven liggen.";
-  if (meer && i.gemeld === null) return "Geef aan of je het extra werk bij de uitvoerder hebt gemeld.";
-  if (meer && i.gemeld && !i.bijWie.trim()) return "Vul in bij wie je het extra werk hebt gemeld.";
-  return null;
+  if (!minder && !meer) return ["Pas een aantal aan of voeg een ander type toe. Was alles volgens planning, kies dan Volgens planning."];
+  const uit: string[] = [];
+  if (minder && !i.reden.trim()) uit.push("Vul kort in waarom er werk is blijven liggen.");
+  if (meer && i.gemeld === null) uit.push("Geef aan of je het extra werk bij de uitvoerder hebt gemeld.");
+  if (meer && i.gemeld && !i.bijWie.trim()) uit.push("Vul in bij wie je het extra werk hebt gemeld.");
+  return uit;
+}
+
+/** Het eerste dat nog ontbreekt; null als alles is ingevuld. */
+export const doorgeefHint = (i: DoorgeefInvoer): string | null => doorgeefHints(i)[0] ?? null;
+
+/** "TEM-mof: 5 in plaats van 6 (1 minder)" of "LS-eindmof: 1, niet gepland (1 extra)". */
+export function verschilTekst(l: Lijn): string | null {
+  if (l.verschil === 0) return null;
+  if (l.extra) return `${typeNaam(l.type)}: ${l.uitgevoerd}, niet gepland (${l.uitgevoerd} extra)`;
+  return `${typeNaam(l.type)}: ${l.uitgevoerd} in plaats van ${l.gepland} (${Math.abs(l.verschil)} ${l.verschil < 0 ? "minder" : "extra"})`;
 }
 
 export const heeftExtra = (r: Pick<MeldingRegel, "gepland" | "uitgevoerd">) => r.uitgevoerd > r.gepland;

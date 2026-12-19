@@ -14,6 +14,7 @@ import { useCollegaNamen, useGelezenStatus, useGezienWijzigingen, useMijnBoeking
 import { dagVersies, ongezienDagen } from "@/lib/planningGezien";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
 import { doorgeefPad } from "@/components/monteur/StukwerkKlusKaart";
+import { blokStatus } from "@/lib/stukwerk/regels";
 import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, heeftNogTeBoekenKlussen, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, urenVandaagStatus, type LocatieGroep } from "@/lib/monteurView";
 
 const dagLabel = (d: string, patroon = "EEE d MMM") => format(new Date(d + "T12:00:00"), patroon, { locale: nl });
@@ -114,7 +115,8 @@ export default function Vandaag() {
   const { data, isLoading, isError, refetch } = useMijnPlanning(vandaag, morgen);
   const { data: boekingen = [] } = useMijnBoekingen(vandaag, vandaag);
   const gelezen = useGelezenStatus();
-  const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(vandaag, morgen);
+  // Ruimer dan vandaag en morgen, zodat een blok compleet is en naar de juiste laatste dag wijst.
+  const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(format(addDays(nu, -31), "yyyy-MM-dd"), format(addDays(nu, 31), "yyyy-MM-dd"));
   const stukIds = useMemo(() => new Set(stukwerk.map((s) => s.planning_id)), [stukwerk]);
   const [sheet, setSheet] = useState(false);
   const [lmra, setLmra] = useState(false);
@@ -188,7 +190,16 @@ export default function Vandaag() {
 
       <Groep kop="Straks">
         {stukFout && <Rij icon={AlertTriangle} titel="Stukwerk kon niet worden geladen" meta="Probeer het later opnieuw" />}
-        {klussenVandaag.map((k) => <Rij key={k.id} icon={Package} titel="Aantallen doorgeven" meta={data?.offline ? "Geen verbinding, geef ze later door" : `${locatieVan(k) ?? k.project_naam} · na deze klus`} chevron onClick={data?.offline ? undefined : () => navigate(doorgeefPad(k.id, k.datum))} />)}
+        {klussenVandaag.map((k) => {
+          // Een blok geef je één keer door, op de laatste dag: de rij wijst dan naar precies die klus.
+          const eigen = stukwerk.find((s) => s.planning_id === k.id);
+          const blok = eigen ? blokStatus(eigen, stukwerk) : null;
+          const later = blok && !blok.isLaatsteDag ? blok : null;
+          const waar = locatieVan(k) ?? k.project_naam;
+          return <Rij key={k.id} icon={Package} titel="Aantallen doorgeven"
+            meta={data?.offline ? "Geen verbinding, geef ze later door" : later ? `${waar} · blok, doorgeven op ${dagLabel(later.laatsteDag)}` : `${waar} · na deze klus`}
+            chevron onClick={data?.offline ? undefined : () => navigate(later ? doorgeefPad(later.laatsteId, later.laatsteDag) : doorgeefPad(k.id, k.datum))} />;
+        })}
         {urenGroepen.length > 0 && !stukFout && (
           urenRechts ? <Rij icon={Clock} titel="Uren vandaag" meta={urenStatus === "concept" ? "Nog niet ingediend · bekijk in Uren" : klussenVandaag.length > 0 ? "Voor je werk op uurbasis · bekijk in Uren" : "Bekijk in Uren"} rechts={urenRechts} onClick={() => navigate("/uren")} />
             : <Rij icon={Clock} titel="Uren boeken" meta={data?.offline ? "Geen verbinding, boek ze later" : klussenVandaag.length > 0 ? "Voor je werk op uurbasis" : "Na je werkdag"} chevron onClick={data?.offline ? undefined : () => setSheet(true)} />

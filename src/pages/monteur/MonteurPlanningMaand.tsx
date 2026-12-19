@@ -42,7 +42,8 @@ export default function MonteurPlanningMaand() {
   const doel = useDoelMedewerker();
   const { data: boekingen = [] } = useMijnBoekingen(van, tot);
   const [boekDag, setBoekDag] = useState<string | null>(null);
-  const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(van, tot);
+  // Ruimer dan het raster, zodat een blok dat over de maandgrens loopt compleet is en naar de juiste laatste dag wijst.
+  const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(format(addDays(gridStart, -31), "yyyy-MM-dd"), format(addDays(gridEind, 31), "yyyy-MM-dd"));
   const regels = data?.regels ?? [];
   // De gelezen-status hoort bij jezelf: bij de planning van een ploeglid tonen we geen "gewijzigd" en markeren we niets.
   const volgensServer = useMemo(() => doel.isAnder ? new Set<string>() : gewijzigdeDagen(regels, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null), [regels, gelezen.data, doel.isAnder]);
