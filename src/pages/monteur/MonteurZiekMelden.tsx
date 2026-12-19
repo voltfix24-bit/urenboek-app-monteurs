@@ -45,13 +45,16 @@ export default function MonteurZiekMelden() {
             <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.45, marginTop: 4 }}>Na het versturen staat je ziekmelding direct in de planning.</p>
           </div>
           <Groep><Rij icon={CalendarDays} titel={`Vandaag, ${z.vandaagLabel}`} meta="Eerste ziektedag" /></Groep>
-          <Veld id="ziek-terug" label="Wanneer verwacht je weer te werken?">
-            <Invoer id="ziek-terug" type="date" value={z.datumTerug} min={z.vandaag} onChange={(e) => z.setDatumTerug(e.target.value)} />
+          <Veld id="ziek-terug" label="Eerste dag dat je weer werkt (niet verplicht)">
+            <Invoer id="ziek-terug" type="date" value={z.datumTerug} min={z.morgen} aria-describedby="ziek-uitleg" aria-invalid={!!z.fout} onChange={(e) => z.setDatumTerug(e.target.value)} />
           </Veld>
+          <p id="ziek-uitleg" role={z.fout ? "alert" : "status"} style={{ fontSize: 14, lineHeight: 1.45, color: z.fout ? "#F5C84C" : "#C9DDF2", marginTop: -8 }}>
+            {z.uitleg}{!z.fout && !z.datumTerug && " Weet je al wanneer je weer werkt? Vul dan die dag in: die dag zelf telt niet meer als ziek."}
+          </p>
           <Veld id="ziek-opmerking" label="Opmerking (niet verplicht)">
             <Tekstvak id="ziek-opmerking" rows={4} value={z.opmerking} onChange={(e) => z.setOpmerking(e.target.value)} placeholder="Bijvoorbeeld: telefonisch bereikbaar tot 15:00" />
           </Veld>
-          <button type="submit" disabled={z.sending} className="md-btn-primair w-full">{z.sending ? "Bezig…" : "Ziekmelding versturen"}</button>
+          <button type="submit" disabled={z.sending || !!z.fout} className="md-btn-primair w-full">{z.sending ? "Bezig…" : "Ziekmelding versturen"}</button>
         </form>
       </div>
     </MonteurShell>

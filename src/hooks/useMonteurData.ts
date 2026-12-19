@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -6,6 +6,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
 import type { MijnPlanningRegel, BoekingKort } from "@/lib/monteurView";
 import { isMonteurStijl } from "@/lib/monteurStijl";
+import { vandaagNL } from "@/lib/datumNL";
+import { bewaarGezien, gezienSleutel, leesGezien, type Gezien } from "@/lib/planningGezien";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
@@ -149,12 +151,41 @@ export function useGelezenStatus() {
       return data ?? { gelezen_op: null, laatst_gepubliceerd_op: null };
     },
   });
-  const markeer = async () => {
-    if (!profileId) return;
-    await supabase.from("planning_gelezen").upsert({ medewerker_id: profileId, gelezen_op: new Date().toISOString() }, { onConflict: "medewerker_id" });
-    qc.invalidateQueries({ queryKey: ["planning-gelezen", profileId] });
+  /**
+   * Zet de hele planning op gelezen bij de server (één tijdstip voor het hele account).
+   * Alleen aanroepen na een bewuste keuze van de gebruiker, nooit bij het openen van een scherm.
+   * `tot` is het publicatietijdstip dat de gebruiker heeft gezien: een latere publicatie blijft daardoor ongelezen.
+   */
+  const markeerAlles = async (tot: string): Promise<boolean> => {
+    if (!profileId || !tot) return false;
+    const { error } = await supabase.from("planning_gelezen").upsert({ medewerker_id: profileId, gelezen_op: tot }, { onConflict: "medewerker_id" });
+    if (error) return false;
+    await qc.invalidateQueries({ queryKey: ["planning-gelezen", profileId] });
+    return true;
   };
-  return { ...q, markeer };
+  return { ...q, markeerAlles };
+}
+
+/**
+ * Bekeken planningswijzigingen op dit toestel, per account, dag en wijzigingsversie.
+ * Schrijft alleen lokaal; de gelezen-status bij de server blijft zoals die is.
+ */
+export function useGezienWijzigingen() {
+  const { user } = useAuth();
+  const { profileId } = useProfile();
+  const sleutel = user?.id && profileId ? gezienSleutel(user.id, profileId) : null;
+  const [stand, setStand] = useState<{ sleutel: string | null; gezien: Gezien }>(() => ({ sleutel, gezien: sleutel ? leesGezien(sleutel) : {} }));
+  useEffect(() => {
+    setStand((s) => (s.sleutel === sleutel ? s : { sleutel, gezien: sleutel ? leesGezien(sleutel) : {} }));
+  }, [sleutel]);
+  // Na een accountwissel nooit de markeringen van het vorige account gebruiken.
+  const gezien = stand.sleutel === sleutel ? stand.gezien : {};
+  const markeer = useCallback((dag: string, versie: string) => {
+    if (!sleutel) return;
+    const nu = bewaarGezien(sleutel, { ...leesGezien(sleutel), [dag]: versie }, vandaagNL());
+    setStand({ sleutel, gezien: nu });
+  }, [sleutel]);
+  return { gezien, markeer };
 }
 
 export function useCollegaNamen(ids: string[]) {

@@ -13,15 +13,16 @@ import { locatieVan } from "@/lib/monteurView";
 import { STUK_TYPE_VOLGORDE, aantalMetNaam, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
 import { afgehandeld, blokStatus, doorgeefHint, effectiefPlan, maakLijnen, meldingOpen, type Uitkomst } from "@/lib/stukwerk/regels";
 import { statusRegels } from "@/lib/stukwerk/statusTekst";
+import { geldigeDatum } from "@/lib/datumNL";
+import { klusTerugPad } from "@/lib/monteurNavigatie";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const OPTIES: { m: Uitkomst; label: string }[] = [{ m: "plan", label: "Volgens planning" }, { m: "minder", label: "Minder dan gepland" }, { m: "meer", label: "Meer dan gepland" }];
 const veld = { borderRadius: 12, border: "1px solid #4A6F96", background: "#123459", color: "#fff", fontSize: 15 } as const;
 
 function Scherm({ titel, sub, terug, children, voet }: { titel: string; sub?: string; terug: string; children: React.ReactNode; voet?: React.ReactNode }) {
   return (
-    <MonteurShell titel={titel} sub={sub} terug={terug} terugLabel="Terug naar planning" nav={voet ? null : undefined} voet={voet}>
+    <MonteurShell titel={titel} sub={sub} terug={terug} terugLabel={terug.startsWith("/mijn-weekproductie") ? "Terug naar productie" : "Terug naar planning"} nav={voet ? null : undefined} voet={voet}>
       <div className="flex flex-col gap-4 pb-6">{children}</div>
     </MonteurShell>
   );
@@ -30,13 +31,14 @@ function Scherm({ titel, sub, terug, children, voet }: { titel: string; sub?: st
 export default function StukwerkDoorgeven() {
   const { planningId = "" } = useParams();
   const [params] = useSearchParams();
-  const datum = params.get("datum") ?? "";
-  const geldig = UUID.test(planningId) && DATUM.test(datum);
+  const datum = geldigeDatum(params.get("datum")) ?? "";
+  const geldig = UUID.test(planningId) && !!datum;
   const basis = geldig ? parseISO(datum) : new Date();
   const van = format(addDays(basis, -31), "yyyy-MM-dd");
   const tot = format(addDays(basis, 31), "yyyy-MM-dd");
   const vandaag = format(new Date(), "yyyy-MM-dd");
-  const terug = geldig ? `/planning?dag=${datum}` : "/planning";
+  // Terug naar waar je vandaan kwam (Planning of Productie), met dezelfde dag, maand en week.
+  const terug = geldig ? klusTerugPad(params) : "/planning";
 
   const plan = useMijnPlanning(geldig ? datum : vandaag, geldig ? datum : vandaag);
   const stuk = useMijnStukwerk(van, tot);

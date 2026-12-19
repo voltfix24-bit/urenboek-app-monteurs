@@ -10,7 +10,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { MonteurShell, OpdrachtgeverPunt } from "@/components/monteur/MonteurShell";
 import { Groep, Rij, Pil, Initialen } from "@/components/monteur/MonteurUI";
 import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSheet";
-import { useCollegaNamen, useGelezenStatus, useMijnBoekingen, useMijnPlanning } from "@/hooks/useMonteurData";
+import { useCollegaNamen, useGelezenStatus, useGezienWijzigingen, useMijnBoekingen, useMijnPlanning } from "@/hooks/useMonteurData";
+import { dagVersies, ongezienDagen } from "@/lib/planningGezien";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
 import { doorgeefPad } from "@/components/monteur/StukwerkKlusKaart";
 import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, heeftNogTeBoekenKlussen, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, urenVandaagStatus, type LocatieGroep } from "@/lib/monteurView";
@@ -118,7 +119,13 @@ export default function Vandaag() {
   const [sheet, setSheet] = useState(false);
   const [lmra, setLmra] = useState(false);
   const { data: vooruit } = useMijnPlanning(vandaag, format(addDays(nu, 31), "yyyy-MM-dd"));
-  const gewijzigd = useMemo(() => [...gewijzigdeDagen(vooruit?.regels ?? [], gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null)].sort()[0] ?? null, [vooruit, gelezen.data]);
+  // Dagen die je op dit toestel al hebt geopend tellen niet meer mee; hier wordt niets gemarkeerd.
+  const bekeken = useGezienWijzigingen();
+  const gewijzigd = useMemo(() => {
+    const rs = vooruit?.regels ?? [];
+    const volgensServer = gewijzigdeDagen(rs, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null);
+    return [...ongezienDagen(volgensServer, dagVersies(rs), bekeken.gezien)].sort()[0] ?? null;
+  }, [vooruit, gelezen.data, bekeken.gezien]);
 
   const regels = data?.regels ?? [];
   const vandaagGroepen = groepeerPerLocatie(regels.filter((r) => r.datum === vandaag));

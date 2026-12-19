@@ -5,6 +5,7 @@ import { Navigation, ChevronRight, Send, CheckCircle2, AlertTriangle, Hourglass,
 import { Pil, type PilSoort } from "@/components/monteur/MonteurUI";
 import { kaartenUrl, locatieVan, type MijnPlanningRegel } from "@/lib/monteurView";
 import { typeNaam, type StukwerkPlan } from "@/lib/stukwerk/notitie";
+import { klusPad } from "@/lib/monteurNavigatie";
 import { blokStatus, effectiefPlan, klusStatus, meldingOpen, type KlusStatus, type Melding, type StukwerkRij } from "@/lib/stukwerk/regels";
 
 const STATUS: Record<KlusStatus, { woord: string; pil: PilSoort; icon: typeof Send }> = {
@@ -46,13 +47,14 @@ export function GeplandeStuks({ plan }: { plan: StukwerkPlan }) {
   );
 }
 
-export function doorgeefPad(planningId: string, datum: string) {
-  return `/stukwerk/${planningId}?datum=${datum}`;
+/** Pad naar het doorgeven van een klus; `maand` onthoudt welke maand in Planning open stond. */
+export function doorgeefPad(planningId: string, datum: string, maand?: string | null) {
+  return klusPad(planningId, datum, { maand });
 }
 
 /** Eén stukwerkklus onder een dag in de planning: waar, welke montage, hoeveel stuks en de status. */
-export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, vandaag }: {
-  regel: MijnPlanningRegel; rij: StukwerkRij; alle: StukwerkRij[]; melding: Melding | null; index: number; totaal: number; vandaag: string;
+export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, vandaag, maand }: {
+  regel: MijnPlanningRegel; rij: StukwerkRij; alle: StukwerkRij[]; melding: Melding | null; index: number; totaal: number; vandaag: string; maand?: string | null;
 }) {
   const plan = effectiefPlan(rij);
   const blok = blokStatus(rij, alle);
@@ -84,14 +86,14 @@ export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, va
 
       {wachtOpBlok ? (
         laatste ? (
-          <Link to={doorgeefPad(laatste.planning_id, laatste.datum)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, color: "#C9DDF2" }}>
+          <Link to={doorgeefPad(laatste.planning_id, laatste.datum, maand)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, color: "#C9DDF2" }}>
             <span>Je geeft de aantallen van dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span></span><ChevronRight size={18} strokeWidth={2} aria-hidden />
           </Link>
         ) : <p className="mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Je geeft de aantallen van dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span>.</p>
       ) : toekomst && !melding ? (
         <p className="mt-3" style={{ fontSize: 15, color: "#9DB8D6" }}>Aantallen doorgeven kan vanaf de werkdag zelf.</p>
       ) : (
-        <Link to={doorgeefPad(rij.planning_id, rij.datum)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, fontWeight: 500, color: "#7BD99A" }}>
+        <Link to={doorgeefPad(rij.planning_id, rij.datum, maand)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, fontWeight: 500, color: "#7BD99A" }}>
           <span>{melding ? "Bekijk doorgegeven aantallen" : "Aantallen doorgeven"}</span><ChevronRight size={18} strokeWidth={2} aria-hidden />
         </Link>
       )}

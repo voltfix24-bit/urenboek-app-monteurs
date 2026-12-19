@@ -104,8 +104,39 @@ describe("Mijn weekproductie (monteur)", () => {
   it("de knop bij de planning toont de stand van de huidige week", () => {
     toon("/planning", <WeekproductieKnop />);
     const knop = screen.getByRole("link", { name: /Mijn weekproductie/ });
-    expect(knop).toHaveAttribute("href", "/mijn-weekproductie");
+    expect(knop).toHaveAttribute("href", `/mijn-weekproductie?week=${WEEK}`);
     expect(knop).toHaveTextContent(/Week \d+ · 1 van 2 klussen doorgegeven/);
+  });
+
+  it("de knop opent de week van de gekozen dag en neemt dag en maand mee", () => {
+    toon("/planning", <WeekproductieKnop dag="2027-01-21" maand="2027-01-01" />);
+    const knop = screen.getByRole("link", { name: /Mijn weekproductie/ });
+    expect(knop).toHaveAttribute("href", "/mijn-weekproductie?week=2027-01-18&maand=2027-01-01&dag=2027-01-21");
+    expect(knop).toHaveTextContent("Week 3 · geen klussen gepland");
+    expect(state.weken).toEqual(["2027-01-18"]);
+  });
+
+  it("toont de klussen van de week met status en opent de juiste klus, met de weg terug", () => {
+    toon(`/mijn-weekproductie?week=${WEEK}&maand=2027-05-01&dag=${WEEK}`, <MijnWeekproductie />);
+    const lijst = screen.getByRole("region", { name: "Klussen deze week" });
+    const links = within(lijst).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["a", "b"].map((id) => `/stukwerk/${id}?datum=${WEEK}&van=productie&week=${WEEK}&dag=${WEEK}&maand=2027-05-01`));
+    expect(within(links[0]).getByText("Nog niet akkoord")).toBeInTheDocument();
+    expect(within(links[0]).getByText("Gepland 6 · uitgevoerd 5 · akkoord 0")).toBeInTheDocument();
+    expect(within(links[1]).getByText("Nog niet doorgegeven")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Terug naar planning" })).toHaveAttribute("href", `/planning?maand=2027-05-01&dag=${WEEK}`);
+    // Bladeren naar een andere week laat de dag uit Planning los.
+    fireEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    expect(screen.getByTestId("plek")).toHaveTextContent(`/mijn-weekproductie?week=${verschuifWeek(WEEK, 1)}`);
+    expect(screen.queryByRole("link", { name: "Terug naar planning" })).not.toBeInTheDocument();
+    expect(state.mutaties).toBe(0);
+  });
+
+  it("Uren blijft bereikbaar vanuit Productie en er staat geen urenbalk", () => {
+    toon("/mijn-weekproductie", <MijnWeekproductie />);
+    expect(screen.getByRole("button", { name: /Uren en orders/ })).toBeInTheDocument();
+    expect(screen.queryByText(/0:00/)).not.toBeInTheDocument();
+    expect(screen.getByText("Werkdagen")).toBeInTheDocument();
   });
 });
 

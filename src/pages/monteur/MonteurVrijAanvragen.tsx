@@ -48,13 +48,14 @@ export default function MonteurVrijAanvragen() {
               );
             })}
           </div>
+          <p style={{ fontSize: 13, lineHeight: 1.45, color: "#C9DDF2", marginTop: 8, padding: "0 4px" }}>Je kiest hier alleen onder welke naam de aanvraag in de planning komt. Elke aanvraag wacht daarna op beoordeling.</p>
         </section>
 
         <section aria-labelledby="vrij-periode" className="md-groep" style={{ padding: "16px 10px 14px" }}>
           <div className="flex items-start justify-between gap-3 px-2 pb-2">
             <div>
               <h2 id="vrij-periode" style={{ fontSize: 17, fontWeight: 500 }}>Kies je periode</h2>
-              <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 2 }}>Tik op de eerste dag en daarna op de laatste dag.</p>
+              <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 2 }}>Tik op de eerste dag en daarna op de laatste dag. Beide dagen tellen mee; voor één dag tik je twee keer op dezelfde dag.</p>
             </div>
             {(v.range?.from || v.range?.to) && (
               <button type="button" className="md-link gap-1 shrink-0" onClick={() => { v.setRange(undefined); toast.success("Selectie gewist"); }}>

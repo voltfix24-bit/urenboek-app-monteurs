@@ -3,7 +3,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { nl } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { typeNaam, type StukType } from "@/lib/stukwerk/notitie";
-import { GROEPEN, fmtAantal, fmtVerschil, letOpTekst, regelToelichting, verschuifWeek, weekNummerVan, type LetOpSoort, type RegelStatus, type TypeRegel, type Weekproductie } from "@/lib/stukwerk/weekproductie";
+import { GROEPEN, fmtAantal, fmtVerschil, letOpTekst, regelToelichting, verschuifWeek, weekNummerVan, werkdagenInWeek, type LetOpSoort, type RegelStatus, type TypeRegel, type Weekproductie } from "@/lib/stukwerk/weekproductie";
 
 export type Thema = "donker" | "licht";
 
@@ -71,6 +71,9 @@ function Samenvatting({ wp, thema, kantoor }: { wp: Weekproductie; thema: Thema;
     <div className="flex flex-col gap-2" style={{ background: k.vlak, borderRadius: 16, padding: "12px 14px" }}>
       <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Doorgegeven</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.klussenDoorgegeven} van {wp.klussenTotaal} {wp.klussenTotaal === 1 ? "klus" : "klussen"}</span></div>
       {balk}
+      <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Werkdagen</span><span className="md-num" style={{ fontWeight: 500 }}>{werkdagenInWeek(wp)}</span></div>
+      <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Gepland</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.gepland} {wp.gepland === 1 ? "stuk" : "stuks"}</span></div>
+      <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Uitgevoerd</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.uitgevoerd === null ? "–" : `${wp.uitgevoerd} ${wp.uitgevoerd === 1 ? "stuk" : "stuks"}`}</span></div>
       <div className="flex" style={{ fontSize: 14 }}><span className="flex-1" style={{ color: k.sec }}>Akkoord kantoor</span><span className="md-num" style={{ fontWeight: 500 }}>{wp.uitgevoerd === null ? "–" : `${wp.akkoord} van ${wp.uitgevoerd} stuks`}</span></div>
       {onbekend && <p style={{ fontSize: 12, color: k.geel }}>{onbekend.slice(3)}</p>}
     </div>
@@ -152,8 +155,10 @@ function LichteRegels({ regels, gekozen, onKies }: { regels: TypeRegel[]; gekoze
 }
 
 /** Het weekoverzicht zelf: samenvatting, regels per type in LS/MS en de let-op-lijst. */
-export function WeekproductieOverzicht({ wp, thema, kantoor = false, gekozen = null, onKies }: {
+export function WeekproductieOverzicht({ wp, thema, kantoor = false, gekozen = null, onKies, naSamenvatting }: {
   wp: Weekproductie; thema: Thema; kantoor?: boolean; gekozen?: StukType | null; onKies: (type: StukType) => void;
+  /** Extra blok direct onder de samenvatting (de monteur ziet daar zijn klussen). */
+  naSamenvatting?: React.ReactNode;
 }) {
   const k = KLEUR[thema];
   const d = thema === "donker";
@@ -165,6 +170,7 @@ export function WeekproductieOverzicht({ wp, thema, kantoor = false, gekozen = n
       ) : (
         <>
           <Samenvatting wp={wp} thema={thema} kantoor={kantoor} />
+          {naSamenvatting}
           {d && wp.regels.length > 0 && (
             <div aria-hidden style={{ display: "grid", gridTemplateColumns: KOLOMMEN, gap: 4, padding: "0 12px", fontSize: 12, color: k.meta }}>
               <span>Type</span><span className="text-right">Gepl.</span><span className="text-right">Uitg.</span><span className="text-right">Versch.</span><span className="text-right">Akkoord</span>

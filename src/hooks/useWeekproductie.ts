@@ -9,20 +9,37 @@ import { locatieVan, type MijnPlanningRegel } from "@/lib/monteurView";
 import type { Melding, StukwerkRij } from "@/lib/stukwerk/regels";
 import { berekenWeekproductie, blokBereik, weekEindVan, type WeekInvoer, type Weekproductie } from "@/lib/stukwerk/weekproductie";
 
-/** Heeft de ingelogde medewerker zelf een actieve stukwerkinstelling? `undefined` zolang dat niet zeker is. */
-export function useMijnStukwerkInstelling() {
+/**
+ * Eén bron voor de eigen stukwerkinstelling: altijd de lijst met actieve opdrachtgever-id's.
+ * Wie alleen ja/nee wil weten leidt dat af met `select`, zodat de cache voor iedereen dezelfde vorm heeft.
+ */
+export const mijnStukwerkSleutel = (userId: string | null | undefined, profileId: string | null | undefined) =>
+  ["mijn-stukwerk-opdrachtgevers", userId ?? null, profileId ?? null] as const;
+
+function useMijnStukwerkBron<T>(select: (ids: string[]) => T) {
+  const { user } = useAuth();
   const { profileId } = useProfile();
-  return useQuery<boolean>({
-    queryKey: ["mijn-stukwerk-instelling", profileId],
-    enabled: !!profileId,
+  return useQuery<string[], Error, T>({
+    queryKey: mijnStukwerkSleutel(user?.id, profileId),
+    enabled: !!user && !!profileId,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("stukwerk_medewerkers").select("opdrachtgever_id").eq("medewerker_id", profileId!).eq("actief", true).limit(1);
+      const { data, error } = await supabase.from("stukwerk_medewerkers").select("opdrachtgever_id").eq("medewerker_id", profileId!).eq("actief", true);
       if (error) throw error;
-      return (data ?? []).length > 0;
+      return [...new Set((data ?? []).map((r) => r.opdrachtgever_id as string).filter(Boolean))].sort();
     },
+    select,
   });
 }
+
+const alsLijst = (ids: string[]) => ids;
+const heeftEr = (ids: string[]) => ids.length > 0;
+
+/** Alle opdrachtgevers waarvoor de ingelogde medewerker op stukwerk werkt. */
+export const useMijnStukwerkOpdrachtgevers = () => useMijnStukwerkBron(alsLijst);
+
+/** Heeft de ingelogde medewerker zelf een actieve stukwerkinstelling? `undefined` zolang dat niet zeker is. */
+export const useMijnStukwerkInstelling = () => useMijnStukwerkBron(heeftEr);
 
 export interface MijnWeekGegevens { invoer: WeekInvoer[]; opdrachtgevers: string[] }
 

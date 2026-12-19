@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { plusDagen, vandaagNL } from "@/lib/datumNL";
 
 // Verzonnen gegevens; er gaat niets naar de backend. Controleert dat de donkere schermen de bestaande werking houden.
 const state = vi.hoisted(() => ({
@@ -34,12 +36,14 @@ vi.mock("@/integrations/supabase/client", () => {
   return { supabase: { from: vraag, channel: () => kanaal, removeChannel: () => undefined } };
 });
 
+import ZiekMelden from "@/pages/ZiekMelden";
 import MonteurZiekMelden from "@/pages/monteur/MonteurZiekMelden";
 import MonteurVrijAanvragen from "@/pages/monteur/MonteurVrijAanvragen";
 import MonteurBerichten from "@/pages/monteur/MonteurBerichten";
 import { useDoelMedewerker } from "@/hooks/useMonteurData";
 
-const toon = (el: React.ReactNode, pad = "/") => render(<MemoryRouter initialEntries={[pad]}>{el}</MemoryRouter>);
+// De menubalk leest de stukwerkinstelling; daarvoor is een (lege) QueryClient per test nodig.
+const toon = (el: React.ReactNode, pad = "/") => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[pad]}>{el}</MemoryRouter></QueryClientProvider>);
 
 beforeEach(() => {
   state.inserts.length = 0; state.updates.length = 0; state.tabellen = {};
@@ -54,8 +58,43 @@ describe("Ziek melden (donker)", () => {
     fireEvent.change(screen.getByLabelText("Opmerking (niet verplicht)"), { target: { value: "Griep" } });
     fireEvent.click(screen.getByRole("button", { name: "Ziekmelding versturen" }));
     expect(await screen.findByText("Ziekmelding verstuurd")).toBeInTheDocument();
-    const vandaag = new Date().toISOString().split("T")[0];
+    const vandaag = vandaagNL();
     expect(state.inserts).toEqual([{ tabel: "beschikbaarheid", rij: { medewerker_id: "p1", type: "ziek", datum_van: vandaag, datum_tot: vandaag, reden: "Griep", status: "goedgekeurd" } }]);
+  });
+});
+
+describe("Ziek melden: eerste werkdag", () => {
+  it("slaat de dag vóór de eerste werkdag op en toont vooraf de exacte afwezigheid", async () => {
+    toon(<MonteurZiekMelden />);
+    const vandaag = vandaagNL();
+    expect(screen.getByRole("status")).toHaveTextContent(/Je staat alleen vandaag \(.+\) als ziek in de planning\./);
+    const veld = screen.getByLabelText("Eerste dag dat je weer werkt (niet verplicht)");
+    expect(veld).toHaveAttribute("min", plusDagen(vandaag, 1));
+    fireEvent.change(veld, { target: { value: plusDagen(vandaag, 3) } });
+    expect(screen.getByRole("status")).toHaveTextContent(/Je staat van .+ t\/m .+ als ziek in de planning\. Op .+ sta je weer als beschikbaar\./);
+    fireEvent.click(screen.getByRole("button", { name: "Ziekmelding versturen" }));
+    expect(await screen.findByText("Ziekmelding verstuurd")).toBeInTheDocument();
+    expect(state.inserts).toEqual([{ tabel: "beschikbaarheid", rij: { medewerker_id: "p1", type: "ziek", datum_van: vandaag, datum_tot: plusDagen(vandaag, 2), reden: null, status: "goedgekeurd" } }]);
+  });
+
+  it("houdt vandaag of een dag in het verleden als eerste werkdag tegen", () => {
+    toon(<MonteurZiekMelden />);
+    const vandaag = vandaagNL();
+    for (const terug of [vandaag, plusDagen(vandaag, -1)]) {
+      fireEvent.change(screen.getByLabelText("Eerste dag dat je weer werkt (niet verplicht)"), { target: { value: terug } });
+      expect(screen.getByRole("alert")).toHaveTextContent("Kies een dag na vandaag");
+      expect(screen.getByRole("button", { name: "Ziekmelding versturen" })).toBeDisabled();
+    }
+    expect(state.inserts).toEqual([]);
+  });
+
+  it("het lichte kantoorscherm gebruikt dezelfde regel", async () => {
+    toon(<ZiekMelden />);
+    const vandaag = vandaagNL();
+    fireEvent.change(screen.getByLabelText("Eerste dag dat je weer werkt"), { target: { value: plusDagen(vandaag, 1) } });
+    fireEvent.click(screen.getByRole("button", { name: /Ziekmelding versturen/ }));
+    await waitFor(() => expect(state.inserts).toHaveLength(1));
+    expect(state.inserts[0].rij).toMatchObject({ datum_van: vandaag, datum_tot: vandaag });
   });
 });
 

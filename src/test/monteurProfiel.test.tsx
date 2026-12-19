@@ -34,6 +34,7 @@ vi.mock("@/components/BottomNav", () => ({ BottomNav: () => null }));
 vi.mock("@/components/InstallPrompt", () => ({ canShowInstallPrompt: () => false, triggerInstallPrompt: vi.fn() }));
 
 import MonteurProfiel from "@/pages/monteur/MonteurProfiel";
+import { useMijnStukwerkInstelling } from "@/hooks/useWeekproductie";
 
 const toon = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -45,6 +46,30 @@ beforeEach(() => {
   state.updates.length = 0;
   state.signOut.mockClear();
   state.profiel = { id: "p1", full_name: "Khalil Ragdou", telefoon: null, adres: null, geboortedatum: null, noodcontact_naam: null, noodcontact_tel: null, rijbewijs: false, vaste_vrije_dagen: [], account_status: "active", is_onderaannemer: false };
+});
+
+describe("Profiel en Planning delen de stukwerkinstelling", () => {
+  function PlanningKant() { const q = useMijnStukwerkInstelling(); return <p data-testid="knop">{String(q.data)}</p>; }
+  const metClient = (client: QueryClient, el: React.ReactNode) => render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/profiel"]}>{el}</MemoryRouter></QueryClientProvider>);
+
+  it("Planning eerst, dan Profiel: het profiel loopt niet vast en toont het stukwerk", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const planning = metClient(client, <PlanningKant />);
+    await waitFor(() => expect(screen.getByTestId("knop")).toHaveTextContent("true"));
+    planning.unmount();
+    metClient(client, <MonteurProfiel />);
+    expect(await screen.findByText("Stukwerk voor Circet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Productie" })).toBeInTheDocument();
+  });
+
+  it("Profiel eerst, dan Planning: de weekknop blijft", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const profiel = metClient(client, <MonteurProfiel />);
+    expect(await screen.findByText("Stukwerk voor Circet")).toBeInTheDocument();
+    profiel.unmount();
+    metClient(client, <PlanningKant />);
+    expect(screen.getByTestId("knop")).toHaveTextContent("true");
+  });
 });
 
 describe("donker monteurprofiel", () => {

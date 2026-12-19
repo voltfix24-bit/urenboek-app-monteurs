@@ -286,6 +286,7 @@ export default function VerlofAanvragen() {
                 }}>{t}</button>
             ))}
           </div>
+          <p style={{ fontFamily: "Hanken Grotesk", fontSize: 12, color: MUTED, lineHeight: 1.45, marginTop: 10 }}>Je kiest hier alleen onder welke naam de aanvraag in de planning komt. Elke aanvraag wacht daarna op beoordeling.</p>
         </section>
 
         {/* Kalender */}
@@ -301,7 +302,7 @@ export default function VerlofAanvragen() {
               <p style={{
                 fontFamily: "Hanken Grotesk", fontSize: 12, color: MUTED, lineHeight: 1.4,
               }}>
-                Tik op de eerste dag en daarna op de laatste dag.
+                Tik op de eerste dag en daarna op de laatste dag. Beide dagen tellen mee; voor één dag tik je twee keer op dezelfde dag.
               </p>
             </div>
             {(range?.from || range?.to) && (

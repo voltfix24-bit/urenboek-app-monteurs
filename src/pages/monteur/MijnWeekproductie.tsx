@@ -1,19 +1,62 @@
-import { Navigate, useSearchParams } from "react-router-dom";
-import { isValid, parseISO } from "date-fns";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { ChevronRight, Clock } from "lucide-react";
 import { MonteurShell } from "@/components/monteur/MonteurShell";
+import { Groep, Rij } from "@/components/monteur/MonteurUI";
 import { WeekproductieDetail } from "@/components/stukwerk/WeekproductieDetail";
-import { WeekKiezer, WeekproductieOverzicht, weekBereik } from "@/components/stukwerk/WeekproductieOverzicht";
+import { KLEUR, Label, WeekKiezer, WeekproductieOverzicht, weekBereik } from "@/components/stukwerk/WeekproductieOverzicht";
 import { useMijnStukwerkInstelling, useMijnWeekproductie } from "@/hooks/useWeekproductie";
+import { useNavBadges } from "@/hooks/useNavBadges";
 import { STUK_TYPES, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
-import { vandaagNL, weekNummerVan, weekStartVan } from "@/lib/stukwerk/weekproductie";
+import { klusAantallen, klusRegels, klusWanneer, vandaagNL, weekNummerVan, type KlusRegel } from "@/lib/stukwerk/weekproductie";
+import { klusPad, leesPlanningContext, leesWeek, planningPad } from "@/lib/monteurNavigatie";
 
-const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+/** De klussen van de week, elk met status en een doorklik naar de klus zelf. Alleen lezen. */
+function KlussenLijst({ regels, naar }: { regels: KlusRegel[]; naar: (r: KlusRegel) => string | null }) {
+  const k = KLEUR.donker;
+  if (!regels.length) return null;
+  return (
+    <section className="flex flex-col" style={{ gap: 8 }} aria-label="Klussen deze week">
+      <h3 style={{ fontSize: 13, fontWeight: 500, color: k.meta, padding: "6px 4px 0" }}>Klussen deze week</h3>
+      <ul style={{ background: k.vlak, borderRadius: 16, overflow: "hidden" }}>
+        {regels.map((r, i) => {
+          const pad = naar(r);
+          const waar = [r.klus.locatie ?? "Locatie onbekend", r.klus.montage].filter(Boolean).join(" · ");
+          const inhoud = (
+            <>
+              <span className="flex-1 min-w-0 flex flex-col" style={{ gap: 2 }}>
+                <span className="flex items-center gap-2">
+                  <span className="flex-1 min-w-0 md-num" style={{ fontSize: 12, color: k.meta }}>{klusWanneer(r.klus)}</span>
+                  <Label soort={r.stand} thema="donker" />
+                </span>
+                <span style={{ fontSize: 15, fontWeight: 500, color: k.tekst, overflowWrap: "anywhere" }}>{waar}</span>
+                <span className="md-num" style={{ fontSize: 13, color: k.sec }}>{klusAantallen(r)}</span>
+              </span>
+              {pad && <ChevronRight size={18} strokeWidth={2} color={k.meta} className="shrink-0" aria-hidden />}
+            </>
+          );
+          const stijl = { padding: "12px 14px", minHeight: 64, borderTop: i ? `1px solid ${k.lijn}` : "none" } as const;
+          return (
+            <li key={r.klus.id}>
+              {pad
+                ? <Link to={pad} className="flex items-center gap-2" style={stijl} aria-label={`${klusWanneer(r.klus)}, ${waar}, klus openen`}>{inhoud}</Link>
+                : <div className="flex items-center gap-2" style={stijl}>{inhoud}</div>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /** Leesoverzicht van het eigen stukwerk per werkweek. Alleen voor wie een actieve stukwerkinstelling heeft. */
 export default function MijnWeekproductie() {
   const [params, setParams] = useSearchParams();
-  const ruw = params.get("week");
-  const weekStart = weekStartVan(ruw && DATUM.test(ruw) && isValid(parseISO(ruw)) ? ruw : vandaagNL());
+  const navigate = useNavigate();
+  const { badges } = useNavBadges();
+  const weekStart = leesWeek(params, vandaagNL());
+  // Kwam je uit Planning, dan onthoudt de URL de dag en de maand, zodat je daar weer uitkomt.
+  const herkomst = leesPlanningContext(params);
+  const uitPlanning = !!(herkomst.dag || herkomst.maand);
   const instelling = useMijnStukwerkInstelling();
   const { weekproductie: wp, data, isError, refetch } = useMijnWeekproductie(weekStart, instelling.data === true);
   const zet = (upd: Record<string, string | null>) => setParams((p) => {
@@ -30,12 +73,18 @@ export default function MijnWeekproductie() {
   const fout = instelling.isError || isError;
   const week = `Week ${weekNummerVan(weekStart)} · ${weekBereik(weekStart)}`;
   const opdrachtgever = data?.opdrachtgevers.length ? `${data.opdrachtgevers.join(", ")} · stukwerk` : "Stukwerk";
+  const urenSignaal = (badges.afgekeurdeUren || 0) + (badges.nieuweOrders || 0);
+  const urenMeta = [
+    badges.afgekeurdeUren ? `${badges.afgekeurdeUren} afgekeurd` : "",
+    badges.nieuweOrders ? `${badges.nieuweOrders} ${badges.nieuweOrders === 1 ? "nieuwe order" : "nieuwe orders"}` : "",
+  ].filter(Boolean).join(" · ") || "Boeken, afkeuringen en orders";
 
   return (
     <MonteurShell titel={regel ? typeNaam(regel.type) : "Mijn weekproductie"} sub={<span className="md-num">{regel ? week : opdrachtgever}</span>}
-      terug={regel ? () => zet({ type: null }) : "/planning"} terugLabel={regel ? "Terug naar de week" : "Terug naar planning"}>
+      terug={regel ? () => zet({ type: null }) : uitPlanning ? planningPad(herkomst) : undefined} terugLabel={regel ? "Terug naar de week" : "Terug naar planning"}>
       <div className="flex flex-col gap-3">
-        {!regel && <WeekKiezer weekStart={weekStart} thema="donker" onWeek={(w) => zet({ week: w, type: null })} />}
+        {/* Een andere week kiezen laat de dag uit Planning los: die hoort bij de week waar je vandaan kwam. */}
+        {!regel && <WeekKiezer weekStart={weekStart} thema="donker" onWeek={(w) => zet({ week: w, type: null, dag: null, maand: null })} />}
         {fout ? (
           <div className="md-groep p-4" role="alert">
             <p style={{ fontSize: 15, marginBottom: 12 }}>Je weekproductie kon niet worden geladen. Controleer je verbinding.</p>
@@ -46,9 +95,17 @@ export default function MijnWeekproductie() {
         ) : regel ? (
           <WeekproductieDetail regel={regel} thema="donker" metTitel={false} />
         ) : (
-          <WeekproductieOverzicht wp={wp} thema="donker" onKies={(t) => zet({ type: t })} />
+          <WeekproductieOverzicht wp={wp} thema="donker" onKies={(t) => zet({ type: t })}
+            naSamenvatting={<KlussenLijst regels={klusRegels(wp)}
+              naar={(r) => (r.klus.planning_id ? klusPad(r.klus.planning_id, r.klus.datum, { van: "productie", week: weekStart, ...herkomst }) : null)} />} />
         )}
-        {!fout && wp && !regel && <p style={{ fontSize: 13, lineHeight: 1.45, color: "#9DB8D6", padding: "0 4px" }}>Dit overzicht is alleen om te bekijken. Aantallen doorgeven of wijzigen doe je per klus bij Planning.</p>}
+        {!fout && wp && !regel && <p style={{ fontSize: 13, lineHeight: 1.45, color: "#9DB8D6", padding: "0 4px" }}>Dit overzicht is alleen om te bekijken. Aantallen doorgeven of wijzigen doe je per klus: tik op een klus hierboven of open hem bij Planning.</p>}
+        {!regel && (
+          <Groep kop="Ook werk op uurbasis?">
+            <Rij icon={Clock} titel="Uren en orders" meta={urenMeta} chevron onClick={() => navigate("/uren")}
+              rechts={urenSignaal > 0 ? <span className="md-num inline-flex items-center justify-center" aria-hidden style={{ minWidth: 22, height: 22, padding: "0 6px", borderRadius: 9999, fontSize: 12, fontWeight: 500, background: "#F5B400", color: "#081C33" }}>{urenSignaal}</span> : undefined} />
+          </Groep>
+        )}
       </div>
     </MonteurShell>
   );

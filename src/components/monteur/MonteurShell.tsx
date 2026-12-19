@@ -1,9 +1,12 @@
 import { ReactNode, useEffect } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Bell, Sun, CalendarDays, Clock, User, FileText, ChevronLeft, Zap, type LucideIcon } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Bell, Sun, CalendarDays, Clock, User, FileText, ChevronLeft, Zap, BarChart3, type LucideIcon } from "lucide-react";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
 import { schermDonker } from "@/lib/monteurStijl";
+import { useMijnStukwerkInstelling } from "@/hooks/useWeekproductie";
+import { vandaagNL } from "@/lib/datumNL";
+import { leesPlanningContext, leesWeek, planningPad, productiePad, weekVoorPlanning } from "@/lib/monteurNavigatie";
 
 /** TerreVolt-symbool als lijntekening (bliksem met aardingsstreepjes). */
 export function TerreVoltWatermerk() {
@@ -17,48 +20,94 @@ export function TerreVoltWatermerk() {
   );
 }
 
-interface Tab { to: string; label: string; icon: LucideIcon; badge?: number }
+export interface Tab {
+  to: string; label: string; icon: LucideIcon; badge?: number;
+  /** Wat het getal betekent, voor schermlezers. */
+  badgeLabel?: string;
+  /** Andere schermen die onder dit tabblad vallen. */
+  ook?: string[];
+}
 
-/** Menu van de monteursapp. Onderaannemers houden hun eigen vier onderdelen. */
-export function monteurTabs(isOnderaannemer: boolean, badges: { afgekeurdeUren?: number; nieuweOrders?: number; ongelezen?: number }): Tab[] {
+type Badges = { afgekeurdeUren?: number; nieuweOrders?: number; ongelezen?: number };
+
+/**
+ * Menu van de monteursapp. Onderaannemers houden hun eigen vier onderdelen.
+ * Wie zelf een actieve stukwerkinstelling heeft krijgt Productie in plaats van Uren; Uren blijft bereikbaar vanuit Productie.
+ */
+export function monteurTabs(isOnderaannemer: boolean, badges: Badges, heeftStukwerk = false): Tab[] {
   if (isOnderaannemer) return [
     { to: "/planning", label: "Planning", icon: CalendarDays, badge: badges.afgekeurdeUren },
     { to: "/mijn-orders", label: "Orders", icon: FileText, badge: badges.nieuweOrders },
     { to: "/mededelingen", label: "Berichten", icon: Bell, badge: badges.ongelezen },
     { to: "/profiel", label: "Profiel", icon: User },
   ];
+  const uren = (badges.afgekeurdeUren || 0) + (badges.nieuweOrders || 0);
+  if (heeftStukwerk) return [
+    { to: "/vandaag", label: "Vandaag", icon: Sun },
+    { to: "/planning", label: "Planning", icon: CalendarDays },
+    { to: "/mijn-weekproductie", label: "Productie", icon: BarChart3, badge: uren, badgeLabel: "bij Uren en orders", ook: ["/uren"] },
+    { to: "/mededelingen", label: "Berichten", icon: Bell, badge: badges.ongelezen, badgeLabel: "ongelezen" },
+    { to: "/profiel", label: "Profiel", icon: User },
+  ];
   return [
     { to: "/vandaag", label: "Vandaag", icon: Sun },
     { to: "/planning", label: "Planning", icon: CalendarDays },
-    { to: "/uren", label: "Uren", icon: Clock, badge: (badges.afgekeurdeUren || 0) + (badges.nieuweOrders || 0) },
+    { to: "/uren", label: "Uren", icon: Clock, badge: uren },
     { to: "/profiel", label: "Profiel", icon: User },
   ];
+}
+
+const valtOnder = (pad: string, basis: string) => pad === basis || pad.startsWith(`${basis}/`);
+export const tabActief = (t: Tab, pad: string) => [t.to, ...(t.ook ?? [])].some((b) => valtOnder(pad, b));
+
+/**
+ * Planning en Productie nemen elkaars dag, maand en week mee:
+ * vanuit Planning opent Productie de week van de gekozen dag, en terug kom je op dezelfde dag of maand uit.
+ */
+export function tabDoel(t: Tab, pad: string, zoek: string, vandaag: string): string {
+  const params = new URLSearchParams(zoek);
+  const c = leesPlanningContext(params);
+  if (t.to === "/mijn-weekproductie" && pad === "/planning" && (c.dag || c.maand)) return productiePad({ week: weekVoorPlanning(c, vandaag), ...c });
+  if (t.to === "/planning" && pad === "/mijn-weekproductie") {
+    if (c.dag || c.maand) return planningPad(c);
+    return params.get("week") ? planningPad({ maand: leesWeek(params, vandaag) }) : t.to;
+  }
+  return t.to;
 }
 
 export function MonteurNav() {
   const { badges } = useNavBadges();
   const { isOnderaannemer } = useActiveMedewerker();
-  const tabs = monteurTabs(isOnderaannemer, badges);
+  const stukwerk = useMijnStukwerkInstelling();
+  const { pathname, search } = useLocation();
+  const tabs = monteurTabs(isOnderaannemer, badges, stukwerk.data === true);
+  const smal = tabs.length > 4;
+  const vandaag = vandaagNL();
   return (
     <nav aria-label="Hoofdnavigatie" className="monteur-dark fixed bottom-0 inset-x-0 z-50"
       style={{ background: "#0A2440", borderTop: "1px solid #1F4A75", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
       <div className="flex mx-auto" style={{ maxWidth: KOLOM }}>
-        {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} className="flex-1 flex items-center justify-center" style={{ height: 64 }}>
-            {({ isActive }) => (
-              <span className="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl" style={{ minWidth: 72, height: 52, background: isActive ? "#18406A" : "transparent" }}>
+        {tabs.map((t) => {
+          const isActive = tabActief(t, pathname);
+          const badge = t.badge ?? 0;
+          return (
+            <Link key={t.to} to={tabDoel(t, pathname, search, vandaag)} aria-current={isActive ? "page" : undefined}
+              aria-label={badge > 0 && t.badgeLabel ? `${t.label}, ${badge} ${t.badgeLabel}` : undefined}
+              className="flex-1 min-w-0 flex items-center justify-center" style={{ height: 64 }}>
+              <span className="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl"
+                style={{ minWidth: smal ? 0 : 72, width: smal ? "calc(100% - 4px)" : undefined, maxWidth: smal ? 84 : undefined, height: 52, background: isActive ? "#18406A" : "transparent" }}>
                 <span className="relative">
                   <t.icon size={22} strokeWidth={2} color={isActive ? "#18A84A" : "#9DB8D6"} aria-hidden />
-                  {(t.badge ?? 0) > 0 && (
+                  {badge > 0 && (
                     <span className="md-num absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[12px] flex items-center justify-center"
-                      style={{ background: "#F5B400", color: "#081C33", fontWeight: 500 }}>{t.badge}</span>
+                      style={{ background: "#F5B400", color: "#081C33", fontWeight: 500 }}>{badge}</span>
                   )}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 500, color: isActive ? "#fff" : "#9DB8D6" }}>{t.label}</span>
+                <span className="whitespace-nowrap" style={{ fontSize: 12, fontWeight: 500, color: isActive ? "#fff" : "#9DB8D6" }}>{t.label}</span>
               </span>
-            )}
-          </NavLink>
-        ))}
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );

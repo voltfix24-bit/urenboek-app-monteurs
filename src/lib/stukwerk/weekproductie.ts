@@ -17,8 +17,7 @@ export const weekStartVan = (datum: string) => iso(startOfISOWeek(parseISO(datum
 export const weekEindVan = (weekStart: string) => iso(addDays(parseISO(weekStart), 6));
 export const verschuifWeek = (weekStart: string, weken: number) => iso(addDays(parseISO(weekStart), weken * 7));
 export const weekNummerVan = (datum: string) => getISOWeek(parseISO(datum));
-/** De datum van vandaag in Nederland, ook als het toestel in een andere tijdzone staat. */
-export const vandaagNL = (nu: Date = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(nu);
+export { vandaagNL } from "@/lib/datumNL";
 
 /** Eén planningsregel met wat erbij hoort. `planning_id` null: de planning is verwijderd, alleen de melding bestaat nog. */
 export interface WeekInvoer {
@@ -266,6 +265,55 @@ export function berekenWeekproductie(invoer: WeekInvoer[], weekStart: string): W
     onbekendeKlussen: week.filter((s) => !s.klus.geplandBekend).length,
     regels, letOp,
   };
+}
+
+// ---- Per klus, afgeleid van dezelfde telling ----
+
+export type KlusStand = RegelStatus | "onbekend" | "verwijderd";
+export interface KlusRegel {
+  klus: WeekKlus;
+  stand: KlusStand;
+  /** null: het geplande aantal is niet bekend. */
+  gepland: number | null;
+  /** null: nog niet doorgegeven. */
+  uitgevoerd: number | null;
+  akkoord: number | null;
+}
+
+/**
+ * Eén regel per klus van de week, in dezelfde volgorde en met dezelfde aantallen als de telling:
+ * een blok is één klus op zijn laatste dag, twee klussen op hetzelfde adres blijven twee regels.
+ */
+export function klusRegels(wp: Weekproductie): KlusRegel[] {
+  const perKlus = new Map<string, TypeKlus[]>();
+  wp.regels.forEach((r) => r.klussen.forEach((t) => perKlus.set(t.klus.id, [...(perKlus.get(t.klus.id) ?? []), t])));
+  return wp.klussen.map((klus) => {
+    const types = perKlus.get(klus.id) ?? [];
+    const stand: KlusStand = klus.planningVerwijderd ? "verwijderd"
+      : !klus.doorgegeven ? (klus.geplandBekend ? "niet_doorgegeven" : "onbekend")
+      : types.some((t) => t.status === "melding_open") ? "melding_open"
+      : types.length > 0 && types.every((t) => t.status === "akkoord") ? "akkoord" : "niet_akkoord";
+    return {
+      klus, stand,
+      gepland: klus.geplandBekend ? som(types, (t) => t.gepland ?? 0) : null,
+      uitgevoerd: klus.doorgegeven ? som(types, (t) => t.uitgevoerd ?? 0) : null,
+      akkoord: klus.doorgegeven ? som(types, (t) => t.akkoord) : null,
+    };
+  });
+}
+
+/** Aantal dagen in deze week waarop stukwerk is gepland, ook van een blok dat in een latere week meetelt. */
+export function werkdagenInWeek(wp: Weekproductie): number {
+  const dagen = new Set<string>();
+  [...wp.klussen, ...wp.letOp.filter((l) => l.soort === "blok").map((l) => l.klus)]
+    .forEach((k) => k.dagen.filter((d) => d >= wp.weekStart && d <= wp.weekEind).forEach((d) => dagen.add(d)));
+  return dagen.size;
+}
+
+/** "Gepland 6 · uitgevoerd 5 · akkoord 0" */
+export function klusAantallen(r: KlusRegel): string {
+  const plan = r.gepland === null ? "Gepland aantal niet bekend" : `Gepland ${r.gepland}`;
+  return r.uitgevoerd === null ? `${plan} · nog niet doorgegeven` : `${plan} · uitgevoerd ${r.uitgevoerd} · akkoord ${r.akkoord ?? 0}`;
 }
 
 // ---- Teksten die beide schermen delen ----

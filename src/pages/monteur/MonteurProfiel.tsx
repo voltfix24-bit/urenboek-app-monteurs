@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useMijnPlanning } from "@/hooks/useMonteurData";
+import { useMijnStukwerkOpdrachtgevers } from "@/hooks/useWeekproductie";
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { mutate } from "@/lib/supabaseHelpers";
 import { formatDatum } from "@/lib/formatting";
@@ -106,17 +107,10 @@ export default function MonteurProfiel() {
     },
   });
   const contractQ = useQuery({ queryKey: ["mijn-contract", pid], enabled: !!pid, queryFn: () => laadMijnContract(pid!) });
-  const stukwerkQ = useQuery({
-    queryKey: ["mijn-stukwerk-instelling", pid],
-    enabled: !!pid,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("stukwerk_medewerkers").select("opdrachtgever_id").eq("medewerker_id", pid!).eq("actief", true);
-      if (error) throw error;
-      return (data ?? []).map((r) => r.opdrachtgever_id);
-    },
-  });
+  // Zelfde bron als de menubalk en Productie: altijd een lijst met opdrachtgever-id's.
+  const stukwerkQ = useMijnStukwerkOpdrachtgevers();
   // De naam van de opdrachtgever komt uit de eigen planning; de opdrachtgeverlijst zelf is niet voor monteurs.
-  const stukwerkIds = stukwerkQ.data ?? [];
+  const stukwerkIds = Array.isArray(stukwerkQ.data) ? stukwerkQ.data : [];
   const { data: plan } = useMijnPlanning(format(addDays(new Date(), -45), "yyyy-MM-dd"), format(addDays(new Date(), 60), "yyyy-MM-dd"));
   const stukwerkNamen = stukwerkIds.map((id) => plan?.regels.find((r) => r.opdrachtgever_id === id)?.opdrachtgever_naam).filter(Boolean) as string[];
   const heeftStukwerk = stukwerkIds.length > 0;

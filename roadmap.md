@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Fase 1 na praktijktest stukwerk: gedeelde stukwerkinstelling (geen vastloper Profiel/Planning), menu met Productie voor stukwerkmonteurs, juiste week en terugweg tussen Planning, Productie en klus, ziekmelden met Nederlandse dag en exclusieve eerste werkdag, geen automatische gelezen-status meer. 667 tests geslaagd; bekeken op 320/375/390 px met verzonnen gegevens, niet met een echt account.
+- [ ] Kantoor-planningscherm (`src/pages/Planning.tsx`, manager/uitvoerder) zet bij openen nog de eigen planning op gelezen; hoort bij de aparte stap "kantoorsignalen".
+- [ ] Vervolgstappen na de praktijktest: Vandaag-kaarten, stukwerkinvoer, communicatie en kantoorsignalen (apart afgesproken).
+
 - [x] Eén stijl voor de hele monteursapp: inloggen, berichten/chat, ziek melden, vrij aanvragen, mijn orders, profielonderdelen, onboarding, contract ondertekenen, fout/404/laden, ook op grote schermen en voor onderaannemers (met monteurwisselaar) en wv. 599 tests geslaagd; bekeken op 390 en 1280 px met verzonnen gegevens, niet als ingelogde gebruiker of op een echte telefoon.
 - [ ] Stukwerkdagen van een ploeglid bij een onderaannemer: het scherm kan niet zien of een ploeglid stukwerk doet; wacht op besluit of dat ooit voorkomt.
 

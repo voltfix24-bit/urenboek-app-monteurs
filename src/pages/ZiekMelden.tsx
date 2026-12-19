@@ -6,7 +6,7 @@ import { useNavBadges } from "@/hooks/useNavBadges";
 export default function ZiekMelden() {
   const navigate = useNavigate();
   const { badges } = useNavBadges();
-  const { profileId, success, datumTerug, setDatumTerug, opmerking, setOpmerking, sending, vandaag, tijdstip, vandaagLabel, handleVerstuur } = useZiekmelding();
+  const { profileId, success, datumTerug, setDatumTerug, opmerking, setOpmerking, sending, morgen, tijdstip, vandaagLabel, uitleg, fout, handleVerstuur } = useZiekmelding();
 
   /* ── SUCCESS SCREEN ── */
   if (success) {
@@ -417,13 +417,16 @@ export default function ZiekMelden() {
             letterSpacing: "0.15em",
             marginBottom: 8,
           }}>
-            Wanneer verwacht je weer te werken?
+            Eerste dag dat je weer werkt (niet verplicht)
           </p>
           <div style={{ position: "relative", marginBottom: 18 }}>
             <input
               type="date"
               value={datumTerug}
-              min={vandaag}
+              min={morgen}
+              aria-label="Eerste dag dat je weer werkt"
+              aria-describedby="ziek-uitleg"
+              aria-invalid={!!fout}
               onChange={(e) => setDatumTerug(e.target.value)}
               style={{
                 width: "100%",
@@ -451,6 +454,12 @@ export default function ZiekMelden() {
               event_upcoming
             </span>
           </div>
+          <p id="ziek-uitleg" role={fout ? "alert" : "status"} style={{
+            fontSize: 13, lineHeight: 1.45, fontFamily: "Hanken Grotesk", margin: "-8px 0 18px",
+            color: fout ? "var(--danger)" : "var(--text-secondary)",
+          }}>
+            {uitleg}{!fout && !datumTerug && " Weet je al wanneer je weer werkt? Vul dan die dag in: die dag zelf telt niet meer als ziek."}
+          </p>
 
           {/* Opmerking */}
           <p style={{
@@ -513,7 +522,7 @@ export default function ZiekMelden() {
         {/* Submit */}
         <button
           onClick={handleVerstuur}
-          disabled={sending}
+          disabled={sending || !!fout}
           style={{
             width: "100%",
             padding: "20px 0",
