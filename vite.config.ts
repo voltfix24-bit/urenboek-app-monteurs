@@ -96,7 +96,7 @@ export default defineConfig(({ mode }) => ({
       },
       manifest: {
         name: "TerreVolt Werkboek",
-        short_name: "Werkboek",
+        short_name: "TerreVolt",
         description: "Bekijk je planning en vul per klus je uren of aantallen in.",
         theme_color: "#030e20",
         background_color: "#030e20",
@@ -107,19 +107,19 @@ export default defineConfig(({ mode }) => ({
         lang: "nl",
         icons: [
           {
-            src: "/app-icon-192.png?v=2",
+            src: "/app-icon-192.png?v=3",
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/app-icon-512.png?v=2",
+            src: "/app-icon-512.png?v=3",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/app-icon-maskable-512.png?v=2",
+            src: "/app-icon-maskable-512.png?v=3",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",

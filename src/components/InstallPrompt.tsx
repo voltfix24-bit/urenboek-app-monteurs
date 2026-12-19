@@ -144,7 +144,7 @@ export function InstallPrompt() {
       <BottomSheet open onClose={() => dismiss(false)} className="monteur-dark" ariaLabel="TerreVolt Werkboek installeren" topRadius={24}>
         <div className="flex flex-col gap-4 pb-2">
           <div className="flex items-center gap-3">
-            <img src="/app-icon-192.png" alt="" width={56} height={56} className="rounded-2xl shrink-0" style={{ width: 56, height: 56 }} />
+            <img src="/app-icon-192.png?v=3" alt="" width={56} height={56} className="rounded-2xl shrink-0" style={{ width: 56, height: 56 }} />
             <div className="min-w-0">
               <h2 style={{ fontSize: 20, fontWeight: 500 }}>Zet Werkboek op je beginscherm</h2>
               <p style={{ fontSize: 15, color: "#C9DDF2", lineHeight: 1.4 }}>Dan open je TerreVolt Werkboek met één tik, zonder browser.</p>
@@ -204,7 +204,7 @@ export function InstallPrompt() {
 
         <div className="flex items-start gap-3 mb-4">
           <img
-            src="/app-icon-192.png"
+            src="/app-icon-192.png?v=3"
             alt=""
             width={56}
             height={56}
