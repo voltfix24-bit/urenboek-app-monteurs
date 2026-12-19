@@ -71,6 +71,8 @@ const DUPLICAAT: RegExp[] = [
   /^gedeelde\s+referentie\s+met\s+.+\s+niet\s+dubbel\s+registreren$/i,
 ];
 const TEL_TWIJFEL = /niet\s+dubbel|niet\s+meegeteld|niet\s+(?:nogmaals\s+)?(?:op|mee)?tellen/i;
+/** Een vraagteken of een woord van twijfel bij de aantallen: nooit doorlaten. */
+const ONZEKER = /\?|\bonzeker|\bonduidelijk|\btwijfel/i;
 const INTERN = /\bbron(?:regel|blok|notitie)?\b|dagverdeling|\b(?:op|mee)?tellen\b|meegeteld|dubbel/i;
 
 type TaakSoort = "kabel" | "demontage" | "kast" | "aarding" | "inschakelen" | "oplaadpaal" | "vrij";
@@ -148,7 +150,7 @@ function leesRegel(tekst: string): Gelezen {
     const alleenKantoor = () => { if (!g.intern.includes(hoofdletter(t))) g.intern.push(hoofdletter(t)); };
     if (DUPLICAAT.some((re) => re.test(t))) { g.duplicaat = true; return alleenKantoor(); }
     // Twijfel en alles wat niet zeker te lezen is, gaat naar kantoor en nooit als taak naar de monteur.
-    if (TEL_TWIJFEL.test(t) || TWIJFEL.some(([re]) => re.test(t))) { alleenKantoor(); return twijfel(`Notitie zegt: "${t}"`); }
+    if (TEL_TWIJFEL.test(t) || ONZEKER.test(t) || TWIJFEL.some(([re]) => re.test(t))) { alleenKantoor(); return twijfel(`Notitie zegt: "${t}"`); }
     if (/\d/.test(t) || /mof|sluiting/i.test(t) || /^\+/.test(t) || (naStuk && /[()]/.test(t))) { alleenKantoor(); return twijfel(`Niet zeker te lezen: "${t}"`); }
     if (INTERN.test(t)) return alleenKantoor();
     taak({ soort: "vrij", tekst: hoofdletter(t) });
@@ -280,6 +282,8 @@ export function leesStukwerkNotitie(notitie: string | null | undefined): Stukwer
   twijfel(bron?.reden);
   if (/bloktotaal/i.test(alles) && !blok) twijfel("Periode van het bloktotaal ontbreekt");
   if (hoofd.blok && bron?.blok && !zelfdePeriode(hoofd.blok, bron.blok)) twijfel("De notitie en de bronnotitie noemen een verschillende periode");
+  // Een losse regel die zelf ook stuks noemt, kan het aantal veranderen: niet stil negeren.
+  if (anders.some((r) => new RegExp(STUK_IN_TEKST.source, "i").test(r))) twijfel("Een extra regel in de notitie noemt ook aantallen");
   if (!hoofd.telling.size) twijfel("Geen aantal in de notitie");
   if (bron && bron.telling.size && !zelfdeTelling(hoofd.telling, bron.telling)) twijfel("De notitie en de bronnotitie noemen verschillende aantallen");
   // De duplicaatnotitie mag alleen blijven staan als ze bij een demontage hoort.

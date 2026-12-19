@@ -33,7 +33,7 @@ const getrimd = (n: string | null | undefined) => (n ?? "").trim();
 export const zelfdeBlok = (a: Pick<StukwerkRij, "project_id" | "medewerker_id" | "notitie">, b: Pick<StukwerkRij, "project_id" | "medewerker_id" | "notitie">) =>
   a.project_id === b.project_id && (a.medewerker_id ?? null) === (b.medewerker_id ?? null) && getrimd(a.notitie) === getrimd(b.notitie);
 
-/** Bij een bloktotaal: alle geplande dagen van precies dit blok; doorgeven kan alleen op de laatste. De volgorde van `alle` maakt niet uit. */
+/** Bij een bloktotaal: alle geplande dagen van precies dit blok; doorgeven kan alleen op de laatste, en bij twee regels op die dag op één ervan. De volgorde van `alle` maakt niet uit. */
 export function blokStatus(rij: StukwerkRij, alle: StukwerkRij[]): BlokStatus | null {
   const plan = leesStukwerkNotitie(rij.notitie);
   if (!plan.blok) return null;
@@ -42,7 +42,7 @@ export function blokStatus(rij: StukwerkRij, alle: StukwerkRij[]): BlokStatus | 
   const dagen = [...new Set(groep.map((r) => r.datum))].sort();
   const laatsteDag = dagen[dagen.length - 1];
   const laatsteId = groep.filter((r) => r.datum === laatsteDag).map((r) => r.planning_id).sort()[0];
-  return { van, tot, laatsteDag, laatsteId, isLaatsteDag: rij.datum === laatsteDag, dagen };
+  return { van, tot, laatsteDag, laatsteId, isLaatsteDag: rij.planning_id === laatsteId, dagen };
 }
 
 export interface Lijn { type: StukType; gepland: number; uitgevoerd: number; verschil: number; extra: boolean }

@@ -77,7 +77,8 @@ export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, va
   const locatie = locatieVan(regel);
   const [straat, plaats] = locatie ? (locatie.lastIndexOf(",") > 0 ? [locatie.slice(0, locatie.lastIndexOf(",")).trim(), locatie.slice(locatie.lastIndexOf(",") + 1).trim()] : [locatie, null]) : [regel.project_naam, null];
   const montage = plan.montage ?? regel.activiteit;
-  const wachtOpBlok = !!blok && !blok.isLaatsteDag;
+  // Wat al is doorgegeven blijft altijd zichtbaar, ook op een regel die niet de laatste van het blok is.
+  const wachtOpBlok = !!blok && !blok.isLaatsteDag && !melding;
   // Precies de planningsregel van dit blok op de laatste dag, niet zomaar een klus op hetzelfde adres.
   const laatste = wachtOpBlok ? alle.find((r) => r.planning_id === blok!.laatsteId) ?? null : null;
   const st = STATUS[klusStatus(plan, melding)];

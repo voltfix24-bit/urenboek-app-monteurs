@@ -124,6 +124,9 @@ describe("uitdrukkelijke twijfel blijft altijd blokkeren", () => {
     ["los +2", "Koud werk LS | 3 TEM-moffen +2"],
     ["bronblok noemt ook 2 OVM", `Eindsluitingen MS | ${PERIODE}: 2 MS-eindsluitingen\nBronnotitie: ${PERIODE}: 2 MS-eindsluitingen; bronblok noemt ook 2 OVM`],
     ["onbekende tekst tussen haakjes na een stuk", "Koud werk LS | 2 LS-eindmoffen (misschien)"],
+    ["een vraagteken bij het aantal", "Koud werk LS | 2 LS-eindmoffen?"],
+    ["het woord onzeker", "Koud werk LS | 2 LS-eindmoffen; onzeker"],
+    ["een extra regel met aantallen", "Koud werk LS | 2 LS-eindmoffen\nOpmerking: 3 LS-eindmoffen volgens uitvoerder"],
   ])("%s", (_naam, notitie) => {
     const p = leesStukwerkNotitie(notitie);
     expect(p.controleren).toBe(true);
@@ -181,6 +184,12 @@ describe("blok: zelfde project en precies dezelfde notitie, zoals de server", ()
     expect(blokStatus(alle[3], lijst)).toMatchObject({ laatsteDag: "2027-02-25", laatsteId: "b2", isLaatsteDag: false });
     expect(blokStatus(alle[4], lijst)).toMatchObject({ isLaatsteDag: true });
     expect(blokStatus(alle[5], lijst)).toBeNull();
+  });
+
+  it("twee regels van hetzelfde blok op de laatste dag: er is er maar één waar je doorgeeft", () => {
+    const lijst = [...alle, rij("a4", "2027-02-26", BLOK)].reverse();
+    expect(blokStatus(lijst.find((r) => r.planning_id === "a3")!, lijst)).toMatchObject({ isLaatsteDag: true, laatsteId: "a3" });
+    expect(blokStatus(lijst.find((r) => r.planning_id === "a4")!, lijst)).toMatchObject({ isLaatsteDag: false, laatsteId: "a3" });
   });
 
   it("de weektelling gebruikt dezelfde blokken, ook in omgekeerde volgorde en over de weekgrens", () => {
