@@ -8,7 +8,7 @@ import type { Bestekcode, BestekRegel, ExportDocument, Weekstaat } from "@/lib/s
 // Verzonnen testgegevens en fantasiebedragen; er gaat niets naar de backend en er wordt niemand ingelogd.
 const state = vi.hoisted(() => ({
   manager: false,
-  vrij: [] as string[], bedragen: [] as unknown[], verseBedragen: [] as unknown[], orders: [] as unknown[],
+  vrij: [] as string[], bedragen: [] as unknown[], verseBedragen: [] as unknown[], orders: [] as unknown[], prijslijst: [] as unknown[], prijslijstVragen: 0,
   contracten: [] as unknown[], documenten: [] as unknown[], acties: [] as { naam: string; args: unknown }[],
   kantoor: { regels: [], bedragen: [], weekstaten: [], orders: [], orderRegels: [] } as Record<string, unknown[]>,
 }));
@@ -21,6 +21,8 @@ vi.mock("@/hooks/useBestek", () => {
     // Zoals de server: zonder vrijgave komt er niets terug, wat er ook in de database staat.
     useMijnBedragen: (_v: string, _t: string, aan: boolean) => q(aan ? state.bedragen : undefined),
     useMijnStukwerkOrders: (aan: boolean) => q(aan ? state.orders : undefined),
+    // Zoals de server: de prijslijst wordt alleen gevraagd als ze aan staat, en geeft zonder vrijgave niets terug.
+    useMijnPrijslijst: (aan: boolean) => { if (aan) state.prijslijstVragen++; return q(aan ? (state.vrij.length ? state.prijslijst : []) : undefined); },
     laadMijnBedragen: async () => state.verseBedragen,
     laadMijnStukwerkOrders: async () => state.orders,
     useBestekMonteurActies: () => ({ invullen: mut("invullen"), indienen: mut("indienen") }),
@@ -258,12 +260,11 @@ describe("kantoor: weekstaat, order, productiestaat en marge", () => {
     expect(screen.queryByRole("button", { name: /maken$/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Terugzetten naar de monteur" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Facturatie registreren" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Inkooporder ontvangen" })).toBeNull();
+    // Akkoord vraagt geen ordernummer: dat stuurt de opdrachtgever later.
     fireEvent.click(screen.getByRole("button", { name: "Akkoord registreren" }));
-    const vastleggen = screen.getByRole("button", { name: "Vastleggen" });
-    expect(vastleggen).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Ontvangen inkoopordernummer"), { target: { value: "PO-TEST-1" } });
-    fireEvent.click(vastleggen);
-    expect(state.acties.at(-1)).toEqual({ naam: "orderStatus", args: { orderId: "o2", status: "akkoord", referentie: "PO-TEST-1", toelichting: "" } });
+    expect(screen.queryByLabelText("Ontvangen inkoopordernummer")).toBeNull();
+    expect(state.acties.at(-1)).toEqual({ naam: "orderStatus", args: { orderId: "o2", status: "akkoord", referentie: "", toelichting: "" } });
     const staat = screen.getByText(/Productiestaat/, { selector: "p" }).closest("div")!.parentElement!;
     fireEvent.click(within(staat).getByRole("button", { name: "PDF" }));
     await waitFor(() => expect(state.documenten).toHaveLength(1));
@@ -272,6 +273,73 @@ describe("kantoor: weekstaat, order, productiestaat en marge", () => {
     expect(JSON.stringify(laatste())).not.toMatch(/42|inkoop|marge|Toelichting/i);
     fireEvent.click(screen.getByRole("button", { name: "Vrijgeven aan de monteur" }));
     expect(state.acties.at(-1)).toEqual({ naam: "orderVrijgeven", args: { orderId: "o1", aan: true } });
+  });
+});
+
+describe("kantoor: akkoord en inkooporder ontvangen zijn twee stappen", () => {
+  const goed = regel({ status: "goedgekeurd", goedgekeurd_aantal: 6 });
+  const orderRij = { order_id: "o2", datum: "2027-01-21", project_nummer: "1234", project_naam: "Voorbeeldwijk", locatie: null, code: "B410030", omschrijving: "LS-eindmof monteren", specificatie: "", eenheid: "stuk", aantal: 6, tarief: 10, bedrag: 60 };
+  const order = (status: string, extra: Record<string, unknown> = {}) => ({ id: "o2", soort: "productiestaat", nummer: "PS-2027-0001", weekstaat_id: "w1", medewerker_id: "m1", opdrachtgever_id: "og", week_start: WEEK, vrijgegeven_op: null, verzonden_op: "2027-01-25T10:00:00Z", besluit_op: null, afwijs_reden: null, inkoopordernummer_opdrachtgever: null, factuur_referentie: null, gefactureerd_op: null, aangemaakt_op: "2027-01-25T09:00:00Z", status, ...extra });
+  const toon = (o: unknown) => { state.kantoor = { regels: [goed], bedragen: [{ regel_id: "r1", inkoop_tarief: 7, verkoop_tarief: 10 }], weekstaten: [weekstaat("goedgekeurd")], orders: [o], orderRegels: [orderRij] }; return render(<KantoorWeekstaten weekStart={WEEK} weekEind="2027-01-24" />); };
+
+  it("na akkoord kan alleen het ontvangen ordernummer worden vastgelegd, nog geen facturatie", () => {
+    toon(order("akkoord"));
+    expect(screen.getByText("Akkoord opdrachtgever")).toBeInTheDocument();
+    expect(screen.getByText(/wacht op het inkoopordernummer van de opdrachtgever/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Facturatie registreren" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Inkooporder ontvangen" }));
+    const vastleggen = screen.getByRole("button", { name: "Vastleggen" });
+    expect(vastleggen).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Ontvangen inkoopordernummer"), { target: { value: "PO-TEST-1" } });
+    fireEvent.click(vastleggen);
+    expect(state.acties.at(-1)).toEqual({ naam: "orderStatus", args: { orderId: "o2", status: "inkooporder_ontvangen", referentie: "PO-TEST-1", toelichting: "" } });
+  });
+  it("pas met een ordernummer kan de facturatie worden geregistreerd", () => {
+    toon(order("inkooporder_ontvangen", { inkoopordernummer_opdrachtgever: "PO-TEST-1" }));
+    expect(screen.getByText("Inkooporder ontvangen")).toBeInTheDocument();
+    expect(screen.getByText(/inkoopordernummer PO-TEST-1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Facturatie registreren" }));
+    fireEvent.change(screen.getByLabelText("Factuurreferentie"), { target: { value: "F-TEST-9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Vastleggen" }));
+    expect(state.acties.at(-1)).toEqual({ naam: "orderStatus", args: { orderId: "o2", status: "gefactureerd", referentie: "F-TEST-9", toelichting: "" } });
+  });
+});
+
+describe("monteur: eigen prijslijst", () => {
+  const lijst = [
+    { opdrachtgever_id: "og", code: "B410030", omschrijving: "LS-eindmof monteren", eenheid: "stuk", volgorde: 5, tarief: 7, geldig_vanaf: "2027-01-01" },
+    { opdrachtgever_id: "og", code: "B416010", omschrijving: "Kabel verwijderen en verschroten", eenheid: "meter", volgorde: 17, tarief: null, geldig_vanaf: null },
+    { opdrachtgever_id: "ander", code: "B410030", omschrijving: "Andere opdrachtgever", eenheid: "stuk", volgorde: 5, tarief: 99, geldig_vanaf: "2027-01-01" },
+  ];
+  const toon = () => render(<MemoryRouter><BestekWeekstaat weekStart={WEEK} opdrachtgeverId="og" opdrachtgeverNaam="Opdrachtgever X" regels={[]} codes={CODES} weekstaat={null} planning={[]} zonderPosten={0} herkomst={{}} /></MemoryRouter>);
+
+  it("zonder vrijgave is er geen prijslijst en wordt er niets opgevraagd", () => {
+    state.vrij = []; state.prijslijst = lijst; state.prijslijstVragen = 0;
+    toon();
+    expect(screen.queryByRole("button", { name: /Mijn stukprijzen/ })).toBeNull();
+    expect(state.prijslijstVragen).toBe(0);
+    expect(document.body.textContent).not.toMatch(/€/);
+  });
+  it("na vrijgave toont de lijst alle eigen posten, ook zonder ingeplande posten, en noemt een post zonder prijs", () => {
+    state.vrij = ["og"]; state.prijslijst = lijst; state.prijslijstVragen = 0;
+    toon();
+    expect(state.prijslijstVragen).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: /Mijn stukprijzen/ }));
+    const rijen = within(screen.getByRole("list", { name: "Mijn stukprijzen" })).getAllByRole("listitem");
+    expect(rijen).toHaveLength(2);
+    expect(rijen[0].textContent).toMatch(/B410030.*LS-eindmof monteren.*€\s?7,00.*per stuk/);
+    expect(rijen[1].textContent).toMatch(/B416010.*nog geen prijs/);
+    expect(document.body.textContent).not.toMatch(/99|Andere opdrachtgever/);
+  });
+  it("na intrekken verdwijnt de lijst, ook als ze open stond", () => {
+    state.vrij = ["og"]; state.prijslijst = lijst;
+    const a = toon();
+    fireEvent.click(screen.getByRole("button", { name: /Mijn stukprijzen/ }));
+    expect(screen.getByRole("list", { name: "Mijn stukprijzen" })).toBeInTheDocument();
+    state.vrij = [];
+    a.rerender(<MemoryRouter><BestekWeekstaat weekStart={WEEK} opdrachtgeverId="og" opdrachtgeverNaam="Opdrachtgever X" regels={[]} codes={CODES} weekstaat={null} planning={[]} zonderPosten={0} herkomst={{}} /></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: /Mijn stukprijzen/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/€/);
   });
 });
 

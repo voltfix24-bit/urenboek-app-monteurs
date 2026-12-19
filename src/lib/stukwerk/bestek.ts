@@ -176,27 +176,29 @@ export function margeOverzicht(regels: BestekRegel[], bedragen: BedragRij[], gro
   return { rijen: [...groepen.values()].map(af).sort((a, b) => a.naam.localeCompare(b.naam, "nl")), totaal: af(totaal), zonderTarief };
 }
 
-export type OrderStatus = "concept" | "verzonden" | "akkoord" | "afgewezen" | "gefactureerd";
+export type OrderStatus = "concept" | "verzonden" | "akkoord" | "afgewezen" | "inkooporder_ontvangen" | "gefactureerd";
 export interface StukwerkOrder {
   id: string; soort: "inkoop" | "productiestaat"; nummer: string; weekstaat_id: string; medewerker_id: string; opdrachtgever_id: string; week_start: string; status: OrderStatus;
-  vrijgegeven_op: string | null; verzonden_op: string | null; besluit_op: string | null; afwijs_reden: string | null; inkoopordernummer_opdrachtgever: string | null; factuur_referentie: string | null; gefactureerd_op: string | null; aangemaakt_op: string;
+  vrijgegeven_op: string | null; verzonden_op: string | null; besluit_op: string | null; afwijs_reden: string | null; inkoopordernummer_opdrachtgever: string | null; inkooporder_ontvangen_op?: string | null; factuur_referentie: string | null; gefactureerd_op: string | null; aangemaakt_op: string;
 }
 export interface OrderRegel { order_id?: string; datum: string; project_nummer: string | null; project_naam: string | null; locatie: string | null; code: string; omschrijving: string; specificatie: string; eenheid: Eenheid; aantal: number; tarief: number; bedrag: number }
 
 export interface OrderStap { status: OrderStatus; knop: string; vraagt: "referentie" | "toelichting" | null; veld: string | null }
-/** De stappen die na deze status mogen, in de vaste volgorde: verzonden, akkoord of afgewezen, gefactureerd. */
+/** De stappen die na deze status mogen, in de vaste volgorde: verzonden, akkoord of afgewezen, inkooporder ontvangen, gefactureerd.
+ * Akkoord vraagt geen ordernummer: de opdrachtgever stuurt dat later. Factureren kan pas als het nummer is vastgelegd. */
 export function volgendeStappen(status: OrderStatus): OrderStap[] {
   switch (status) {
     case "concept": return [{ status: "verzonden", knop: "Als verzonden registreren", vraagt: null, veld: null }];
     case "verzonden": return [
-      { status: "akkoord", knop: "Akkoord registreren", vraagt: "referentie", veld: "Ontvangen inkoopordernummer" },
+      { status: "akkoord", knop: "Akkoord registreren", vraagt: null, veld: null },
       { status: "afgewezen", knop: "Afwijzing registreren", vraagt: "toelichting", veld: "Reden van de afwijzing" }];
     case "afgewezen": return [{ status: "verzonden", knop: "Opnieuw als verzonden registreren", vraagt: null, veld: null }];
-    case "akkoord": return [{ status: "gefactureerd", knop: "Facturatie registreren", vraagt: "referentie", veld: "Factuurreferentie" }];
+    case "akkoord": return [{ status: "inkooporder_ontvangen", knop: "Inkooporder ontvangen", vraagt: "referentie", veld: "Ontvangen inkoopordernummer" }];
+    case "inkooporder_ontvangen": return [{ status: "gefactureerd", knop: "Facturatie registreren", vraagt: "referentie", veld: "Factuurreferentie" }];
     default: return [];
   }
 }
-export const ORDER_STATUS_NAAM: Record<OrderStatus, string> = { concept: "Nog niet verzonden", verzonden: "Verzonden", akkoord: "Akkoord opdrachtgever", afgewezen: "Afgewezen door opdrachtgever", gefactureerd: "Gefactureerd" };
+export const ORDER_STATUS_NAAM: Record<OrderStatus, string> = { concept: "Nog niet verzonden", verzonden: "Verzonden", akkoord: "Akkoord opdrachtgever", afgewezen: "Afgewezen door opdrachtgever", inkooporder_ontvangen: "Inkooporder ontvangen", gefactureerd: "Gefactureerd" };
 
 /** Een orderdocument (inkooporder of productiestaat) uit de vastgelegde orderregels. */
 export function orderExport(kop: { titel: string; regels: string[] }, regels: OrderRegel[]): ExportDocument {
@@ -217,3 +219,6 @@ export function zonderBestek<T extends BlokRij>(rijen: T[], metBestek: Set<strin
   const blokken = new Set(rijen.filter((r) => r.planning_id && metBestek.has(r.planning_id) && /bloktotaal/i.test(r.notitie ?? "")).map(blokSleutel));
   return rijen.filter((r) => !(r.planning_id && metBestek.has(r.planning_id)) && !(/bloktotaal/i.test(r.notitie ?? "") && blokken.has(blokSleutel(r))));
 }
+
+/** Eén regel van de eigen prijslijst van de monteur: de eigen stukprijs die vandaag geldt; null als er voor deze post nog geen prijs is. */
+export interface PrijslijstRij { opdrachtgever_id: string; code: string; omschrijving: string; eenheid: Eenheid; volgorde: number; tarief: number | null; geldig_vanaf: string | null }

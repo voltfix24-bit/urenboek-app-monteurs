@@ -162,6 +162,20 @@
       "when": 1797703308253,
       "tag": "0022_stukwerk_weekstaat_meerwerk_gemeld",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797703494689,
+      "tag": "0023_stukwerk_bestek_rechten_aanscherpen",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797703513822,
+      "tag": "0024_stukwerk_po_stap_en_eigen_prijslijst",
+      "breakpoints": true
     }
   ]
 }

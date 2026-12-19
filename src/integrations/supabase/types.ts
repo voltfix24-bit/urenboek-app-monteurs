@@ -3697,6 +3697,7 @@ export type Database = {
           factuur_referentie: string | null
           gefactureerd_op: string | null
           id: string
+          inkooporder_ontvangen_op: string | null
           inkoopordernummer_opdrachtgever: string | null
           medewerker_id: string
           nummer: string
@@ -3717,6 +3718,7 @@ export type Database = {
           factuur_referentie?: string | null
           gefactureerd_op?: string | null
           id?: string
+          inkooporder_ontvangen_op?: string | null
           inkoopordernummer_opdrachtgever?: string | null
           medewerker_id: string
           nummer: string
@@ -3736,6 +3738,7 @@ export type Database = {
           factuur_referentie?: string | null
           gefactureerd_op?: string | null
           id?: string
+          inkooporder_ontvangen_op?: string | null
           inkoopordernummer_opdrachtgever?: string | null
           medewerker_id?: string
           nummer?: string
@@ -4608,6 +4611,18 @@ export type Database = {
       stukwerk_mijn_orders_v1: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      stukwerk_mijn_prijslijst_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          eenheid: string
+          geldig_vanaf: string
+          omschrijving: string
+          opdrachtgever_id: string
+          tarief: number
+          volgorde: number
+        }[]
       }
       stukwerk_mijn_prijsstatus_v1: {
         Args: Record<PropertyKey, never>

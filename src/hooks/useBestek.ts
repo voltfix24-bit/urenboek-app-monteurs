@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { adminProjects } from "@/lib/projectsAdmin";
-import { BESTEK_KOLOMMEN, type BedragRij, type Bestekcode, type BestekRegel, type OrderRegel, type StukwerkOrder, type TariefRij, type Weekstaat } from "@/lib/stukwerk/bestek";
+import { BESTEK_KOLOMMEN, type BedragRij, type Bestekcode, type BestekRegel, type OrderRegel, type PrijslijstRij, type StukwerkOrder, type TariefRij, type Weekstaat } from "@/lib/stukwerk/bestek";
 
 const db = supabase as any;
 const getal = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -73,6 +73,16 @@ export const laadMijnBedragen = async (van: string, tot: string): Promise<Tarief
 export function useMijnBedragen(van: string, tot: string, enabled: boolean) {
   const { user } = useAuth();
   return useQuery<TariefRij[]>({ queryKey: ["mijn-bestek-bedragen", user?.id ?? null, van, tot], enabled: enabled && !!user, ...VERS, queryFn: () => laadMijnBedragen(van, tot) });
+}
+
+/** De eigen prijslijst: alle posten met de eigen stukprijs van vandaag. De server geeft niets terug zolang de prijzen niet zijn vrijgegeven. */
+export const laadMijnPrijslijst = async (): Promise<PrijslijstRij[]> =>
+  ((await rpc<any[]>("stukwerk_mijn_prijslijst_v1")) ?? []).map((r) => ({ opdrachtgever_id: r.opdrachtgever_id, code: r.code, omschrijving: r.omschrijving, eenheid: r.eenheid, volgorde: Number(r.volgorde), tarief: getal(r.tarief), geldig_vanaf: r.geldig_vanaf ?? null }));
+
+/** Staat de lijst open, dan vraagt het scherm haar elke minuut opnieuw: na intrekken geeft de server niets meer terug. */
+export function useMijnPrijslijst(enabled: boolean) {
+  const { user } = useAuth();
+  return useQuery<PrijslijstRij[]>({ queryKey: ["mijn-prijslijst", user?.id ?? null], enabled: enabled && !!user, ...VERS, queryFn: laadMijnPrijslijst, refetchInterval: 60_000 });
 }
 
 export interface MijnOrder { id: string; nummer: string; week_start: string; vrijgegeven_op: string; regels: OrderRegel[] }

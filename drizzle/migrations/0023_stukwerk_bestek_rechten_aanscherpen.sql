@@ -1,0 +1,3 @@
+REVOKE ALL ON public.stukwerk_bestekcodes, public.stukwerk_bestek_tarieven, public.stukwerk_contracten, public.stukwerk_bestek_regels, public.stukwerk_bestek_bedragen, public.stukwerk_orders, public.stukwerk_order_regels, public.stukwerk_weekstaten FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.stukwerk_bestekcodes, public.stukwerk_bestek_tarieven, public.stukwerk_contracten, public.stukwerk_bestek_regels, public.stukwerk_bestek_bedragen, public.stukwerk_orders, public.stukwerk_order_regels, public.stukwerk_weekstaten TO authenticated;
+GRANT INSERT, DELETE ON public.stukwerk_bestek_tarieven TO authenticated;

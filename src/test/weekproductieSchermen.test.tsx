@@ -24,7 +24,7 @@ vi.mock("@/hooks/useWeekproductie", async () => {
 vi.mock("@/hooks/useBestek", () => {
   // Geen bestekposten in deze test: de schermen vallen terug op de bestaande invoer per type.
   const leeg = () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn(), dataUpdatedAt: 0 });
-  return { useMijnBestek: leeg, useBestekcodes: leeg, useMijnWeekstaten: leeg, useMijnPrijsstatus: leeg, useMijnBedragen: leeg, useMijnStukwerkOrders: leeg, useBestekMonteurActies: () => ({ indienen: { isPending: false, mutate: vi.fn() } }) };
+  return { useMijnBestek: leeg, useBestekcodes: leeg, useMijnWeekstaten: leeg, useMijnPrijsstatus: leeg, useMijnBedragen: leeg, useMijnStukwerkOrders: leeg, useMijnPrijslijst: leeg, useBestekMonteurActies: () => ({ indienen: { isPending: false, mutate: vi.fn() } }) };
 });
 vi.mock("@/hooks/useMonteurData", () => ({ useIsDesktop: () => true, useMijnPlanning: () => ({ data: { regels: [] }, isLoading: false, isError: false }) }));
 vi.mock("@/integrations/supabase/client", () => {

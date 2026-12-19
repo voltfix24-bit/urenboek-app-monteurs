@@ -24,7 +24,7 @@ vi.mock("@/hooks/useStukwerk", () => {
 vi.mock("@/hooks/useBestek", () => {
   // Geen bestekposten in deze test: de schermen vallen terug op de bestaande invoer per type.
   const leeg = () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn(), dataUpdatedAt: 0 });
-  return { useMijnBestek: leeg, useBestekcodes: leeg, useMijnWeekstaten: leeg, useMijnPrijsstatus: leeg, useMijnBedragen: leeg, useMijnStukwerkOrders: leeg };
+  return { useMijnBestek: leeg, useBestekcodes: leeg, useMijnWeekstaten: leeg, useMijnPrijsstatus: leeg, useMijnBedragen: leeg, useMijnStukwerkOrders: leeg, useMijnPrijslijst: leeg };
 });
 vi.mock("@/hooks/useMonteurData", () => ({ useMijnPlanning: () => ({ data: { regels: [] }, isLoading: false, isError: false }) }));
 vi.mock("@/components/monteur/MonteurShell", () => ({

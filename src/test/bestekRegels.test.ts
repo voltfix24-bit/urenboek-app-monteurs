@@ -179,9 +179,10 @@ describe("omzet, inkoop en brutomarge (alleen management)", () => {
 describe("productiestaat: vaste volgorde", () => {
   it("verzonden, dan akkoord (met inkoopordernummer) of afgewezen (met reden), dan gefactureerd (met referentie)", () => {
     expect(volgendeStappen("concept").map((s) => s.status)).toEqual(["verzonden"]);
-    expect(volgendeStappen("verzonden").map((s) => [s.status, s.vraagt])).toEqual([["akkoord", "referentie"], ["afgewezen", "toelichting"]]);
+    expect(volgendeStappen("verzonden").map((s) => [s.status, s.vraagt])).toEqual([["akkoord", null], ["afgewezen", "toelichting"]]);
     expect(volgendeStappen("afgewezen").map((s) => s.status)).toEqual(["verzonden"]);
-    expect(volgendeStappen("akkoord").map((s) => [s.status, s.vraagt])).toEqual([["gefactureerd", "referentie"]]);
+    expect(volgendeStappen("akkoord").map((s) => [s.status, s.vraagt, s.veld])).toEqual([["inkooporder_ontvangen", "referentie", "Ontvangen inkoopordernummer"]]);
+    expect(volgendeStappen("inkooporder_ontvangen").map((s) => [s.status, s.vraagt, s.veld])).toEqual([["gefactureerd", "referentie", "Factuurreferentie"]]);
     expect(volgendeStappen("gefactureerd")).toEqual([]);
   });
 });
@@ -207,6 +208,45 @@ describe("geen dubbele telling", () => {
     const doc = maakExport({ titel: "t", regels: ["kop"] }, bron, [{ regel_id: "r1", tarief: 10, bedrag: 40 }, { regel_id: "r2", tarief: null, bedrag: null }]);
     expect(doc.regels).toEqual(["kop", "1 post heeft nog geen tarief en telt niet mee in het totaal."]);
     expect(doc.totaal?.[8]).toBe(40);
+  });
+});
+
+describe("aanvullende databasewijzigingen: rechten, orderstappen en eigen prijslijst", () => {
+  const map = join(process.cwd(), "drizzle/migrations");
+  const lees = (deel: string) => readFileSync(join(map, readdirSync(map).find((f) => f.includes(deel))!), "utf8");
+  const TABELLEN = ["stukwerk_bestekcodes", "stukwerk_bestek_tarieven", "stukwerk_contracten", "stukwerk_bestek_regels", "stukwerk_bestek_bedragen", "stukwerk_orders", "stukwerk_order_regels", "stukwerk_weekstaten"];
+
+  it("alle rechten op de acht tabellen zijn ingetrokken; alleen lezen komt terug, en toevoegen of verwijderen alleen bij de prijslijst", () => {
+    const sql = lees("stukwerk_bestek_rechten_aanscherpen");
+    const [intrekken, lezen, schrijven] = sql.split(";").map((s) => s.trim());
+    expect(intrekken).toMatch(/^REVOKE ALL ON /);
+    expect(intrekken).toMatch(/FROM PUBLIC, anon, authenticated$/);
+    expect(lezen).toMatch(/^GRANT SELECT ON .* TO authenticated$/);
+    for (const t of TABELLEN) { expect(intrekken).toContain(`public.${t}`); expect(lezen).toContain(`public.${t}`); }
+    expect(schrijven).toBe("GRANT INSERT, DELETE ON public.stukwerk_bestek_tarieven TO authenticated");
+    expect(sql).not.toMatch(/service_role|TO anon|UPDATE|TRUNCATE/);
+  });
+  it("akkoord vraagt geen ordernummer; het nummer hoort bij 'inkooporder ontvangen' en factureren kan pas daarna", () => {
+    const sql = lees("stukwerk_po_stap_en_eigen_prijslijst");
+    const stap = (van: string) => sql.slice(sql.indexOf(van), sql.indexOf("ELS", sql.indexOf(van) + 5));
+    expect(stap("_status = 'akkoord' AND _o.status = 'verzonden'")).not.toMatch(/_ref|inkoopordernummer/);
+    expect(stap("_status = 'inkooporder_ontvangen' AND _o.status = 'akkoord'")).toMatch(/IF _ref IS NULL THEN RAISE EXCEPTION[\s\S]*inkoopordernummer_opdrachtgever = left\(_ref, 80\)/);
+    expect(sql).toContain("_status = 'gefactureerd' AND _o.status = 'inkooporder_ontvangen'");
+    expect(sql).not.toContain("_status = 'gefactureerd' AND _o.status = 'akkoord'");
+    expect(sql).toContain("CHECK (status <> 'gefactureerd' OR inkoopordernummer_opdrachtgever IS NOT NULL)");
+  });
+  it("de eigen prijslijst controleert de vrijgave en het eigen account, en bevat nooit verkoopprijzen", () => {
+    const sql = lees("stukwerk_po_stap_en_eigen_prijslijst");
+    const f = sql.slice(sql.indexOf("CREATE FUNCTION public.stukwerk_mijn_prijslijst_v1"));
+    expect(f).toContain("public.stukwerk_prijzen_vrij(sm.medewerker_id, sm.opdrachtgever_id)");
+    expect(f).toContain("pf.user_id = auth.uid()");
+    expect(f).toContain("sm.actief");
+    expect(f).toContain("x.medewerker_id = sm.medewerker_id");
+    expect(f).not.toMatch(/medewerker_id IS NULL|verkoop/);
+    expect(f).toContain("REVOKE ALL ON FUNCTION public.stukwerk_mijn_prijslijst_v1() FROM PUBLIC, anon");
+    const hook = readFileSync(join(process.cwd(), "src/hooks/useBestek.ts"), "utf8");
+    expect(hook).toMatch(/queryKey: \["mijn-prijslijst", user\?\.id \?\? null\], enabled: enabled && !!user, \.\.\.VERS/);
+    expect(hook).toMatch(/const VERS = \{ staleTime: 0, gcTime: 0, refetchOnMount: "always"/);
   });
 });
 

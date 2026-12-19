@@ -17,7 +17,7 @@ const moment = (t: string | null) => (t ? format(parseISO(t), "d MMM yyyy, HH:mm
 const WS_NAAM: Record<string, string> = { open: "Nog niet ingediend", ingediend: "Ingediend door de monteur", goedgekeurd: "Goedgekeurd", teruggezet: "Teruggezet naar de monteur" };
 const download = async (fn: () => Promise<void>) => { try { await fn(); } catch (e) { toast.error(foutTekst(e, "Het bestand kon niet worden gemaakt.")); } };
 
-/** Productiestaat richting de opdrachtgever: alleen verkoopprijzen, met de vaste volgorde verzonden, akkoord of afgewezen, gefactureerd. */
+/** Productiestaat richting de opdrachtgever: alleen verkoopprijzen, met de vaste volgorde verzonden, akkoord of afgewezen, inkooporder ontvangen, gefactureerd. */
 function Productiestaat({ order, regels, kop }: { order: StukwerkOrder; regels: OrderRegel[]; kop: string[] }) {
   const { orderStatus } = useBestekKantoorActies();
   const [stap, setStap] = useState<OrderStap | null>(null);
@@ -33,7 +33,7 @@ function Productiestaat({ order, regels, kop }: { order: StukwerkOrder; regels: 
         <button type="button" style={rustig} onClick={() => download(() => exportExcel(doc()))}>Excel</button>
       </div>
       <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-        {[order.verzonden_op ? `verzonden ${moment(order.verzonden_op)}` : "nog niet verzonden", order.inkoopordernummer_opdrachtgever ? `inkoopordernummer ${order.inkoopordernummer_opdrachtgever}` : null, order.afwijs_reden ? `afgewezen: ${order.afwijs_reden}` : null, order.factuur_referentie ? `gefactureerd ${moment(order.gefactureerd_op)}, referentie ${order.factuur_referentie}` : null].filter(Boolean).join(" · ")}
+        {[order.verzonden_op ? `verzonden ${moment(order.verzonden_op)}` : "nog niet verzonden", order.status === "akkoord" ? "akkoord, wacht op het inkoopordernummer van de opdrachtgever" : null, order.inkoopordernummer_opdrachtgever ? `inkoopordernummer ${order.inkoopordernummer_opdrachtgever}` : null, order.afwijs_reden ? `afgewezen: ${order.afwijs_reden}` : null, order.factuur_referentie ? `gefactureerd ${moment(order.gefactureerd_op)}, referentie ${order.factuur_referentie}` : null].filter(Boolean).join(" · ")}
         . Werkboek verstuurt niets; je registreert hier wat je zelf hebt gedaan. Dit document bevat alleen verkoopprijzen.
       </p>
       <div className="flex items-end gap-2 flex-wrap">

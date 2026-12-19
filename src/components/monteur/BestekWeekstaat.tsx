@@ -5,7 +5,7 @@ import { nl } from "date-fns/locale";
 import { ChevronRight, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { BevestigBlad, Pil, type PilSoort } from "@/components/monteur/MonteurUI";
-import { laadMijnBedragen, laadMijnStukwerkOrders, useBestekMonteurActies, useMijnBedragen, useMijnPrijsstatus, useMijnStukwerkOrders, type MijnOrder } from "@/hooks/useBestek";
+import { laadMijnBedragen, laadMijnStukwerkOrders, useBestekMonteurActies, useMijnBedragen, useMijnPrijslijst, useMijnPrijsstatus, useMijnStukwerkOrders, type MijnOrder } from "@/hooks/useBestek";
 import { useProfile } from "@/hooks/useProfile";
 import { foutTekst } from "@/lib/foutmelding";
 import { klusPad, type PlanningContext } from "@/lib/monteurNavigatie";
@@ -40,6 +40,10 @@ export function BestekWeekstaat({ weekStart, opdrachtgeverId, opdrachtgeverNaam,
   const vrij = (prijsstatus.data ?? []).includes(opdrachtgeverId);
   const bedragen = useMijnBedragen(weekStart, weekEind, vrij);
   const orders = useMijnStukwerkOrders(vrij);
+  const [toonPrijzen, setToonPrijzen] = useState(false);
+  // Pas opgevraagd als de monteur de lijst opent, en alleen zolang de server de prijzen nu vrijgeeft.
+  const prijslijst = useMijnPrijslijst(vrij && toonPrijzen);
+  const prijzen = vrij && toonPrijzen ? (prijslijst.data ?? []).filter((p) => p.opdrachtgever_id === opdrachtgeverId) : [];
   const [bevestig, setBevestig] = useState(false);
   const [bezig, setBezig] = useState<string | null>(null);
   const status = STATUS[weekstaat?.status ?? "open"];
@@ -152,6 +156,27 @@ export function BestekWeekstaat({ weekStart, opdrachtgeverId, opdrachtgeverNaam,
           <button type="button" className="md-btn-sec" style={{ padding: "0 14px" }} disabled={bezig !== null} onClick={() => orderPdf(o)} aria-label={`Inkooporder ${o.nummer} downloaden`}><Download size={18} aria-hidden /> PDF</button>
         </div>
       ))}
+
+      {vrij && (
+        <div className="md-groep" style={{ overflow: "hidden" }}>
+          <button type="button" className="w-full flex items-center gap-2 text-left" style={{ padding: "14px", minHeight: 56 }} aria-expanded={toonPrijzen} onClick={() => setToonPrijzen((v) => !v)}>
+            <span className="flex-1" style={{ fontSize: 15, fontWeight: 500 }}>Mijn stukprijzen</span>
+            <span style={{ fontSize: 13, color: "#9DB8D6" }}>{toonPrijzen ? "Verbergen" : "Tonen"}</span>
+          </button>
+          {toonPrijzen && (prijslijst.isError
+            ? <p role="alert" style={{ fontSize: 14, color: "#F5B400", padding: "0 14px 14px" }}>Je prijslijst kon niet worden geladen. Probeer het opnieuw.</p>
+            : !prijslijst.data ? <p style={{ fontSize: 14, color: "#9DB8D6", padding: "0 14px 14px" }}>Laden…</p>
+            : prijzen.length === 0 ? <p style={{ fontSize: 14, color: "#9DB8D6", padding: "0 14px 14px" }}>Er is geen prijslijst beschikbaar. Vraag het na bij kantoor.</p>
+            : <ul aria-label="Mijn stukprijzen">
+                {prijzen.map((p) => (
+                  <li key={p.code} className="flex items-start gap-3" style={{ padding: "10px 14px", borderTop: "1px solid #1C4570" }}>
+                    <span className="flex-1 min-w-0" style={{ fontSize: 14, overflowWrap: "anywhere" }}><span className="md-num block" style={{ fontSize: 12, color: "#9DB8D6" }}>{p.code}</span>{p.omschrijving}</span>
+                    <span className="md-num shrink-0 text-right" style={{ fontSize: 14 }}>{p.tarief === null ? <span style={{ color: "#F5E3A6" }}>nog geen prijs</span> : <>{euro(p.tarief)}<span className="block" style={{ fontSize: 12, color: "#9DB8D6" }}>per {eenheidTekst(p.eenheid, 1)}</span></>}</span>
+                  </li>
+                ))}
+              </ul>)}
+        </div>
+      )}
 
       <BevestigBlad open={bevestig} titel="Weekstaat indienen?" bevestig="Indienen" bezig={indienen.isPending} onClose={() => setBevestig(false)}
         tekst={`Je dient ${weekLabel(weekStart).toLowerCase()} in met ${voortgang.posten} ${voortgang.posten === 1 ? "post" : "posten"}. Daarna kun je niets meer wijzigen, tenzij kantoor de weekstaat terugzet.`}
