@@ -178,6 +178,11 @@ describe("week, dag en maand tussen Planning en Productie", () => {
     expect(klusTerugPad(new URLSearchParams(uitPlanning.split("?")[1]))).toBe("/planning?maand=2027-05-01&dag=2027-06-02");
   });
 
+  it("vanuit een eerdere blokdag kom je terug op de dag waar je was, niet op een lege dag in een andere maand", () => {
+    const pad = klusPad("abc", "2027-02-03", { maand: "2027-01-01", dag: "2027-01-28" });
+    expect(klusTerugPad(new URLSearchParams(pad.split("?")[1]))).toBe("/planning?maand=2027-01-01&dag=2027-01-28");
+  });
+
   it("ongeldige of vreemde zoekparameters leiden nooit ergens anders heen", () => {
     expect(geldigeDatum("2027-02-31")).toBeNull();
     expect(geldigeDatum("2027-1-5")).toBeNull();

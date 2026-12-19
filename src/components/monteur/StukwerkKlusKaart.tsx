@@ -48,8 +48,8 @@ export function GeplandeStuks({ plan }: { plan: StukwerkPlan }) {
 }
 
 /** Pad naar het doorgeven van een klus; `maand` onthoudt welke maand in Planning open stond. */
-export function doorgeefPad(planningId: string, datum: string, maand?: string | null) {
-  return klusPad(planningId, datum, { maand });
+export function doorgeefPad(planningId: string, datum: string, maand?: string | null, vanafDag?: string | null) {
+  return klusPad(planningId, datum, { maand, dag: vanafDag });
 }
 
 /** Eén stukwerkklus onder een dag in de planning: waar, welke montage, hoeveel stuks en de status. */
@@ -86,7 +86,7 @@ export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, va
 
       {wachtOpBlok ? (
         laatste ? (
-          <Link to={doorgeefPad(laatste.planning_id, laatste.datum, maand)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, color: "#C9DDF2" }}>
+          <Link to={doorgeefPad(laatste.planning_id, laatste.datum, maand, rij.datum)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, color: "#C9DDF2" }}>
             <span>Je geeft de aantallen van dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span></span><ChevronRight size={18} strokeWidth={2} aria-hidden />
           </Link>
         ) : <p className="mt-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Je geeft de aantallen van dit blok één keer door, op <span className="capitalize">{kort(blok!.laatsteDag)}</span>.</p>

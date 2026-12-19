@@ -44,7 +44,8 @@ export interface KlusHerkomst { van?: "productie"; week?: string | null; dag?: s
 export function klusPad(planningId: string, datum: string, herkomst: KlusHerkomst = {}): string {
   const basis: [string, string | null | undefined][] = [["datum", datum]];
   if (herkomst.van === "productie") basis.push(["van", "productie"], ["week", herkomst.week], ["dag", herkomst.dag], ["maand", herkomst.maand]);
-  else basis.push(["maand", herkomst.maand]);
+  // Uit Planning: `dag` is de dag waarop je de klus opende, als dat een andere is dan de klusdatum (blok).
+  else basis.push(["maand", herkomst.maand], ["dag", herkomst.dag && herkomst.dag !== datum ? herkomst.dag : null]);
   return metZoek(`/stukwerk/${encodeURIComponent(planningId)}`, basis);
 }
 
@@ -56,5 +57,5 @@ export function klusTerugPad(params: Zoek): string {
     const week = geldigeDatum(params.get("week")) ?? datum;
     return productiePad({ week: week ? weekStartVan(week) : null, dag: c.dag, maand: c.maand });
   }
-  return planningPad({ dag: datum, maand: c.maand });
+  return planningPad({ dag: c.dag ?? datum, maand: c.maand });
 }
