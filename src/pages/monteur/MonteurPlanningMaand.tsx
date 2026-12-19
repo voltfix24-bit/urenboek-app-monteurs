@@ -13,11 +13,15 @@ import { PloegKiezer } from "@/components/monteur/PloegKiezer";
 import { UrenBoekenSheet } from "@/components/monteur/UrenBoekenSheet";
 import { LegeToestand } from "@/components/monteur/MonteurUI";
 import { fmtDuur } from "@/lib/monteurView";
-import { useDoelMedewerker, useGelezenStatus, useGezienWijzigingen, useMijnBoekingen, useMijnPlanning, useMijnVerlof } from "@/hooks/useMonteurData";
-import { dagVersies, ongezienDagen } from "@/lib/planningGezien";
+import { useDoelMedewerker, useGelezenStatus, useMijnBoekingen, useMijnPlanning, useMijnVerlof, usePlanningGezien } from "@/hooks/useMonteurData";
+import { isOngezien } from "@/lib/planningRevisies";
+import { SyncBalk } from "@/components/monteur/SyncBalk";
+import { useVerversen, useZichtbaar } from "@/hooks/useSync";
+import { useProfile } from "@/hooks/useProfile";
+import { vandaagNL } from "@/lib/datumNL";
 import { leesPlanningContext } from "@/lib/monteurNavigatie";
 import { toast } from "sonner";
-import { gewijzigdeDagen, groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
+import { groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
 import { useMijnMeldingen, useMijnStukwerk } from "@/hooks/useStukwerk";
 import { StukwerkKlusKaart } from "@/components/monteur/StukwerkKlusKaart";
 import { useBestekcodes, useMijnBestek } from "@/hooks/useBestek";
@@ -35,7 +39,10 @@ export default function MonteurPlanningMaand() {
   const gridEind = endOfISOWeek(endOfMonth(maand));
   const van = format(gridStart, "yyyy-MM-dd");
   const tot = format(gridEind, "yyyy-MM-dd");
-  const { data, isLoading, isError, refetch } = useMijnPlanning(van, tot);
+  const { data, isLoading, isError, isFetching, refetch } = useMijnPlanning(van, tot);
+  const ververs = useVerversen();
+  const zichtbaar = useZichtbaar();
+  const { profileId } = useProfile();
   const { data: verlof = [] } = useMijnVerlof(van, tot);
   const gelezen = useGelezenStatus();
   // Onderaannemers hebben geen tabblad Uren: zij boeken de uren van hun ploeg vanuit de dag in de planning.
@@ -46,17 +53,22 @@ export default function MonteurPlanningMaand() {
   // Ruimer dan het raster, zodat een blok dat over de maandgrens loopt compleet is en naar de juiste laatste dag wijst.
   const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(format(addDays(gridStart, -31), "yyyy-MM-dd"), format(addDays(gridEind, 31), "yyyy-MM-dd"));
   const regels = data?.regels ?? [];
-  // De gelezen-status hoort bij jezelf: bij de planning van een ploeglid tonen we geen "gewijzigd" en markeren we niets.
-  const volgensServer = useMemo(() => doel.isAnder ? new Set<string>() : gewijzigdeDagen(regels, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null), [regels, gelezen.data, doel.isAnder]);
-  // Alleen de dag die je zelf opent telt als bekeken, per wijzigingsversie en alleen op dit toestel.
-  // De kalender bekijken of van maand wisselen markeert niets, en de status bij de server blijft staan.
-  const bekeken = useGezienWijzigingen();
-  const versies = useMemo(() => dagVersies(regels), [regels]);
-  const gewijzigd = useMemo(() => ongezienDagen(volgensServer, versies, bekeken.gezien), [volgensServer, versies, bekeken.gezien]);
+  // Wijzigingen horen bij jezelf: bij de planning van een ploeglid tonen we geen "gewijzigd" en melden we niets als bekeken.
+  // Alleen dagen vanaf vandaag tellen; de server houdt per dag de versie bij, voor elke bron (publicatie, Planner, verwijdering).
+  const revisies = data?.revisies ?? {};
+  const gezienRev = data?.gezien ?? {};
+  const vanafVandaag = vandaagNL();
+  const gewijzigd = useMemo(() => new Set(doel.isAnder ? [] : Object.keys(revisies).filter((d) => d >= vanafVandaag && isOngezien(d, revisies, gezienRev))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, doel.isAnder, vanafVandaag]);
+  const bekeken = usePlanningGezien();
+  // De dag waarvan het openen is afgehandeld, en de versie die daarbij als bekeken is gemeld.
+  const [afgehandeld, setAfgehandeld] = useState<string | null>(null);
   const [netBekeken, setNetBekeken] = useState<string | null>(null);
-  const [allesVraag, setAllesVraag] = useState(false);
+  const [allesVraag, setAllesVraag] = useState<{ tot: number | null } | null>(null);
   const [allesBezig, setAllesBezig] = useState(false);
-  const serverOngelezen = !doel.isAnder && !!gelezen.data?.laatst_gepubliceerd_op && !(gelezen.data.gelezen_op && gelezen.data.gelezen_op >= gelezen.data.laatst_gepubliceerd_op);
+  const oudOngelezen = !doel.isAnder && !!gelezen.data?.laatst_gepubliceerd_op && !(gelezen.data.gelezen_op && gelezen.data.gelezen_op >= gelezen.data.laatst_gepubliceerd_op);
+  const serverOngelezen = !doel.isAnder && (gewijzigd.size > 0 || oudOngelezen);
 
   const dagen: string[] = [];
   for (let d = gridStart; d <= gridEind; d = addDays(d, 1)) dagen.push(format(d, "yyyy-MM-dd"));
@@ -73,22 +85,50 @@ export default function MonteurPlanningMaand() {
   }, { replace: true });
 
   const geselecteerd = dag && perDag ? dag : null;
-  const geopendeVersie = geselecteerd ? versies.get(geselecteerd) ?? null : null;
+  const dagRevisie = geselecteerd ? revisies[geselecteerd] : undefined;
+  // Alleen het openen van een dag door jou meldt die dag als bekeken, en alleen met planning die nu van de server komt.
+  // Ophalen op de achtergrond, offline-voorraad of een verborgen scherm melden niets.
+  useEffect(() => { if (!geselecteerd) setAfgehandeld(null); }, [geselecteerd]);
   useEffect(() => {
-    if (doel.isAnder || !geselecteerd || !geopendeVersie || !gewijzigd.has(geselecteerd)) return;
-    // Het label "Gewijzigd" blijft staan zolang deze dag open is.
-    setNetBekeken(`${geselecteerd}|${geopendeVersie}`);
-    bekeken.markeer(geselecteerd, geopendeVersie);
+    if (!geselecteerd || afgehandeld === geselecteerd || doel.isAnder || !zichtbaar) return;
+    if (!data || data.offline || data.fout) return;
+    setAfgehandeld(geselecteerd);
+    const r = data.revisies[geselecteerd];
+    if (!r || geselecteerd < vanafVandaag || !isOngezien(geselecteerd, data.revisies, data.gezien)) return;
+    setNetBekeken(`${geselecteerd}|${r.revisie}`);
+    // Mislukt de melding, dan biedt het scherm de knop "Ik heb het gezien" om het opnieuw te proberen.
+    void bekeken.markeerDag(geselecteerd, r.revisie).then((u) => { if (u === "fout") setNetBekeken(null); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geselecteerd, geopendeVersie, gewijzigd, doel.isAnder]);
-  const toonGewijzigd = (d: string) => gewijzigd.has(d) || netBekeken === `${d}|${versies.get(d)}`;
+  }, [geselecteerd, afgehandeld, data, doel.isAnder, zichtbaar]);
+  const toonGewijzigd = (d: string) => !doel.isAnder && (gewijzigd.has(d) || (!!revisies[d] && netBekeken === `${d}|${revisies[d].revisie}`));
+  // Er kwam een nieuwere versie binnen terwijl de dag al open stond: die bevestig je zelf.
+  const nieuwereOpen = !!geselecteerd && !!dagRevisie && afgehandeld === geselecteerd && gewijzigd.has(geselecteerd) && netBekeken !== `${geselecteerd}|${dagRevisie.revisie}`;
+  const bevestigGezien = () => {
+    if (!geselecteerd || !dagRevisie || data?.offline || data?.fout) return;
+    setNetBekeken(`${geselecteerd}|${dagRevisie.revisie}`);
+    void bekeken.markeerDag(geselecteerd, dagRevisie.revisie).then((u) => {
+      if (u === "fout") { setNetBekeken(null); toast.error("Bevestigen is niet gelukt. Controleer je verbinding en probeer het opnieuw."); }
+    });
+  };
+  const vraagAlles = async () => {
+    setAllesVraag({ tot: null });
+    // De versie op het moment van vragen: wat daarna nog wijzigt blijft ongelezen.
+    try { const tot = profileId ? await bekeken.hoogsteRevisie(profileId) : null; setAllesVraag((v) => (v ? { tot } : v)); }
+    catch { setAllesVraag(null); toast.error("Dit kan nu niet. Controleer je verbinding en probeer het opnieuw."); }
+  };
   const allesGelezen = async () => {
-    const tot = gelezen.data?.laatst_gepubliceerd_op;
-    if (!tot) return;
     setAllesBezig(true);
-    const ok = await gelezen.markeerAlles(tot);
+    let ok = true;
+    if (allesVraag?.tot != null) {
+      const uit = await bekeken.markeerAlles(allesVraag.tot);
+      ok = uit.ok;
+      // Kwam er intussen een nieuwere wijziging bij, dan blijft die open staan en zetten we de oude status niet op gelezen.
+      if (ok && uit.open > 0) { setAllesBezig(false); setAllesVraag(null); toast("Er is intussen een nieuwe wijziging bijgekomen. Die staat nog open."); return; }
+    }
+    const tot = gelezen.data?.laatst_gepubliceerd_op;
+    if (ok && oudOngelezen && tot) ok = await gelezen.markeerAlles(tot);
     setAllesBezig(false);
-    setAllesVraag(false);
+    setAllesVraag(null);
     if (!ok) toast.error("Markeren als gelezen is niet gelukt. Controleer je verbinding en probeer het opnieuw.");
   };
   const werkdagen = [...perDag.keys()].filter((d) => isSameMonth(parseISO(d), maand)).length;
@@ -104,12 +144,13 @@ export default function MonteurPlanningMaand() {
   const codeMap = new Map(bestekcodes.map((c) => [c.code, c]));
 
   return (
-    <MonteurShell titel={isOnderaannemer ? <div className="flex items-center gap-3 min-w-0"><h1 style={{ fontSize: 22, fontWeight: 500 }}>Planning</h1><PloegKiezer /></div> : "Planning"}>
+    <MonteurShell opVerversen={ververs} titel={isOnderaannemer ? <div className="flex items-center gap-3 min-w-0"><h1 style={{ fontSize: 22, fontWeight: 500 }}>Planning</h1><PloegKiezer /></div> : "Planning"}>
       {doel.zonderPloeg && (
         <div className="pt-4 pb-3">
           <LegeToestand icon={Users} titel="Nog geen monteurs gekoppeld" tekst="Zodra een manager monteurs aan je account koppelt, zie je hier hun planning." />
         </div>
       )}
+      {!doel.zonderPloeg && <SyncBalk bijgewerktOp={data?.bijgewerktOp ?? null} offline={!!data?.offline} fout={!!data?.fout || isError} bezig={isFetching} />}
       <WeekproductieKnop dag={geselecteerd} maand={maandTekst} />
       <div className="md-groep p-3">
       <div className="flex items-center justify-between mb-2">
@@ -133,11 +174,11 @@ export default function MonteurPlanningMaand() {
           const verl = isVerlof(d);
           return (
             <button key={d} type="button" onClick={() => zet({ dag: sel ? null : d })}
-              aria-label={`${format(parseISO(d), "EEEE d MMMM", { locale: nl })}${items.length ? ", werk" : ""}${gewijzigd.has(d) ? ", gewijzigd" : ""}${verl ? ", verlof" : ""}`}
+              aria-label={`${format(parseISO(d), "EEEE d MMMM", { locale: nl })}${items.length ? ", werk" : ""}${gewijzigd.has(d) ? (revisies[d]?.soort === "vervallen" ? ", vervallen" : ", gewijzigd") : ""}${verl ? ", verlof" : ""}`}
               aria-pressed={sel} className="flex flex-col items-center justify-start" style={{ minHeight: 52, opacity: inMaand ? 1 : 0.35 }}>
               <span className="md-num relative flex items-center justify-center" style={{
                 width: 38, height: 38, borderRadius: 9999, fontSize: 15,
-                background: sel ? "#fff" : "transparent", color: sel ? "#081C33" : items.length || verl ? "#fff" : "#9DB8D6",
+                background: sel ? "#fff" : "transparent", color: sel ? "#081C33" : items.length || verl || gewijzigd.has(d) ? "#fff" : "#9DB8D6",
                 border: d === vandaag && !sel ? "2px solid #fff" : verl ? "2px dashed #C9DDF2" : items.length ? "1px solid #4A6F96" : "1px solid transparent",
               }}>
                 {format(parseISO(d), "d")}
@@ -158,11 +199,11 @@ export default function MonteurPlanningMaand() {
           {allesVraag ? (
             <div className="md-groep p-4 flex flex-col gap-3" role="group" aria-label="Alles als gelezen markeren">
               <p style={{ fontSize: 15, lineHeight: 1.45 }}>Dit geldt voor je hele planning, ook voor dagen en maanden die je nog niet hebt geopend. Kantoor ziet dan dat je de laatste planning hebt gelezen.</p>
-              <button type="button" className="md-btn-primair w-full" disabled={allesBezig} onClick={allesGelezen}>{allesBezig ? "Bezig…" : "Ja, alles is gelezen"}</button>
-              <button type="button" className="md-btn-sec w-full" disabled={allesBezig} onClick={() => setAllesVraag(false)}>Annuleren</button>
+              <button type="button" className="md-btn-primair w-full" disabled={allesBezig || (gewijzigd.size > 0 && allesVraag.tot === null)} onClick={allesGelezen}>{allesBezig ? "Bezig…" : "Ja, alles is gelezen"}</button>
+              <button type="button" className="md-btn-sec w-full" disabled={allesBezig} onClick={() => setAllesVraag(null)}>Annuleren</button>
             </div>
           ) : (
-            <button type="button" className="md-link" style={{ minHeight: 48 }} onClick={() => setAllesVraag(true)}>Alles als gelezen markeren</button>
+            <button type="button" className="md-link" style={{ minHeight: 48 }} onClick={vraagAlles}>Alles als gelezen markeren</button>
           )}
         </div>
       )}
@@ -171,12 +212,22 @@ export default function MonteurPlanningMaand() {
           <>
             <div className="md-kop flex items-center gap-2">
               <span className="capitalize">{format(parseISO(geselecteerd), "EEEE d MMMM", { locale: nl })}</span>
-              {toonGewijzigd(geselecteerd) && <Pil soort="niet_geboekt" icon={AlertTriangle}>Gewijzigd</Pil>}
+              {toonGewijzigd(geselecteerd) && <Pil soort="niet_geboekt" icon={AlertTriangle}>{dagRevisie?.soort === "vervallen" ? "Vervallen" : "Gewijzigd"}</Pil>}
             </div>
+            {nieuwereOpen && (
+              <div role="status" className="rounded-2xl p-4 mb-3 flex flex-col gap-3" style={{ background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)" }}>
+                <p style={{ fontSize: 15, lineHeight: 1.45 }}>Deze dag is zojuist opnieuw gewijzigd. Bekijk wat hieronder staat.</p>
+                <button type="button" className="md-btn-sec w-full" onClick={bevestigGezien}>Ik heb het gezien</button>
+              </div>
+            )}
             {isVerlof(geselecteerd) && <div className="md-groep p-4 mb-3" style={{ fontSize: 15 }}>Verlof</div>}
             {stukFout && dagRegels.length > 0 && <div className="md-groep p-4 mb-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Het stukwerk van deze dag kon niet worden geladen. Probeer het later opnieuw.</div>}
             {klussen.map((k, i) => <StukwerkKlusKaart key={k.id} regel={k} rij={stukPerId.get(k.id)!} alle={stukwerk} melding={meldingen.find((m) => m.planning_id === k.id) ?? null} index={i} totaal={klussen.length} vandaag={vandaag} maand={maandTekst} bestek={bestek.filter((b) => b.planning_id === k.id)} codes={codeMap} />)}
-            {groepen.length === 0 && klussen.length === 0 && !isVerlof(geselecteerd) && <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>}
+            {groepen.length === 0 && klussen.length === 0 && !isVerlof(geselecteerd) && (
+              toonGewijzigd(geselecteerd) && dagRevisie?.soort === "vervallen"
+                ? <div className="md-groep p-4" style={{ fontSize: 15, lineHeight: 1.45 }}>Deze dag is vervallen. Je staat niet meer ingepland.</div>
+                : <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>
+            )}
             {groepen.map((g) => <DagDetail key={g.sleutel} groep={g} uurbasis={klussen.length > 0 && !isOnderaannemer} />)}
             {isOnderaannemer && groepen.length > 0 && geselecteerd <= vandaag && (() => {
               const geboekt = boekingen.filter((b) => b.datum === geselecteerd && b.status !== "afgekeurd").reduce((t, b) => t + b.uren, 0);

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useProfile } from "@/hooks/useProfile";
+import { useBijVerversen } from "@/hooks/useSync";
 import { supabase } from "@/integrations/supabase/client";
 import { useFocusParam } from "@/hooks/useFocusParam";
 import { toast } from "sonner";
@@ -14,9 +15,9 @@ export function useMijnOrders() {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchOrders = useCallback(async () => {
+  const fetchOrders = useCallback(async (stil = false) => {
     if (!profileId) return;
-    setLoading(true);
+    if (!stil) setLoading(true);
     const { data } = await supabase.from("inkooporders").select("*").eq("medewerker_id", profileId).order("aangemaakt_op", { ascending: false });
     setOrders(data || []);
     const { data: prof } = await supabase.from("profiles").select("id, full_name").eq("id", profileId).single();
@@ -25,6 +26,8 @@ export function useMijnOrders() {
   }, [profileId]);
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
+  // Loopt mee met de centrale verversing, zonder het scherm leeg te maken.
+  useBijVerversen(() => { void fetchOrders(true); });
 
   // MijnOrders heeft geen per-order detailpaneel — we valideren alleen of de focus
   // bestaat (RLS dekt zichtbaarheid) en wissen anders de parameter zodat hij niet

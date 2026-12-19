@@ -23,6 +23,7 @@ import { triggerInstallPrompt, canShowInstallPrompt } from "@/components/Install
 import { PasskeyBeveiliging } from "@/components/PasskeyBeveiliging";
 import { MonteurContractSection } from "@/components/profiel/ContractSectie";
 import MonteurProfiel from "@/pages/monteur/MonteurProfiel";
+import { AppVersieBlok } from "@/components/AppVersieBlok";
 import { useMonteurStijl } from "@/hooks/useMonteurData";
 
 interface ProfileData { id: string; full_name: string; telefoon: string; adres: string; rijbewijs: boolean; vaste_vrije_dagen: number[]; kvk_nummer?: string | null; btw_nummer?: string | null; iban?: string | null; bedrijfsnaam?: string | null; contactpersoon?: string | null; email?: string | null; uurtarief?: number | null; betalingstermijn?: number; factuuradres?: string | null; geboortedatum?: string | null; account_status?: string; is_onderaannemer?: boolean; }
@@ -1392,6 +1393,7 @@ function ProfielKlassiek() {
           </div>}
 
           <PasskeyBeveiliging key={user?.id ?? "geen"} userId={user?.id} />
+          <div style={{ marginTop: 16 }}><AppVersieBlok /></div>
         </main>
         <BottomNav badges={badges} />
       </div>

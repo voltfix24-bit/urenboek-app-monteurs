@@ -1,7 +1,7 @@
 /**
  * Klein versie-label onderaan elke pagina.
  * Handig voor support: zo zie je direct welke versie iemand draait.
- * Op monteurschermen staat de versie onder het profiel en op het inlogscherm (zie VersieRegel);
+ * Op monteurschermen staat de versie onder het profiel en op het inlogscherm (zie AppVersieBlok);
  * dit vaste label is daar verborgen, zodat het niet over de menubalk valt.
  */
 export function VersionFooter() {

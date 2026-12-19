@@ -41,58 +41,19 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
-      registerType: "autoUpdate",
+      // Gecontroleerd bijwerken: een nieuwe versie wacht tot de app (src/lib/appUpdate.ts) hem activeert.
+      // Die module is ook de enige die de service worker registreert.
+      registerType: "prompt",
+      injectRegister: null,
       devOptions: {
         enabled: false,
       },
       workbox: {
         navigateFallbackDenylist: [/^\/~oauth/],
-        skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        runtimeCaching: [
-          {
-            urlPattern: /\/rest\/v1\/planning/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "planning-cache",
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/rest\/v1\/projects/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "projects-cache",
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/rest\/v1\/profiles/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "profiles-cache",
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/rest\/v1\/uren_boekingen/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "uren-cache",
-              expiration: { maxEntries: 100, maxAgeSeconds: 24 * 60 * 60 },
-              networkTimeoutSeconds: 5,
-            },
-          },
-          {
-            urlPattern: /\/rest\/v1\/beschikbaarheid/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "beschikbaarheid-cache",
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 },
-            },
-          },
-        ],
+        // Geen runtime-caching: antwoorden van de server (planning, uren, profielen) komen nooit in een
+        // gedeelde cache. De offline-planning staat per account in src/lib/planningCache.ts.
       },
       manifest: {
         name: "TerreVolt Werkboek",

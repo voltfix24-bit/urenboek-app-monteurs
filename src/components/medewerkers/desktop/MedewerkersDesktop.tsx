@@ -17,6 +17,7 @@ import { genereerAanwijsbrievenPdf } from "@/lib/aanwijsbrievenPdf";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { DetacheringenKaart, TariefKaart } from "./DetacheringenKaart";
+import { AppStatusOverzicht } from "@/components/medewerkers/AppStatusOverzicht";
 import { StukwerkContractBlok } from "@/components/stukwerk/StukwerkContractBlok";
 
 const DAGEN = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
@@ -144,6 +145,10 @@ export default function MedewerkersDesktop() {
             {c.label} <span className="mw-chip-count">{c.count}</span>
           </button>
         ))}
+      </div>
+
+      <div style={{ padding: "0 32px" }}>
+        <AppStatusOverzicht breed medewerkers={profielen.filter((p) => p.account_status === "active").map((p) => ({ id: p.id, naam: p.full_name }))} />
       </div>
 
       <div className="mw-grid">

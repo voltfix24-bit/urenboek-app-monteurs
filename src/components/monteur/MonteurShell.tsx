@@ -1,6 +1,7 @@
 import { CSSProperties, ReactNode, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Sun, CalendarDays, Clock, User, FileText, ChevronLeft, Zap, BarChart3, type LucideIcon } from "lucide-react";
+import { Bell, Sun, CalendarDays, Clock, User, FileText, ChevronLeft, Zap, BarChart3, RefreshCw, type LucideIcon } from "lucide-react";
+import { TREK_DREMPEL, useOmlaagTrekken } from "@/hooks/useOmlaagTrekken";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
 import { schermDonker } from "@/lib/monteurStijl";
@@ -140,10 +141,13 @@ interface ShellProps {
   voet?: ReactNode;
   /** Inhoud zonder zijmarge en zonder ondermarge (bijvoorbeeld chat). */
   vol?: boolean;
+  /** Omlaag trekken ververst het scherm; alleen op overzichten zonder invoer. */
+  opVerversen?: () => unknown;
 }
 
 /** Raamwerk van elk monteurscherm: donkere kop met belletje, gecentreerde kolom en de menubalk onderaan. */
-export function MonteurShell({ titel, children, nav, terug, terugLabel = "Terug", sub, voet, vol }: ShellProps) {
+export function MonteurShell({ titel, children, nav, terug, terugLabel = "Terug", sub, voet, vol, opVerversen }: ShellProps) {
+  const trek = useOmlaagTrekken(opVerversen);
   const navigate = useNavigate();
   const { badges } = useNavBadges();
   useDonkereOndergrond();
@@ -168,6 +172,11 @@ export function MonteurShell({ titel, children, nav, terug, terugLabel = "Terug"
           </button>
         </div>
       </header>
+      {opVerversen && (trek.afstand > 0 || trek.bezig) && (
+        <div aria-hidden className="relative z-10 flex items-center justify-center" style={{ height: trek.bezig ? 40 : trek.afstand * 0.6, overflow: "hidden" }}>
+          <RefreshCw size={20} strokeWidth={2} color={trek.bezig || trek.afstand >= TREK_DREMPEL ? "#18A84A" : "#9DB8D6"} className={trek.bezig ? "animate-spin" : undefined} style={{ transform: trek.bezig ? undefined : `rotate(${trek.afstand * 4}deg)` }} />
+        </div>
+      )}
       <main className={`relative z-10 mx-auto w-full flex-1 ${vol ? "flex flex-col" : "px-4"}`} style={{ maxWidth: KOLOM }}>{children}</main>
       {voet && <footer className="sticky bottom-0 z-20 px-4 pt-3 mx-auto w-full flex flex-col gap-2" style={{ maxWidth: KOLOM, background: "#0C2A4A", borderTop: "1px solid #1C4570", paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}>{voet}</footer>}
       {nav === undefined ? <MonteurNav /> : nav}
@@ -207,11 +216,6 @@ export function MonteurKaal({ children, kop = true, breed, midden, watermerk = t
 
 export function OpdrachtgeverPunt({ kleur, size = 8 }: { kleur: string; size?: number }) {
   return <span aria-hidden style={{ display: "inline-block", width: size, height: size, borderRadius: 9999, background: kleur, flexShrink: 0 }} />;
-}
-
-/** Echte versie en bouwdatum van deze app (uit de build); handig voor support. */
-export function VersieRegel() {
-  return <p className="md-num text-center" style={{ fontSize: 12, color: "#9DB8D6" }}>v{__APP_VERSION__} · {__BUILD_DATE__}</p>;
 }
 
 /**

@@ -11,7 +11,8 @@ import { NavBadgesProvider } from "@/hooks/useNavBadges";
 import { AppErrorBoundary, RouteErrorBoundary } from "@/components/AppErrorBoundary";
 import { Spinner } from "@/components/ui/Spinner";
 import { InstallPrompt } from "@/components/InstallPrompt";
-import { UpdatePrompt } from "@/components/UpdatePrompt";
+import { UpdateMelding } from "@/components/UpdateMelding";
+import { SyncProvider } from "@/hooks/useSync";
 import { VersionFooter } from "@/components/VersionFooter";
 import { ROUTE_ACCESS } from "@/lib/routeAccess";
 import { useMonteurStijl } from "@/hooks/useMonteurData";
@@ -239,16 +240,18 @@ const App = () => (
         <Toaster />
         <Sonner />
         <InstallPrompt />
-        <UpdatePrompt />
+        <UpdateMelding />
         <VersionFooter />
         <BrowserRouter>
           <AuthProvider>
             <ProfileProvider>
             <ActiveMedewerkerProvider>
+            <SyncProvider>
             <NavBadgesProvider>
             <StijlBewaker />
             <AppRoutes />
             </NavBadgesProvider>
+            </SyncProvider>
             </ActiveMedewerkerProvider>
             </ProfileProvider>
           </AuthProvider>

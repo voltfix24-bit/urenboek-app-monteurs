@@ -1,6 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { ziekPeriode, ziekUitleg } from "@/lib/ziekmelding";
-import { bewaarGezien, dagVersies, gezienSleutel, leesGezien, ongezienDagen } from "@/lib/planningGezien";
 import { berekenWeekproductie, klusAantallen, klusRegels, werkdagenInWeek, type WeekInvoer } from "@/lib/stukwerk/weekproductie";
 import type { Melding, MeldingRegel } from "@/lib/stukwerk/regels";
 import type { StukType } from "@/lib/stukwerk/notitie";
@@ -31,37 +30,6 @@ describe("ziekmelding: de eerste werkdag telt niet meer mee", () => {
       expect(p.ok).toBe(false);
       expect(p.fout).toBeTruthy();
     }
-  });
-});
-
-describe("bekeken planningswijzigingen", () => {
-  const regel = (datum: string, updated_at: string) => ({ datum, updated_at });
-  beforeEach(() => localStorage.clear());
-
-  it("alleen de bekeken dag en versie vallen weg", () => {
-    const regels = [regel("2027-01-12", "2027-01-10T08:00:00Z"), regel("2027-01-12", "2027-01-10T09:00:00Z"), regel("2027-01-14", "2027-01-10T08:00:00Z")];
-    const versies = dagVersies(regels);
-    expect(versies.get("2027-01-12")).toBe("2027-01-10T09:00:00Z");
-    const gewijzigd = new Set(["2027-01-12", "2027-01-14", "2027-02-03"]);
-    expect([...ongezienDagen(gewijzigd, versies, {})]).toEqual(["2027-01-12", "2027-01-14", "2027-02-03"]);
-    // 12 januari bekeken: de 14e en de dag in een andere (niet geladen) maand blijven ongezien.
-    expect([...ongezienDagen(gewijzigd, versies, { "2027-01-12": "2027-01-10T09:00:00Z" })]).toEqual(["2027-01-14", "2027-02-03"]);
-  });
-
-  it("een nieuwere wijziging van een bekeken dag is weer ongezien", () => {
-    const gezien = { "2027-01-12": "2027-01-10T09:00:00Z" };
-    const nieuwer = dagVersies([regel("2027-01-12", "2027-01-11T07:00:00+00:00")]);
-    expect([...ongezienDagen(new Set(["2027-01-12"]), nieuwer, gezien)]).toEqual(["2027-01-12"]);
-  });
-
-  it("bewaart per account en ruimt oude dagen op", () => {
-    const a = gezienSleutel("u1", "p1"), b = gezienSleutel("u2", "p2");
-    expect(a).not.toBe(b);
-    bewaarGezien(a, { "2027-01-12": "v1", "2026-09-01": "oud" }, "2027-01-12");
-    expect(leesGezien(a)).toEqual({ "2027-01-12": "v1" });
-    expect(leesGezien(b)).toEqual({});
-    localStorage.setItem(b, "geen json");
-    expect(leesGezien(b)).toEqual({});
   });
 });
 

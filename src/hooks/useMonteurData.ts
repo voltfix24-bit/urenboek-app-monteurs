@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,7 +7,9 @@ import { useActiveMedewerker } from "@/hooks/useActiveMedewerker";
 import type { MijnPlanningRegel, BoekingKort } from "@/lib/monteurView";
 import { isMonteurStijl } from "@/lib/monteurStijl";
 import { vandaagNL } from "@/lib/datumNL";
-import { bewaarGezien, gezienSleutel, leesGezien, type Gezien } from "@/lib/planningGezien";
+import type { GezienRevisies, Revisies } from "@/lib/planningRevisies";
+import { bewaarPlanning, cacheSleutel, leesPlanning } from "@/lib/planningCache";
+import { meldAppStatus } from "@/lib/appStatus";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
@@ -69,24 +71,55 @@ async function laadPloegPlanning(medewerkerId: string, van: string, tot: string)
   });
 }
 
-const CACHE_PREFIX = "tv_mijn_planning_";
+export interface MijnPlanningResultaat {
+  regels: MijnPlanningRegel[];
+  /** Per dag de laatste wijziging van de gepubliceerde planning (alleen dát en wanneer). */
+  revisies: Revisies;
+  /** Per dag de revisie die je zelf hebt geopend; leeg bij de planning van een ploeglid. */
+  gezien: GezienRevisies;
+  /** Geen verbinding: dit is de laatst opgehaalde planning van dit toestel. */
+  offline: boolean;
+  /** Ophalen is mislukt terwijl er wel verbinding is: dit is de laatst opgehaalde planning. */
+  fout: boolean;
+  /** Tijdstip van de laatste geslaagde keer ophalen; nooit het moment van tonen uit de voorraad. */
+  bijgewerktOp: number | null;
+}
 
-export interface MijnPlanningResultaat { regels: MijnPlanningRegel[]; offline: boolean; bijgewerktOp: number | null }
+/** Revisies eerst, daarna pas de planning: zo is de getoonde planning nooit ouder dan een revisie die als bekeken wordt gemeld. */
+async function laadRevisies(medewerkerId: string, van: string, tot: string, metGezien: boolean): Promise<{ revisies: Revisies; gezien: GezienRevisies }> {
+  const [rev, gez] = await Promise.all([
+    supabase.from("planning_revisies").select("datum, revisie, soort, gewijzigd_op").eq("medewerker_id", medewerkerId).gte("datum", van).lte("datum", tot),
+    metGezien ? supabase.from("planning_gezien").select("datum, revisie").eq("medewerker_id", medewerkerId).gte("datum", van).lte("datum", tot) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (rev.error) throw rev.error;
+  if (gez.error) throw gez.error;
+  const revisies: Revisies = {};
+  (rev.data ?? []).forEach((r) => { revisies[r.datum] = { revisie: Number(r.revisie), soort: r.soort === "vervallen" ? "vervallen" : "gewijzigd", gewijzigd_op: r.gewijzigd_op }; });
+  const gezien: GezienRevisies = {};
+  ((gez.data ?? []) as { datum: string; revisie: number }[]).forEach((g) => { gezien[g.datum] = Number(g.revisie); });
+  return { revisies, gezien };
+}
 
-/** Eigen gepubliceerde planning (tabel planning, nooit concepten) met lokale cache voor offline gebruik. */
+/**
+ * Eigen gepubliceerde planning (tabel planning, nooit concepten), altijd eerst van de server.
+ * Lukt dat niet, dan de eigen offline-voorraad van dit account, duidelijk gemarkeerd als offline of mislukt.
+ */
 export function useMijnPlanning(van: string, tot: string) {
   const { user } = useAuth();
+  const { profileId } = useProfile();
   const doel = useDoelMedewerker();
   const ander = doel.isAnder ? doel.id : null;
-  const key = `${CACHE_PREFIX}${user?.id}_${ander ?? "zelf"}_${van}_${tot}`;
+  const medewerker = ander ?? profileId ?? null;
   return useQuery<MijnPlanningResultaat>({
-    queryKey: ["mijn-planning", user?.id, ander, van, tot],
+    queryKey: ["mijn-planning", user?.id, ander, van, tot, medewerker],
     enabled: !!user && !doel.zonderPloeg,
     networkMode: "always",
     retry: (n) => navigator.onLine && n < 2,
     queryFn: async () => {
+      const sleutel = cacheSleutel(user!.id, ander);
       try {
         if (!navigator.onLine) throw new Error("offline");
+        const { revisies, gezien } = medewerker ? await laadRevisies(medewerker, van, tot, !ander) : { revisies: {}, gezien: {} };
         let regels: MijnPlanningRegel[];
         if (ander) regels = await laadPloegPlanning(ander, van, tot);
         else {
@@ -95,14 +128,13 @@ export function useMijnPlanning(van: string, tot: string) {
           regels = (data ?? []) as unknown as MijnPlanningRegel[];
         }
         const nu = Date.now();
-        try { localStorage.setItem(key, JSON.stringify({ regels, t: nu })); } catch { /* opslag vol */ }
-        return { regels, offline: false, bijgewerktOp: nu };
+        bewaarPlanning(sleutel, van, tot, regels, revisies, gezien, nu, vandaagNL());
+        // Alleen een geslaagde sync van de eigen planning telt voor het overzicht van kantoor.
+        if (!ander) meldAppStatus(user!.id, nu);
+        return { regels, revisies, gezien, offline: false, fout: false, bijgewerktOp: nu };
       } catch (e) {
-        const raw = localStorage.getItem(key);
-        if (raw && !navigator.onLine) {
-          const c = JSON.parse(raw);
-          return { regels: c.regels, offline: true, bijgewerktOp: c.t };
-        }
+        const voorraad = leesPlanning(sleutel, van, tot);
+        if (voorraad) return { ...voorraad, offline: !navigator.onLine, fout: navigator.onLine };
         throw e;
       }
     },
@@ -166,26 +198,61 @@ export function useGelezenStatus() {
   return { ...q, markeerAlles };
 }
 
+export type GezienUitkomst = "ok" | "nieuwer" | "fout";
+
 /**
- * Bekeken planningswijzigingen op dit toestel, per account, dag en wijzigingsversie.
- * Schrijft alleen lokaal; de gelezen-status bij de server blijft zoals die is.
+ * Meldt bij de server dat je een eigen dag hebt geopend, voor precies de versie die je zag.
+ * Alleen aanroepen na het openen van de dag door de gebruiker, nooit bij ophalen op de achtergrond.
  */
-export function useGezienWijzigingen() {
+export function usePlanningGezien() {
   const { user } = useAuth();
-  const { profileId } = useProfile();
-  const sleutel = user?.id && profileId ? gezienSleutel(user.id, profileId) : null;
-  const [stand, setStand] = useState<{ sleutel: string | null; gezien: Gezien }>(() => ({ sleutel, gezien: sleutel ? leesGezien(sleutel) : {} }));
-  useEffect(() => {
-    setStand((s) => (s.sleutel === sleutel ? s : { sleutel, gezien: sleutel ? leesGezien(sleutel) : {} }));
-  }, [sleutel]);
-  // Na een accountwissel nooit de markeringen van het vorige account gebruiken.
-  const gezien = stand.sleutel === sleutel ? stand.gezien : {};
-  const markeer = useCallback((dag: string, versie: string) => {
-    if (!sleutel) return;
-    const nu = bewaarGezien(sleutel, { ...leesGezien(sleutel), [dag]: versie }, vandaagNL());
-    setStand({ sleutel, gezien: nu });
-  }, [sleutel]);
-  return { gezien, markeer };
+  const qc = useQueryClient();
+  const actueel = useRef<string | null>(null);
+  actueel.current = user?.id ?? null;
+
+  const markeerDag = useCallback(async (dag: string, revisie: number): Promise<GezienUitkomst> => {
+    const uid = user?.id;
+    if (!uid || !navigator.onLine) return "fout";
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase.rpc as any)("planning_dag_gezien_v1", { _datum: dag, _revisie: revisie });
+      // Intussen een ander account: niets van dit antwoord gebruiken.
+      if (actueel.current !== uid) return "fout";
+      if (error) return "fout";
+      if (data?.ok !== true) {
+        // Er is een nieuwere versie: de dag blijft ongezien en de planning wordt opnieuw opgehaald.
+        void qc.invalidateQueries({ queryKey: ["mijn-planning", uid, null] });
+        return "nieuwer";
+      }
+      qc.setQueriesData<MijnPlanningResultaat>({ queryKey: ["mijn-planning", uid, null] }, (oud) =>
+        (oud && (oud.gezien[dag] ?? 0) < revisie ? { ...oud, gezien: { ...oud.gezien, [dag]: revisie } } : oud));
+      void qc.invalidateQueries({ queryKey: ["planning-gelezen"] });
+      return "ok";
+    } catch { return "fout"; }
+  }, [user?.id, qc]);
+
+  /** Hoogste revisie van je hele planning op dit moment: wat daarna wijzigt blijft ongelezen. */
+  const hoogsteRevisie = useCallback(async (medewerkerId: string): Promise<number | null> => {
+    const { data, error } = await supabase.from("planning_revisies").select("revisie").eq("medewerker_id", medewerkerId).order("revisie", { ascending: false }).limit(1);
+    if (error) throw error;
+    return data?.[0] ? Number(data[0].revisie) : null;
+  }, []);
+
+  /** Bewuste keuze "alles gelezen", begrensd op de versie die bij het vragen bekend was. */
+  const markeerAlles = useCallback(async (totRevisie: number): Promise<{ ok: boolean; open: number }> => {
+    const uid = user?.id;
+    if (!uid || !navigator.onLine) return { ok: false, open: 0 };
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase.rpc as any)("planning_alles_gezien_v1", { _tot_revisie: totRevisie });
+      if (error || actueel.current !== uid || data?.ok !== true) return { ok: false, open: 0 };
+      await qc.invalidateQueries({ queryKey: ["mijn-planning", uid, null] });
+      void qc.invalidateQueries({ queryKey: ["planning-gelezen"] });
+      return { ok: true, open: Number(data.open ?? 0) };
+    } catch { return { ok: false, open: 0 }; }
+  }, [user?.id, qc]);
+
+  return { markeerDag, markeerAlles, hoogsteRevisie };
 }
 
 export function useCollegaNamen(ids: string[]) {

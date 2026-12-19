@@ -18,7 +18,8 @@ import { formatDatum } from "@/lib/formatting";
 import {
   aandachtTitel, certificatenSamenvatting, initialenVan, ontbrekendeNamen, ontbrekendeVelden, type GegevenVeld,
 } from "@/lib/profielGegevens";
-import { MonteurShell, VersieRegel } from "@/components/monteur/MonteurShell";
+import { MonteurShell } from "@/components/monteur/MonteurShell";
+import { AppVersieBlok } from "@/components/AppVersieBlok";
 import { Groep, Rij, Pil, Laden } from "@/components/monteur/MonteurUI";
 import { GegevenSheet } from "@/components/monteur/profiel/GegevenSheet";
 import { ZzpSheet } from "@/components/monteur/profiel/ZzpSheet";
@@ -300,7 +301,7 @@ export default function MonteurProfiel() {
       {blad?.soort === "zzp" && (
         <ZzpSheet titel={zzpTitel} waarden={profiel} onOpslaan={async (patch) => (await bewaar(patch)).ok} onClose={() => setBlad(null)} />
       )}
-      <div className="pt-5"><VersieRegel /></div>
+      <div className="pt-5"><AppVersieBlok donker /></div>
 
       <BottomSheet open={blad?.soort === "vrijedagen"} onClose={() => setBlad(null)} className="monteur-dark" ariaLabel="Vaste vrije dagen" topRadius={24}>
         <div className="flex flex-col gap-3 pb-2">

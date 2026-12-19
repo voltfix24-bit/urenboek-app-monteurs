@@ -1527,6 +1527,53 @@ export type Database = {
           },
         ]
       }
+      medewerker_app_status: {
+        Row: {
+          app_versie: string | null
+          medewerker_id: string
+          planning_sync_op: string | null
+          updated_at: string
+          versie_gemeld_op: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app_versie?: string | null
+          medewerker_id: string
+          planning_sync_op?: string | null
+          updated_at?: string
+          versie_gemeld_op?: string | null
+        }
+        Update: {
+          app_versie?: string | null
+          medewerker_id?: string
+          planning_sync_op?: string | null
+          updated_at?: string
+          versie_gemeld_op?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medewerker_app_status_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: true
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medewerker_app_status_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medewerker_app_status_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       medewerker_meldingen_log: {
         Row: {
           created_at: string
@@ -2132,6 +2179,100 @@ export type Database = {
             foreignKeyName: "planning_gelezen_medewerker_id_fkey"
             columns: ["medewerker_id"]
             isOneToOne: true
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      planning_gezien: {
+        Row: {
+          datum: string
+          gezien_op: string
+          medewerker_id: string
+          revisie: number
+        }
+        ComputedFields: never
+        Insert: {
+          datum: string
+          gezien_op?: string
+          medewerker_id: string
+          revisie: number
+        }
+        Update: {
+          datum?: string
+          gezien_op?: string
+          medewerker_id?: string
+          revisie?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planning_gezien_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planning_gezien_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planning_gezien_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      planning_revisies: {
+        Row: {
+          datum: string
+          gewijzigd_op: string
+          medewerker_id: string
+          revisie: number
+          soort: string
+          txid: number
+        }
+        ComputedFields: never
+        Insert: {
+          datum: string
+          gewijzigd_op?: string
+          medewerker_id: string
+          revisie: number
+          soort: string
+          txid: number
+        }
+        Update: {
+          datum?: string
+          gewijzigd_op?: string
+          medewerker_id?: string
+          revisie?: number
+          soort?: string
+          txid?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planning_revisies_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planning_revisies_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planning_revisies_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
             referencedRelation: "profiles_public"
             referencedColumns: ["id"]
           },
@@ -4307,6 +4448,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      get_app_status_overzicht_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          app_versie: string
+          laatst_gezien_op: string
+          laatste_wijziging_op: string
+          medewerker_id: string
+          planning_sync_op: string
+          versie_gemeld_op: string
+          wijzigingen_open: number
+          wijzigingen_totaal: number
+        }[]
+      }
       get_mijn_planning_v1: {
         Args: { _tot: string; _van: string }
         Returns: {
@@ -4476,6 +4630,10 @@ export type Database = {
         }
         Returns: Json
       }
+      meld_app_status_v1: {
+        Args: { _planning_gesynct: boolean; _versie: string }
+        Returns: undefined
+      }
       next_contract_nummer: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4494,6 +4652,15 @@ export type Database = {
           uren_totaal: number
         }[]
       }
+      planning_alles_gezien_v1: {
+        Args: { _tot_revisie: number }
+        Returns: Json
+      }
+      planning_dag_gezien_v1: {
+        Args: { _datum: string; _revisie: number }
+        Returns: Json
+      }
+      planning_gelezen_bijwerken: { Args: { _mid: string }; Returns: undefined }
       publiceer_planning: {
         Args: { p_tot: string; p_van: string }
         Returns: Json

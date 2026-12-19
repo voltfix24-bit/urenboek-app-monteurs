@@ -1,3 +1,5 @@
+import { heeftOpenInvoer } from "@/lib/veiligMoment";
+
 const RELOAD_GUARD_KEY = "terrevolt_chunk_reload_at";
 const RELOAD_COOLDOWN_MS = 30_000;
 
@@ -51,6 +53,8 @@ export function tryAutoRecoverChunkError(
   },
 ): boolean {
   if (!isChunkLoadError(error)) return false;
+  // Nooit vanzelf herladen terwijl er invoer of een venster open staat.
+  if (heeftOpenInvoer()) return false;
   try {
     const last = Number(sessionStorage.getItem(RELOAD_GUARD_KEY) || "0");
     if (last > 0 && now - last < RELOAD_COOLDOWN_MS) {

@@ -19,6 +19,7 @@ import { PageShell } from "@/components/PageShell";
 import { MedewerkerKaart, roleLabels, type Employee } from "@/components/medewerkers/MedewerkerKaart";
 import { MedewerkerDetail } from "@/components/medewerkers/MedewerkerDetail";
 import { NieuweGebruikerForm } from "@/components/medewerkers/NieuweGebruikerForm";
+import { AppStatusOverzicht } from "@/components/medewerkers/AppStatusOverzicht";
 import { ListSkeleton, MedewerkerSkeleton } from "@/components/ui/Skeletons";
 import { EmptyState } from "@/components/ui/EmptyState";
 import MedewerkersDesktop from "@/components/medewerkers/desktop/MedewerkersDesktop";
@@ -324,6 +325,8 @@ export default function Medewerkers() {
               </button>
             ))}
           </div>
+
+          <AppStatusOverzicht medewerkers={employees.map((e) => ({ id: e.id, naam: e.full_name }))} />
 
           {/* ADD FORM */}
           {showAdd && (

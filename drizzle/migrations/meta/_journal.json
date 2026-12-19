@@ -176,6 +176,20 @@
       "when": 1797703513822,
       "tag": "0024_stukwerk_po_stap_en_eigen_prijslijst",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797710312099,
+      "tag": "0025_planning_revisies_gezien_app_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797711771857,
+      "tag": "0026_planning_revisies_lezen_voor_live_signaal",
+      "breakpoints": true
     }
   ]
 }

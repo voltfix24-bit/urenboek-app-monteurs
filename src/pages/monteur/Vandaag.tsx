@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addDays, format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { Navigation, Phone, ShieldCheck, MessageCircle, Clock, CheckCircle2, XCircle, Send, PencilLine, WifiOff, Wrench, CalendarDays, AlertTriangle, Package } from "lucide-react";
+import { Navigation, Phone, ShieldCheck, MessageCircle, Clock, CheckCircle2, XCircle, Send, PencilLine, Wrench, CalendarDays, AlertTriangle, Package } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,12 +10,15 @@ import { useProfile } from "@/hooks/useProfile";
 import { MonteurShell, OpdrachtgeverPunt } from "@/components/monteur/MonteurShell";
 import { Groep, Rij, Pil, Initialen } from "@/components/monteur/MonteurUI";
 import { UrenBoekenSheet, geplandeUren } from "@/components/monteur/UrenBoekenSheet";
-import { useCollegaNamen, useGelezenStatus, useGezienWijzigingen, useMijnBoekingen, useMijnPlanning } from "@/hooks/useMonteurData";
-import { dagVersies, ongezienDagen } from "@/lib/planningGezien";
+import { useCollegaNamen, useMijnBoekingen, useMijnPlanning } from "@/hooks/useMonteurData";
+import { isOngezien, ongezieneDagen, wijzigingLabel } from "@/lib/planningRevisies";
+import { SyncBalk } from "@/components/monteur/SyncBalk";
+import { useVerversen } from "@/hooks/useSync";
+import { vandaagNL } from "@/lib/datumNL";
 import { useMijnStukwerk } from "@/hooks/useStukwerk";
 import { doorgeefPad } from "@/components/monteur/StukwerkKlusKaart";
 import { blokStatus } from "@/lib/stukwerk/regels";
-import { fmtDuur, gewijzigdeDagen, groepeerPerLocatie, heeftNogTeBoekenKlussen, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, urenVandaagStatus, type LocatieGroep } from "@/lib/monteurView";
+import { fmtDuur, groepeerPerLocatie, heeftNogTeBoekenKlussen, hhmm, kaartenUrl, locatieVan, opdrachtgeverKleur, urenVandaagStatus, type LocatieGroep } from "@/lib/monteurView";
 
 const dagLabel = (d: string, patroon = "EEE d MMM") => format(new Date(d + "T12:00:00"), patroon, { locale: nl });
 
@@ -112,22 +115,19 @@ export default function Vandaag() {
   const nu = new Date();
   const vandaag = format(nu, "yyyy-MM-dd");
   const morgen = format(addDays(nu, 1), "yyyy-MM-dd");
-  const { data, isLoading, isError, refetch } = useMijnPlanning(vandaag, morgen);
+  const { data, isLoading, isError, isFetching, refetch } = useMijnPlanning(vandaag, morgen);
+  const ververs = useVerversen();
   const { data: boekingen = [] } = useMijnBoekingen(vandaag, vandaag);
-  const gelezen = useGelezenStatus();
   // Ruimer dan vandaag en morgen, zodat een blok compleet is en naar de juiste laatste dag wijst.
   const { data: stukwerk = [], isError: stukFout } = useMijnStukwerk(format(addDays(nu, -31), "yyyy-MM-dd"), format(addDays(nu, 31), "yyyy-MM-dd"));
   const stukIds = useMemo(() => new Set(stukwerk.map((s) => s.planning_id)), [stukwerk]);
   const [sheet, setSheet] = useState(false);
   const [lmra, setLmra] = useState(false);
   const { data: vooruit } = useMijnPlanning(vandaag, format(addDays(nu, 31), "yyyy-MM-dd"));
-  // Dagen die je op dit toestel al hebt geopend tellen niet meer mee; hier wordt niets gemarkeerd.
-  const bekeken = useGezienWijzigingen();
-  const gewijzigd = useMemo(() => {
-    const rs = vooruit?.regels ?? [];
-    const volgensServer = gewijzigdeDagen(rs, gelezen.data?.gelezen_op ?? null, gelezen.data?.laatst_gepubliceerd_op ?? null);
-    return [...ongezienDagen(volgensServer, dagVersies(rs), bekeken.gezien)].sort()[0] ?? null;
-  }, [vooruit, gelezen.data, bekeken.gezien]);
+  // Wijzigingen in de gepubliceerde planning die je nog niet hebt geopend; hier wordt niets als bekeken gemeld.
+  const ongezien = useMemo(() => ongezieneDagen(vooruit?.revisies ?? {}, vooruit?.gezien ?? {}, vandaagNL()), [vooruit]);
+  const gewijzigd = ongezien[0] ?? null;
+  const vandaagVervallen = data?.revisies?.[vandaag]?.soort === "vervallen" && isOngezien(vandaag, data.revisies, data.gezien ?? {});
 
   const regels = data?.regels ?? [];
   const vandaagGroepen = groepeerPerLocatie(regels.filter((r) => r.datum === vandaag));
@@ -157,27 +157,23 @@ export default function Vandaag() {
   const toonMorgenBoven = naDrie && morgenGroepen.length > 0;
 
   return (
-    <MonteurShell titel={titel}>
+    <MonteurShell titel={titel} opVerversen={ververs}>
       {gewijzigd && (
         <button type="button" onClick={() => navigate(`/planning?dag=${gewijzigd}`)} className="w-full flex items-center gap-3 rounded-2xl px-4 mb-4"
           style={{ minHeight: 58, background: "rgba(245,180,0,0.12)", border: "1px solid rgba(245,180,0,0.45)" }}>
           <AlertTriangle size={20} strokeWidth={2} color="#F5B400" />
-          <span className="flex-1 text-left" style={{ fontSize: 15 }}><span className="capitalize">{dagLabel(gewijzigd)}</span>: planning gewijzigd</span>
+          <span className="flex-1 text-left" style={{ fontSize: 15 }}><span className="capitalize">{dagLabel(gewijzigd)}</span>: {wijzigingLabel(vooruit?.revisies[gewijzigd])}{ongezien.length > 1 ? ` · en nog ${ongezien.length - 1} ${ongezien.length === 2 ? "dag" : "dagen"}` : ""}</span>
           <span style={{ fontSize: 15, color: "#F5B400", fontWeight: 500 }}>Bekijk</span>
         </button>
       )}
-      {data?.offline && (
-        <p className="flex items-center gap-1.5 mb-2 md-num" style={{ fontSize: 13, color: "#9DB8D6" }}>
-          <WifiOff size={14} strokeWidth={2} /> Offline · bijgewerkt {data.bijgewerktOp ? format(data.bijgewerktOp, "HH:mm") : "–"}
-        </p>
-      )}
+      <SyncBalk bijgewerktOp={data?.bijgewerktOp ?? null} offline={!!data?.offline} fout={!!data?.fout || isError} bezig={isFetching} />
 
       {isLoading ? <div className="md-groep mb-3" style={{ minHeight: 260 }} aria-busy="true" /> : isError ? (
         <div className="md-groep p-4 mb-3"><p style={{ fontSize: 15 }}>Je planning kon niet worden geladen. Controleer je verbinding.</p><button className="md-btn-sec mt-3" onClick={() => refetch()}>Opnieuw proberen</button></div>
       ) : toonMorgenBoven ? (
         morgenGroepen.map((g, i) => <LocatieHoofdblok key={g.sleutel} groep={g} stukwerkIds={stukIds} label={i === 0 ? `Morgen · ${dagLabel(morgen)}` : undefined} />)
       ) : vandaagGroepen.length === 0 ? (
-        <div className="md-groep p-4 mb-3"><p style={{ fontSize: 13, color: "#9DB8D6" }}>Vandaag</p><p style={{ fontSize: 20, fontWeight: 500 }}>Niets gepland</p></div>
+        <div className="md-groep p-4 mb-3"><p style={{ fontSize: 13, color: "#9DB8D6" }}>Vandaag</p><p style={{ fontSize: 20, fontWeight: 500 }}>{vandaagVervallen ? "Vervallen: je staat vandaag niet meer ingepland" : "Niets gepland"}</p></div>
       ) : vandaagGroepen.map((g) => <LocatieHoofdblok key={g.sleutel} groep={g} stukwerkIds={stukIds} />)}
 
       {vandaagGroepen.length > 0 && (

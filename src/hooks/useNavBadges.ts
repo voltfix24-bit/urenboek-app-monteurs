@@ -1,3 +1,4 @@
+import { useBijVerversen } from "@/hooks/useSync";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -84,10 +85,8 @@ export function NavBadgesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { fetchBadges(); }, [fetchBadges]);
 
-  useEffect(() => {
-    const interval = setInterval(fetchBadges, 60_000);
-    return () => clearInterval(interval);
-  }, [fetchBadges]);
+  // Geen eigen timer: de tellers lopen mee met de centrale verversing (alleen zolang de app zichtbaar is).
+  useBijVerversen(fetchBadges);
 
   const instanceId = useRef(`${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 

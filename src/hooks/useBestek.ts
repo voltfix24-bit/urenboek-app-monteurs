@@ -79,7 +79,7 @@ export function useMijnBedragen(van: string, tot: string, enabled: boolean) {
 export const laadMijnPrijslijst = async (): Promise<PrijslijstRij[]> =>
   ((await rpc<any[]>("stukwerk_mijn_prijslijst_v1")) ?? []).map((r) => ({ opdrachtgever_id: r.opdrachtgever_id, code: r.code, omschrijving: r.omschrijving, eenheid: r.eenheid, volgorde: Number(r.volgorde), tarief: getal(r.tarief), geldig_vanaf: r.geldig_vanaf ?? null }));
 
-/** Staat de lijst open, dan vraagt het scherm haar elke minuut opnieuw: na intrekken geeft de server niets meer terug. */
+/** Staat de lijst open, dan vraagt het scherm haar elke minuut opnieuw (alleen zolang de app zichtbaar is), ook met een venster open: na intrekken geeft de server niets meer terug. */
 export function useMijnPrijslijst(enabled: boolean) {
   const { user } = useAuth();
   return useQuery<PrijslijstRij[]>({ queryKey: ["mijn-prijslijst", user?.id ?? null], enabled: enabled && !!user, ...VERS, queryFn: laadMijnPrijslijst, refetchInterval: 60_000 });

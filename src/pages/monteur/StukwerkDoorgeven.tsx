@@ -1,5 +1,6 @@
 import { foutTekst } from "@/lib/foutmelding";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNietHerladen } from "@/hooks/useNietHerladen";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { addDays, format, parseISO } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -15,7 +16,7 @@ import { afgehandeld, blokStatus, doorgeefHints, effectiefPlan, maakLijnen, meld
 import { statusRegels } from "@/lib/stukwerk/statusTekst";
 import { geldigeDatum } from "@/lib/datumNL";
 import { klusPad, klusTerugPad, leesPlanningContext } from "@/lib/monteurNavigatie";
-import { BestekKlus } from "@/components/monteur/BestekKlus";
+import { BestekKlus, type InvoerStand } from "@/components/monteur/BestekKlus";
 import { useBestekcodes, useMijnBestek, useMijnPrijsstatus, useMijnWeekstaten } from "@/hooks/useBestek";
 import { weekStartVan } from "@/lib/stukwerk/weekproductie";
 
@@ -69,6 +70,22 @@ export default function StukwerkDoorgeven() {
   const [wijzigen, setWijzigen] = useState(false);
   const [alsnog, setAlsnog] = useState("");
 
+  // Invoer die nog niet is doorgegeven: de app herlaadt dan niet vanzelf en ververst dit scherm niet op de achtergrond.
+  useNietHerladen(uitkomst !== null || wijzigen || alsnog.trim().length > 0, "stukwerkinvoer");
+  // Het bestekformulier blijft staan zolang er niet-opgeslagen invoer in staat; na opslaan volgt het de nieuwe gegevens.
+  const [vast, setVast] = useState<number | null>(null);
+  const [naOpslaan, setNaOpslaan] = useState<number | null>(null);
+  const opgehaald = useRef(0);
+  opgehaald.current = bestek.dataUpdatedAt;
+  const bijInvoerStand = useCallback((stand: InvoerStand) => {
+    if (stand === "schoon") { setVast(null); setNaOpslaan(null); return; }
+    setVast((v) => v ?? opgehaald.current);
+    if (stand === "opgeslagen") setNaOpslaan(opgehaald.current);
+  }, []);
+  useEffect(() => {
+    if (naOpslaan !== null && bestek.dataUpdatedAt !== naOpslaan) { setVast(null); setNaOpslaan(null); }
+  }, [naOpslaan, bestek.dataUpdatedAt]);
+
   const gepland = useMemo(() => (rij ? effectiefPlan(rij) : null), [rij]);
   const geplandItems = gepland?.items ?? [];
   const lijnen = useMemo(() => maakLijnen(geplandItems.map((i) => ({ type: i.type, aantal: i.aantal })), uitkomst === "plan" ? {} : act), [geplandItems, act, uitkomst]);
@@ -92,7 +109,7 @@ export default function StukwerkDoorgeven() {
   if (bestek.isError || (bestekRegels.length > 0 && (codes.isError || weekstaten.isError))) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep p-4"><p style={{ fontSize: 15 }}>De klus kon niet worden geladen. Controleer je verbinding.</p><button type="button" className="md-btn-sec w-full mt-3" onClick={() => { bestek.refetch(); codes.refetch(); weekstaten.refetch(); }}>Opnieuw proberen</button></div></Scherm>;
   if (bestekRegels.length > 0) {
     const og = bestekRegels[0].opdrachtgever_id;
-    return <BestekKlus key={`${planningId}-${bestek.dataUpdatedAt}`} planningId={planningId} datum={datum} regels={bestekRegels} codes={(codes.data ?? []).filter((c) => c.opdrachtgever_id === og)}
+    return <BestekKlus key={`${planningId}-${vast ?? bestek.dataUpdatedAt}`} onStand={bijInvoerStand} planningId={planningId} datum={datum} regels={bestekRegels} codes={(codes.data ?? []).filter((c) => c.opdrachtgever_id === og)}
       weekstaat={(weekstaten.data ?? []).find((w) => w.opdrachtgever_id === og) ?? null} sub={sub} terug={terug} opdrachtgever={regel?.opdrachtgever_naam ?? "de opdrachtgever"} prijzenVrij={(prijsstatus.data ?? []).includes(og)} />;
   }
   if (stuk.isError || meldingen.isError) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep p-4"><p style={{ fontSize: 15 }}>De klus kon niet worden geladen. Controleer je verbinding.</p><button className="md-btn-sec mt-3" onClick={() => { stuk.refetch(); meldingen.refetch(); }}>Opnieuw proberen</button></div></Scherm>;

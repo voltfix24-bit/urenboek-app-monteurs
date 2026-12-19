@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNietHerladen } from "@/hooks/useNietHerladen";
 import { format, parseISO } from "date-fns";
 import { nl } from "date-fns/locale";
 import { Camera, Trash2 } from "lucide-react";
@@ -42,8 +43,12 @@ const nieuwePost = (r: BestekRegel, c: Bestekcode | undefined): InvoerPost => ({
 });
 
 /** Eén invoer per klus: per geplande bestekpost het werkelijke aantal (ook nul), plus extra posten, reden, afwijking, melding en foto. */
-export function BestekKlus({ planningId, datum, regels, codes, weekstaat, sub, terug, opdrachtgever, prijzenVrij }: {
+export type InvoerStand = "schoon" | "vuil" | "opgeslagen";
+
+export function BestekKlus({ planningId, datum, regels, codes, weekstaat, sub, terug, opdrachtgever, prijzenVrij, onStand }: {
   planningId: string; datum: string; regels: BestekRegel[]; codes: Bestekcode[]; weekstaat: Weekstaat | null; sub: string; terug: string; opdrachtgever: string; prijzenVrij: boolean;
+  /** Meldt of er niet-opgeslagen invoer is, zodat verversen op de achtergrond het formulier niet leegmaakt. */
+  onStand?: (stand: InvoerStand) => void;
 }) {
   const { profileId } = useProfile();
   const perCode = useMemo(() => new Map(codes.map((c) => [c.code, c])), [codes]);
@@ -56,9 +61,18 @@ export function BestekKlus({ planningId, datum, regels, codes, weekstaat, sub, t
   const [gemeld, setGemeld] = useState<boolean | null>(regels.find((r) => r.meerwerk_gemeld !== null)?.meerwerk_gemeld ?? null);
   const [bijWie, setBijWie] = useState(regels.find((r) => r.meerwerk_gemeld_bij)?.meerwerk_gemeld_bij ?? "");
   const [extraCode, setExtraCode] = useState("");
+  // Niet-opgeslagen invoer: zolang die er is herlaadt de app niet en blijft dit formulier staan bij verversen.
+  const [opgeslagen, setOpgeslagen] = useState(false);
+  const handtekening = JSON.stringify([posten, gemeld, bijWie]);
+  const begin = useRef(handtekening);
+  const invoerStand: InvoerStand = opgeslagen ? "opgeslagen" : handtekening !== begin.current ? "vuil" : "schoon";
+  const meldStand = useRef(onStand);
+  meldStand.current = onStand;
+  useEffect(() => { meldStand.current?.(invoerStand); }, [invoerStand]);
   const [bezigFoto, setBezigFoto] = useState<number | null>(null);
   const fotoInvoer = useRef<HTMLInputElement>(null);
   const fotoVoor = useRef<number | null>(null);
+  useNietHerladen(invoerStand === "vuil" || bezigFoto !== null, "bestekinvoer");
 
   const toekomst = datum > format(new Date(), "yyyy-MM-dd");
   const vast = klusAfgehandeld(regels) || weekVergrendeld(weekstaat);
@@ -81,7 +95,7 @@ export function BestekKlus({ planningId, datum, regels, codes, weekstaat, sub, t
     try { window.open(await fotoLink(pad), "_blank", "noopener,noreferrer"); } catch (e) { toast.error(foutTekst(e, "De foto kon niet worden geopend.")); }
   };
   const opslaan = () => invullen.mutate({ planningId, regels: naarServerRegels(posten), gemeld: meer ? gemeld : null, bijWie: meer && gemeld ? bijWie.trim() : "" }, {
-    onSuccess: () => toast.success("Aantallen opgeslagen"),
+    onSuccess: () => { setOpgeslagen(true); toast.success("Aantallen opgeslagen"); },
     onError: (e) => toast.error(foutTekst(e, "Opslaan lukte niet. Je invoer staat er nog; probeer het opnieuw.")),
   });
 

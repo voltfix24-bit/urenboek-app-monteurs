@@ -1,17 +1,20 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import { tryAutoRecoverChunkError } from "./lib/chunkRecovery";
+import { isChunkLoadError, tryAutoRecoverChunkError } from "./lib/chunkRecovery";
+import { heeftOpenInvoer } from "./lib/veiligMoment";
+import { appUpdate } from "./lib/appUpdateApp";
 
-// Herstel automatisch bij een verouderde PWA-/chunk-versie na een update
+// Herstel automatisch bij een verouderde PWA-/chunk-versie na een update,
+// maar herlaad nooit vanzelf terwijl er invoer of een venster open staat: dan kiest de gebruiker zelf.
 window.addEventListener("vite:preloadError", (event) => {
   const preloadEvent = event as Event & { payload?: unknown };
-  const recovered = tryAutoRecoverChunkError(
-    preloadEvent.payload ?? new Error("Failed to fetch dynamically imported module"),
-  );
-  if (recovered) {
-    event.preventDefault();
+  const fout = preloadEvent.payload ?? new Error("Failed to fetch dynamically imported module");
+  if (isChunkLoadError(fout) && heeftOpenInvoer()) {
+    appUpdate.meldHerladenNodig();
+    return;
   }
+  if (tryAutoRecoverChunkError(fout)) event.preventDefault();
 });
 
 // Theme initialization — ondersteunt: "dark" (default), "emerald" (licht), "system"
@@ -24,23 +27,7 @@ else if (saved === "system") themeToApply = prefersDark ? "dark" : "emerald";
 else themeToApply = "emerald";
 document.documentElement.dataset.theme = themeToApply;
 
-// PWA: prevent service worker issues in preview/iframe
-const isInIframe = (() => {
-  try {
-    return window.self !== window.top;
-  } catch (e) {
-    return true;
-  }
-})();
-
-const isPreviewHost =
-  window.location.hostname.includes("id-preview--") ||
-  window.location.hostname.includes("lovableproject.com");
-
-if (isPreviewHost || isInIframe) {
-  navigator.serviceWorker?.getRegistrations().then((registrations) => {
-    registrations.forEach((r) => r.unregister());
-  });
-}
+// De service worker wordt alleen geregistreerd door de update-beheerder (src/lib/appUpdate.ts),
+// die hem in voorvertoning, ontwikkeling en iframes juist weghaalt.
 
 createRoot(document.getElementById("root")!).render(<App />);
