@@ -17,6 +17,7 @@ import { genereerAanwijsbrievenPdf } from "@/lib/aanwijsbrievenPdf";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { DetacheringenKaart, TariefKaart } from "./DetacheringenKaart";
+import { StukwerkContractBlok } from "@/components/stukwerk/StukwerkContractBlok";
 
 const DAGEN = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
 
@@ -335,6 +336,7 @@ function TabOverzicht({ emp, issues, setTab, onTogglePlanbaar, detacheringen, op
         verkooptarieven={verkooptarieven}
         onRefresh={onRefresh}
       />
+      <StukwerkContractBlok medewerkerId={emp.id} />
     </div>
   );
 }

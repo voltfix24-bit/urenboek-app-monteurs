@@ -78,6 +78,9 @@ export interface KantoorKlus {
   sleutel: string; planning_id: string | null; datum: string; medewerker_id: string; medewerker_naam: string;
   project_id: string; project_naam: string; locatie: string | null; activiteit: string | null;
   rij: StukwerkRij | null; melding: Melding | null;
+  /** Kantoor heeft bestekposten bij deze klus gepland: hij telt dan niet meer per type. */
+  bestek?: boolean;
+  opdrachtgever_id?: string | null;
 }
 
 /** Leest (alleen voor managers) de stukwerkklussen in de periode met hun melding. Schrijft niets. */
@@ -108,18 +111,22 @@ export async function laadStukwerkKantoor(van: string, tot: string): Promise<Kan
         ? await supabase.from("stukwerk_gepland_correcties").select("planning_id, type, aantal").in("planning_id", rijen.map((r) => r.id))
         : { data: [], error: null };
       if (cor.error) throw cor.error;
+      // Mislukt dit, dan liever een foutmelding dan een klus die twee keer telt.
+      const bs = rijen.length ? await (supabase as any).from("stukwerk_bestek_regels").select("planning_id").in("planning_id", rijen.map((r) => r.id)) : { data: [], error: null };
+      if (bs.error) throw bs.error;
+      const metBestek = new Set<string>(((bs.data ?? []) as { planning_id: string }[]).map((b) => b.planning_id));
       const meldingen = (ml.data ?? []) as unknown as Melding[];
       const perPlanning = new Map(meldingen.filter((m) => m.planning_id).map((m) => [m.planning_id!, m]));
       const info = (projectId: string) => {
         const p = projecten.get(projectId) ?? {};
-        return { project_naam: p.naam ?? "Onbekend", locatie: locatieVan({ werklocatie: null, straat: p.straat, postcode: p.postcode, stad: p.stad, adres: p.adres }) };
+        return { project_naam: p.naam ?? "Onbekend", opdrachtgever_id: (p.opdrachtgever_id ?? null) as string | null, locatie: locatieVan({ werklocatie: null, straat: p.straat, postcode: p.postcode, stad: p.stad, adres: p.adres }) };
       };
       const klussen: KantoorKlus[] = rijen.map((r) => ({
         sleutel: r.id, planning_id: r.id, datum: r.datum, medewerker_id: r.medewerker_id, medewerker_naam: naam.get(r.medewerker_id) ?? "Onbekend",
         project_id: r.project_id, ...info(r.project_id), activiteit: r.activiteit,
         rij: { planning_id: r.id, datum: r.datum, project_id: r.project_id, medewerker_id: r.medewerker_id, activiteit: r.activiteit, notitie: r.notitie,
           correcties: ((cor.data ?? []) as { planning_id: string; type: StukType; aantal: number }[]).filter((c) => c.planning_id === r.id) },
-        melding: perPlanning.get(r.id) ?? null,
+        melding: perPlanning.get(r.id) ?? null, bestek: metBestek.has(r.id),
       }));
       // Meldingen waarvan de planning inmiddels is verwijderd blijven zichtbaar.
       // Ook als de planning nog wel bestaat maar is ingetrokken; meldingen buiten het stukwerkfilter blijven weg, zoals voorheen.

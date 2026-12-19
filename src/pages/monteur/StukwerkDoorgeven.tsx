@@ -15,6 +15,9 @@ import { afgehandeld, blokStatus, doorgeefHints, effectiefPlan, maakLijnen, meld
 import { statusRegels } from "@/lib/stukwerk/statusTekst";
 import { geldigeDatum } from "@/lib/datumNL";
 import { klusPad, klusTerugPad, leesPlanningContext } from "@/lib/monteurNavigatie";
+import { BestekKlus } from "@/components/monteur/BestekKlus";
+import { useBestekcodes, useMijnBestek, useMijnPrijsstatus, useMijnWeekstaten } from "@/hooks/useBestek";
+import { weekStartVan } from "@/lib/stukwerk/weekproductie";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OPTIES: { m: Uitkomst; label: string; uitleg: string }[] = [
@@ -49,6 +52,13 @@ export default function StukwerkDoorgeven() {
   const meldingen = useMijnMeldingen(rij ? [rij.planning_id] : []);
   const melding = meldingen.data?.[0] ?? null;
   const { doorgeven, alsnogGemeld } = useStukwerkDoorgeven();
+  // Heeft kantoor bestekposten gepland, dan vul je de klus per post in en niet per type: zo telt niets dubbel.
+  const bestek = useMijnBestek(datum, datum, geldig);
+  const bestekRegels = (bestek.data ?? []).filter((r) => r.planning_id === planningId);
+  const codes = useBestekcodes(bestekRegels.length > 0);
+  const weekStart = geldig ? weekStartVan(datum) : "";
+  const weekstaten = useMijnWeekstaten(weekStart, weekStart, bestekRegels.length > 0);
+  const prijsstatus = useMijnPrijsstatus(bestekRegels.length > 0);
 
   const [uitkomst, setUitkomst] = useState<Uitkomst | null>(null);
   const [act, setAct] = useState<Partial<Record<StukType, number>>>({});
@@ -78,6 +88,13 @@ export default function StukwerkDoorgeven() {
   const regel = plan.data?.regels.find((r) => r.id === planningId);
   const sub = `${format(parseISO(datum), "EEE d MMM", { locale: nl })} · ${regel ? (locatieVan(regel) ?? regel.project_naam) : ""}`;
   if (stuk.isLoading || plan.isLoading || meldingen.isLoading) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep" style={{ minHeight: 200 }} aria-busy="true" /></Scherm>;
+  if (bestek.isLoading || (bestekRegels.length > 0 && (codes.isLoading || weekstaten.isLoading))) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep" style={{ minHeight: 200 }} aria-busy="true" /></Scherm>;
+  if (bestek.isError || (bestekRegels.length > 0 && (codes.isError || weekstaten.isError))) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep p-4"><p style={{ fontSize: 15 }}>De klus kon niet worden geladen. Controleer je verbinding.</p><button type="button" className="md-btn-sec w-full mt-3" onClick={() => { bestek.refetch(); codes.refetch(); weekstaten.refetch(); }}>Opnieuw proberen</button></div></Scherm>;
+  if (bestekRegels.length > 0) {
+    const og = bestekRegels[0].opdrachtgever_id;
+    return <BestekKlus key={`${planningId}-${bestek.dataUpdatedAt}`} planningId={planningId} datum={datum} regels={bestekRegels} codes={(codes.data ?? []).filter((c) => c.opdrachtgever_id === og)}
+      weekstaat={(weekstaten.data ?? []).find((w) => w.opdrachtgever_id === og) ?? null} sub={sub} terug={terug} opdrachtgever={regel?.opdrachtgever_naam ?? "de opdrachtgever"} prijzenVrij={(prijsstatus.data ?? []).includes(og)} />;
+  }
   if (stuk.isError || meldingen.isError) return <Scherm titel="Aantallen doorgeven" sub={sub} terug={terug}><div className="md-groep p-4"><p style={{ fontSize: 15 }}>De klus kon niet worden geladen. Controleer je verbinding.</p><button className="md-btn-sec mt-3" onClick={() => { stuk.refetch(); meldingen.refetch(); }}>Opnieuw proberen</button></div></Scherm>;
   if (!rij || !gepland) return <Scherm titel="Aantallen doorgeven" terug={terug}><div className="md-groep p-4" style={{ fontSize: 15 }}>Deze klus staat niet meer in je planning. Vraag je planner als dit niet klopt.</div></Scherm>;
 

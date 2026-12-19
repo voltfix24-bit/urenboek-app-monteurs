@@ -2839,6 +2839,492 @@ export type Database = {
           },
         ]
       }
+      stukwerk_bestek_bedragen: {
+        Row: {
+          bevroren_door: string | null
+          bevroren_op: string
+          inkoop_tarief: number
+          regel_id: string
+          verkoop_tarief: number
+        }
+        ComputedFields: never
+        Insert: {
+          bevroren_door?: string | null
+          bevroren_op?: string
+          inkoop_tarief: number
+          regel_id: string
+          verkoop_tarief: number
+        }
+        Update: {
+          bevroren_door?: string | null
+          bevroren_op?: string
+          inkoop_tarief?: number
+          regel_id?: string
+          verkoop_tarief?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_bestek_bedragen_bevroren_door_fkey"
+            columns: ["bevroren_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_bedragen_bevroren_door_fkey"
+            columns: ["bevroren_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_bedragen_bevroren_door_fkey"
+            columns: ["bevroren_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_bedragen_regel_id_fkey"
+            columns: ["regel_id"]
+            isOneToOne: true
+            referencedRelation: "stukwerk_bestek_regels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_bestek_regels: {
+        Row: {
+          afwijking: string | null
+          beoordeeld_door: string | null
+          beoordeeld_op: string | null
+          bron: string
+          code: string
+          correctie_toelichting: string | null
+          created_at: string
+          datum: string
+          foto_pad: string | null
+          gepland: number | null
+          goedgekeurd_aantal: number | null
+          id: string
+          ingevuld_op: string | null
+          locatie: string | null
+          medewerker_id: string
+          meerwerk_door: string | null
+          meerwerk_gemeld: boolean | null
+          meerwerk_gemeld_bij: string | null
+          meerwerk_op: string | null
+          meerwerk_status: string
+          opdrachtgever_id: string
+          planning_id: string | null
+          project_id: string
+          reden_minder: string | null
+          specificatie: string
+          status: string
+          uitgevoerd: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          afwijking?: string | null
+          beoordeeld_door?: string | null
+          beoordeeld_op?: string | null
+          bron: string
+          code: string
+          correctie_toelichting?: string | null
+          created_at?: string
+          datum: string
+          foto_pad?: string | null
+          gepland?: number | null
+          goedgekeurd_aantal?: number | null
+          id?: string
+          ingevuld_op?: string | null
+          locatie?: string | null
+          medewerker_id: string
+          meerwerk_door?: string | null
+          meerwerk_gemeld?: boolean | null
+          meerwerk_gemeld_bij?: string | null
+          meerwerk_op?: string | null
+          meerwerk_status?: string
+          opdrachtgever_id: string
+          planning_id?: string | null
+          project_id: string
+          reden_minder?: string | null
+          specificatie?: string
+          status?: string
+          uitgevoerd?: number | null
+          updated_at?: string
+        }
+        Update: {
+          afwijking?: string | null
+          beoordeeld_door?: string | null
+          beoordeeld_op?: string | null
+          bron?: string
+          code?: string
+          correctie_toelichting?: string | null
+          created_at?: string
+          datum?: string
+          foto_pad?: string | null
+          gepland?: number | null
+          goedgekeurd_aantal?: number | null
+          id?: string
+          ingevuld_op?: string | null
+          locatie?: string | null
+          medewerker_id?: string
+          meerwerk_door?: string | null
+          meerwerk_gemeld?: boolean | null
+          meerwerk_gemeld_bij?: string | null
+          meerwerk_op?: string | null
+          meerwerk_status?: string
+          opdrachtgever_id?: string
+          planning_id?: string | null
+          project_id?: string
+          reden_minder?: string | null
+          specificatie?: string
+          status?: string
+          uitgevoerd?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_bestek_regels_beoordeeld_door_fkey"
+            columns: ["beoordeeld_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_beoordeeld_door_fkey"
+            columns: ["beoordeeld_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_beoordeeld_door_fkey"
+            columns: ["beoordeeld_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_code_fk"
+            columns: ["opdrachtgever_id", "code"]
+            isOneToOne: false
+            referencedRelation: "stukwerk_bestekcodes"
+            referencedColumns: ["opdrachtgever_id", "code"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_meerwerk_door_fkey"
+            columns: ["meerwerk_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_meerwerk_door_fkey"
+            columns: ["meerwerk_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_meerwerk_door_fkey"
+            columns: ["meerwerk_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_planning_id_fkey"
+            columns: ["planning_id"]
+            isOneToOne: false
+            referencedRelation: "planning"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_regels_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects_monteur"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_bestek_tarieven: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          geldig_vanaf: string
+          id: string
+          medewerker_id: string | null
+          opdrachtgever_id: string
+          tarief: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          geldig_vanaf: string
+          id?: string
+          medewerker_id?: string | null
+          opdrachtgever_id: string
+          tarief: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          geldig_vanaf?: string
+          id?: string
+          medewerker_id?: string | null
+          opdrachtgever_id?: string
+          tarief?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_bestek_tarieven_code_fk"
+            columns: ["opdrachtgever_id", "code"]
+            isOneToOne: false
+            referencedRelation: "stukwerk_bestekcodes"
+            referencedColumns: ["opdrachtgever_id", "code"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_tarieven_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_tarieven_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_tarieven_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_tarieven_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_tarieven_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_bestek_tarieven_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_bestekcodes: {
+        Row: {
+          actief: boolean
+          code: string
+          created_at: string
+          eenheid: string
+          omschrijving: string
+          opdrachtgever_id: string
+          prijslijst: string
+          uitleg: string | null
+          volgorde: number
+        }
+        ComputedFields: never
+        Insert: {
+          actief?: boolean
+          code: string
+          created_at?: string
+          eenheid: string
+          omschrijving: string
+          opdrachtgever_id: string
+          prijslijst: string
+          uitleg?: string | null
+          volgorde?: number
+        }
+        Update: {
+          actief?: boolean
+          code?: string
+          created_at?: string
+          eenheid?: string
+          omschrijving?: string
+          opdrachtgever_id?: string
+          prijslijst?: string
+          uitleg?: string | null
+          volgorde?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_bestekcodes_opdrachtgever_id_fkey"
+            columns: ["opdrachtgever_id"]
+            isOneToOne: false
+            referencedRelation: "opdrachtgevers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_contracten: {
+        Row: {
+          bestand_naam: string | null
+          bestand_pad: string | null
+          getekend_op: string | null
+          geupload_door: string | null
+          geupload_op: string | null
+          id: string
+          medewerker_id: string
+          opdrachtgever_id: string
+          prijzen_tonen: boolean
+          prijzen_tonen_door: string | null
+          prijzen_tonen_op: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bestand_naam?: string | null
+          bestand_pad?: string | null
+          getekend_op?: string | null
+          geupload_door?: string | null
+          geupload_op?: string | null
+          id?: string
+          medewerker_id: string
+          opdrachtgever_id: string
+          prijzen_tonen?: boolean
+          prijzen_tonen_door?: string | null
+          prijzen_tonen_op?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bestand_naam?: string | null
+          bestand_pad?: string | null
+          getekend_op?: string | null
+          geupload_door?: string | null
+          geupload_op?: string | null
+          id?: string
+          medewerker_id?: string
+          opdrachtgever_id?: string
+          prijzen_tonen?: boolean
+          prijzen_tonen_door?: string | null
+          prijzen_tonen_op?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_contracten_geupload_door_fkey"
+            columns: ["geupload_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_geupload_door_fkey"
+            columns: ["geupload_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_geupload_door_fkey"
+            columns: ["geupload_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_opdrachtgever_id_fkey"
+            columns: ["opdrachtgever_id"]
+            isOneToOne: false
+            referencedRelation: "opdrachtgevers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_prijzen_tonen_door_fkey"
+            columns: ["prijzen_tonen_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_prijzen_tonen_door_fkey"
+            columns: ["prijzen_tonen_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_contracten_prijzen_tonen_door_fkey"
+            columns: ["prijzen_tonen_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stukwerk_gepland_correcties: {
         Row: {
           aantal: number
@@ -3131,6 +3617,278 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects_monteur"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_order_regels: {
+        Row: {
+          aantal: number
+          bedrag: number
+          code: string
+          datum: string
+          eenheid: string
+          id: string
+          locatie: string | null
+          omschrijving: string
+          order_id: string
+          project_naam: string | null
+          project_nummer: string | null
+          regel_id: string
+          specificatie: string
+          tarief: number
+        }
+        ComputedFields: never
+        Insert: {
+          aantal: number
+          bedrag: number
+          code: string
+          datum: string
+          eenheid: string
+          id?: string
+          locatie?: string | null
+          omschrijving: string
+          order_id: string
+          project_naam?: string | null
+          project_nummer?: string | null
+          regel_id: string
+          specificatie?: string
+          tarief: number
+        }
+        Update: {
+          aantal?: number
+          bedrag?: number
+          code?: string
+          datum?: string
+          eenheid?: string
+          id?: string
+          locatie?: string | null
+          omschrijving?: string
+          order_id?: string
+          project_naam?: string | null
+          project_nummer?: string | null
+          regel_id?: string
+          specificatie?: string
+          tarief?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_order_regels_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "stukwerk_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_order_regels_regel_id_fkey"
+            columns: ["regel_id"]
+            isOneToOne: false
+            referencedRelation: "stukwerk_bestek_regels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_orders: {
+        Row: {
+          aangemaakt_door: string | null
+          aangemaakt_op: string
+          afwijs_reden: string | null
+          besluit_op: string | null
+          factuur_referentie: string | null
+          gefactureerd_op: string | null
+          id: string
+          inkoopordernummer_opdrachtgever: string | null
+          medewerker_id: string
+          nummer: string
+          opdrachtgever_id: string
+          soort: string
+          status: string
+          verzonden_op: string | null
+          vrijgegeven_op: string | null
+          week_start: string
+          weekstaat_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aangemaakt_door?: string | null
+          aangemaakt_op?: string
+          afwijs_reden?: string | null
+          besluit_op?: string | null
+          factuur_referentie?: string | null
+          gefactureerd_op?: string | null
+          id?: string
+          inkoopordernummer_opdrachtgever?: string | null
+          medewerker_id: string
+          nummer: string
+          opdrachtgever_id: string
+          soort: string
+          status?: string
+          verzonden_op?: string | null
+          vrijgegeven_op?: string | null
+          week_start: string
+          weekstaat_id: string
+        }
+        Update: {
+          aangemaakt_door?: string | null
+          aangemaakt_op?: string
+          afwijs_reden?: string | null
+          besluit_op?: string | null
+          factuur_referentie?: string | null
+          gefactureerd_op?: string | null
+          id?: string
+          inkoopordernummer_opdrachtgever?: string | null
+          medewerker_id?: string
+          nummer?: string
+          opdrachtgever_id?: string
+          soort?: string
+          status?: string
+          verzonden_op?: string | null
+          vrijgegeven_op?: string | null
+          week_start?: string
+          weekstaat_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_orders_aangemaakt_door_fkey"
+            columns: ["aangemaakt_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_orders_aangemaakt_door_fkey"
+            columns: ["aangemaakt_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_orders_aangemaakt_door_fkey"
+            columns: ["aangemaakt_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_orders_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_orders_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_orders_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_orders_opdrachtgever_id_fkey"
+            columns: ["opdrachtgever_id"]
+            isOneToOne: false
+            referencedRelation: "opdrachtgevers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_orders_weekstaat_id_fkey"
+            columns: ["weekstaat_id"]
+            isOneToOne: false
+            referencedRelation: "stukwerk_weekstaten"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stukwerk_weekstaten: {
+        Row: {
+          beoordeeld_door: string | null
+          beoordeeld_op: string | null
+          id: string
+          ingediend_op: string
+          medewerker_id: string
+          opdrachtgever_id: string
+          status: string
+          toelichting: string | null
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          beoordeeld_door?: string | null
+          beoordeeld_op?: string | null
+          id?: string
+          ingediend_op?: string
+          medewerker_id: string
+          opdrachtgever_id: string
+          status?: string
+          toelichting?: string | null
+          week_start: string
+        }
+        Update: {
+          beoordeeld_door?: string | null
+          beoordeeld_op?: string | null
+          id?: string
+          ingediend_op?: string
+          medewerker_id?: string
+          opdrachtgever_id?: string
+          status?: string
+          toelichting?: string | null
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stukwerk_weekstaten_beoordeeld_door_fkey"
+            columns: ["beoordeeld_door"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_weekstaten_beoordeeld_door_fkey"
+            columns: ["beoordeeld_door"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_weekstaten_beoordeeld_door_fkey"
+            columns: ["beoordeeld_door"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_weekstaten_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "monteurs_voor_onderaannemer"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_weekstaten_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_weekstaten_medewerker_id_fkey"
+            columns: ["medewerker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stukwerk_weekstaten_opdrachtgever_id_fkey"
+            columns: ["opdrachtgever_id"]
+            isOneToOne: false
+            referencedRelation: "opdrachtgevers"
             referencedColumns: ["id"]
           },
         ]
@@ -3741,6 +4499,10 @@ export type Database = {
         Args: { _external_id: string }
         Returns: Json
       }
+      stukwerk_aantal_ok: {
+        Args: { _aantal: number; _eenheid: string }
+        Returns: boolean
+      }
       stukwerk_akkoord_v1: {
         Args: { _akkoord: boolean; _regel_id: string }
         Returns: undefined
@@ -3752,6 +4514,66 @@ export type Database = {
       stukwerk_alsnog_gemeld_v1: {
         Args: { _gemeld_bij: string; _melding_id: string }
         Returns: undefined
+      }
+      stukwerk_bestek_beoordelen_v1: {
+        Args: {
+          _aantal: number
+          _besluit: string
+          _regel_id: string
+          _toelichting: string
+        }
+        Returns: undefined
+      }
+      stukwerk_bestek_invullen_v1: {
+        Args: {
+          _gemeld_bij: string
+          _meerwerk_gemeld: boolean
+          _planning_id: string
+          _regels: Json
+        }
+        Returns: undefined
+      }
+      stukwerk_bestek_meerwerk_v1: {
+        Args: { _regel_id: string; _status: string }
+        Returns: undefined
+      }
+      stukwerk_bestek_regel_opslaan_v1: {
+        Args: {
+          _code: string
+          _gepland: number
+          _locatie: string
+          _planning_id: string
+          _regel_id: string
+          _specificatie: string
+        }
+        Returns: string
+      }
+      stukwerk_bestek_regel_verwijderen_v1: {
+        Args: { _regel_id: string }
+        Returns: undefined
+      }
+      stukwerk_bestek_tarief: {
+        Args: {
+          _code: string
+          _datum: string
+          _medewerker_id: string
+          _opdrachtgever_id: string
+        }
+        Returns: number
+      }
+      stukwerk_contract_koppelen_v1: {
+        Args: {
+          _getekend_op: string
+          _medewerker_id: string
+          _naam: string
+          _opdrachtgever_id: string
+          _pad: string
+        }
+        Returns: string
+      }
+      stukwerk_contract_verwijderen_v1: {
+        Args: { _medewerker_id: string; _opdrachtgever_id: string }
+        Returns: string
       }
       stukwerk_doorgeven_v1: {
         Args: {
@@ -3774,6 +4596,69 @@ export type Database = {
       stukwerk_meerwerk_v1: {
         Args: { _regel_id: string; _status: string }
         Returns: undefined
+      }
+      stukwerk_mijn_bedragen_v1: {
+        Args: { _tot: string; _van: string }
+        Returns: {
+          bedrag: number
+          regel_id: string
+          tarief: number
+        }[]
+      }
+      stukwerk_mijn_orders_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      stukwerk_mijn_prijsstatus_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          opdrachtgever_id: string
+        }[]
+      }
+      stukwerk_order_maken_v1: {
+        Args: { _soort: string; _weekstaat_id: string }
+        Returns: string
+      }
+      stukwerk_order_status_v1: {
+        Args: {
+          _order_id: string
+          _referentie: string
+          _status: string
+          _toelichting: string
+        }
+        Returns: undefined
+      }
+      stukwerk_order_vrijgeven_v1: {
+        Args: { _aan: boolean; _order_id: string }
+        Returns: undefined
+      }
+      stukwerk_prijzen_tonen_v1: {
+        Args: {
+          _aan: boolean
+          _medewerker_id: string
+          _opdrachtgever_id: string
+        }
+        Returns: undefined
+      }
+      stukwerk_prijzen_vrij: {
+        Args: { _medewerker_id: string; _opdrachtgever_id: string }
+        Returns: boolean
+      }
+      stukwerk_week_status: {
+        Args: {
+          _datum: string
+          _medewerker_id: string
+          _opdrachtgever_id: string
+        }
+        Returns: string
+      }
+      stukwerk_weekstaat_beoordelen_v1: {
+        Args: { _besluit: string; _toelichting: string; _weekstaat_id: string }
+        Returns: undefined
+      }
+      stukwerk_weekstaat_indienen_v1: {
+        Args: { _opdrachtgever_id: string; _week_start: string }
+        Returns: string
       }
       sync_planner_planning_delete_v1: {
         Args: { _external_id: string; _manager_profile_id: string }

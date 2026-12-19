@@ -4,7 +4,11 @@ import { MonteurShell } from "@/components/monteur/MonteurShell";
 import { Groep, Rij } from "@/components/monteur/MonteurUI";
 import { WeekproductieDetail } from "@/components/stukwerk/WeekproductieDetail";
 import { KLEUR, Label, WeekKiezer, WeekproductieOverzicht, weekBereik } from "@/components/stukwerk/WeekproductieOverzicht";
-import { useMijnStukwerkInstelling, useMijnWeekproductie } from "@/hooks/useWeekproductie";
+import { useMijnStukwerkInstelling, useMijnStukwerkOpdrachtgevers, useMijnWeekproductie } from "@/hooks/useWeekproductie";
+import { BestekWeekstaat } from "@/components/monteur/BestekWeekstaat";
+import { useBestekcodes, useMijnBestek, useMijnWeekstaten } from "@/hooks/useBestek";
+import { useMijnPlanning } from "@/hooks/useMonteurData";
+import { weekEindVan } from "@/lib/stukwerk/weekproductie";
 import { useNavBadges } from "@/hooks/useNavBadges";
 import { STUK_TYPES, typeNaam, type StukType } from "@/lib/stukwerk/notitie";
 import { klusAantallen, klusRegels, klusWanneer, vandaagNL, weekNummerVan, type KlusRegel } from "@/lib/stukwerk/weekproductie";
@@ -59,6 +63,14 @@ export default function MijnWeekproductie() {
   const uitPlanning = !!(herkomst.dag || herkomst.maand);
   const instelling = useMijnStukwerkInstelling();
   const { weekproductie: wp, data, isError, refetch } = useMijnWeekproductie(weekStart, instelling.data === true);
+  // Bestekregistratie: de posten die kantoor per klus heeft gepland, met de eigen weekstaat.
+  const stukwerker = instelling.data === true;
+  const weekEind = weekEindVan(weekStart);
+  const opdrachtgeverIds = useMijnStukwerkOpdrachtgevers();
+  const bestek = useMijnBestek(weekStart, weekEind, stukwerker);
+  const weekstaten = useMijnWeekstaten(weekStart, weekStart, stukwerker);
+  const codes = useBestekcodes(stukwerker);
+  const planning = useMijnPlanning(weekStart, weekEind);
   const zet = (upd: Record<string, string | null>) => setParams((p) => {
     const n = new URLSearchParams(p);
     Object.entries(upd).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k)));
@@ -99,6 +111,22 @@ export default function MijnWeekproductie() {
             naSamenvatting={<KlussenLijst regels={klusRegels(wp)}
               naar={(r) => (r.klus.planning_id ? klusPad(r.klus.planning_id, r.klus.datum, { van: "productie", week: weekStart, ...herkomst }) : null)} />} />
         )}
+        {!regel && stukwerker && (bestek.isError || weekstaten.isError || codes.isError) && (
+          <div className="md-groep p-4" role="alert">
+            <p style={{ fontSize: 15, marginBottom: 12 }}>Je weekstaat kon niet worden geladen. Controleer je verbinding.</p>
+            <button type="button" className="md-btn-sec w-full" onClick={() => { bestek.refetch(); weekstaten.refetch(); codes.refetch(); }}>Opnieuw proberen</button>
+          </div>
+        )}
+        {!regel && stukwerker && bestek.data && weekstaten.data && codes.data && (opdrachtgeverIds.data ?? []).map((og) => {
+          const eigen = bestek.data!.filter((r) => r.opdrachtgever_id === og);
+          const planRegels = planning.data?.regels ?? [];
+          const naam = planRegels.find((p) => p.opdrachtgever_id === og)?.opdrachtgever_naam ?? data?.opdrachtgevers[0] ?? "Opdrachtgever";
+          const ws = weekstaten.data!.find((w) => w.opdrachtgever_id === og) ?? null;
+          // Zolang kantoor geen bestekposten heeft gepland blijft alles zoals het was: doorgeven per type.
+          if (!eigen.length && !ws) return null;
+          return <BestekWeekstaat key={og} weekStart={weekStart} opdrachtgeverId={og} opdrachtgeverNaam={naam} regels={eigen} codes={codes.data!.filter((c) => c.opdrachtgever_id === og)}
+            weekstaat={ws} planning={planRegels} zonderPosten={wp?.klussenTotaal ?? 0} herkomst={herkomst} />;
+        })}
         {!fout && wp && !regel && <p style={{ fontSize: 13, lineHeight: 1.45, color: "#9DB8D6", padding: "0 4px" }}>Dit overzicht is alleen om te bekijken. Aantallen doorgeven of wijzigen doe je per klus: tik op een klus hierboven of open hem bij Planning.</p>}
         {!regel && (
           <Groep kop="Ook werk op uurbasis?">

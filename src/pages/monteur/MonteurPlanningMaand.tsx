@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { gewijzigdeDagen, groepeerPerLocatie, opdrachtgeverKleur } from "@/lib/monteurView";
 import { useMijnMeldingen, useMijnStukwerk } from "@/hooks/useStukwerk";
 import { StukwerkKlusKaart } from "@/components/monteur/StukwerkKlusKaart";
+import { useBestekcodes, useMijnBestek } from "@/hooks/useBestek";
 import { WeekproductieKnop } from "@/components/monteur/WeekproductieKnop";
 
 export default function MonteurPlanningMaand() {
@@ -97,6 +98,10 @@ export default function MonteurPlanningMaand() {
   const klussen = dagRegels.filter((r) => stukPerId.has(r.id));
   const groepen = groepeerPerLocatie(dagRegels.filter((r) => !stukPerId.has(r.id)));
   const { data: meldingen = [] } = useMijnMeldingen(klussen.map((k) => k.id));
+  // Bestekposten van de gekozen dag; alleen opgehaald als er die dag stukwerkklussen zijn.
+  const { data: bestek = [] } = useMijnBestek(geselecteerd ?? "", geselecteerd ?? "", klussen.length > 0 && !doel.isAnder);
+  const { data: bestekcodes = [] } = useBestekcodes(bestek.length > 0);
+  const codeMap = new Map(bestekcodes.map((c) => [c.code, c]));
 
   return (
     <MonteurShell titel={isOnderaannemer ? <div className="flex items-center gap-3 min-w-0"><h1 style={{ fontSize: 22, fontWeight: 500 }}>Planning</h1><PloegKiezer /></div> : "Planning"}>
@@ -170,7 +175,7 @@ export default function MonteurPlanningMaand() {
             </div>
             {isVerlof(geselecteerd) && <div className="md-groep p-4 mb-3" style={{ fontSize: 15 }}>Verlof</div>}
             {stukFout && dagRegels.length > 0 && <div className="md-groep p-4 mb-3" style={{ fontSize: 15, color: "#C9DDF2" }}>Het stukwerk van deze dag kon niet worden geladen. Probeer het later opnieuw.</div>}
-            {klussen.map((k, i) => <StukwerkKlusKaart key={k.id} regel={k} rij={stukPerId.get(k.id)!} alle={stukwerk} melding={meldingen.find((m) => m.planning_id === k.id) ?? null} index={i} totaal={klussen.length} vandaag={vandaag} maand={maandTekst} />)}
+            {klussen.map((k, i) => <StukwerkKlusKaart key={k.id} regel={k} rij={stukPerId.get(k.id)!} alle={stukwerk} melding={meldingen.find((m) => m.planning_id === k.id) ?? null} index={i} totaal={klussen.length} vandaag={vandaag} maand={maandTekst} bestek={bestek.filter((b) => b.planning_id === k.id)} codes={codeMap} />)}
             {groepen.length === 0 && klussen.length === 0 && !isVerlof(geselecteerd) && <div className="md-groep p-4" style={{ color: "#9DB8D6", fontSize: 15 }}>Niets gepland</div>}
             {groepen.map((g) => <DagDetail key={g.sleutel} groep={g} uurbasis={klussen.length > 0 && !isOnderaannemer} />)}
             {isOnderaannemer && groepen.length > 0 && geselecteerd <= vandaag && (() => {

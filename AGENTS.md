@@ -32,3 +32,4 @@
 - Planned piece counts are never stored: they are re-read from the live planning note by `leesStukwerkNotitie` (plus office corrections); reports keep the count as it was when submitted, and writes go only through the `stukwerk_*_v1` SECURITY DEFINER functions. Why: Planner note changes must show up without losing what was reported, and approval rules must hold server-side.
 
 - The "Mijn dagbon" pilot (`/proef/dagbon`, `src/lib/dagbon.ts`) is manager-only and in-memory: no backend calls, storage or prices. Why: pilot data must never reach planning, hours or orders.
+- Piece-rate money (bestek rates, amounts, orders, contract link, price release) is manager-only server-side; rules in `src/lib/stukwerk/AGENTS.md`. Why: no amount may reach a monteur before release.

@@ -6,6 +6,8 @@ import { Pil, type PilSoort } from "@/components/monteur/MonteurUI";
 import { kaartenUrl, locatieVan, type MijnPlanningRegel } from "@/lib/monteurView";
 import { CODE_TYPES, typeNaam, type StukwerkPlan } from "@/lib/stukwerk/notitie";
 import { klusPad } from "@/lib/monteurNavigatie";
+import { BestekPosten } from "@/components/monteur/BestekKlus";
+import { bestekKlusStatus, type Bestekcode, type BestekRegel } from "@/lib/stukwerk/bestek";
 import { blokStatus, effectiefPlan, klusStatus, meldingOpen, type KlusStatus, type Melding, type StukwerkRij } from "@/lib/stukwerk/regels";
 
 const STATUS: Record<KlusStatus, { woord: string; pil: PilSoort; icon: typeof Send }> = {
@@ -69,8 +71,17 @@ export function doorgeefPad(planningId: string, datum: string, maand?: string | 
 }
 
 /** Eén stukwerkklus onder een dag in de planning: waar, welke montage, hoeveel stuks en de status. */
-export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, vandaag, maand }: {
+const BESTEK_STATUS = {
+  invullen: { woord: "Nog invullen", pil: "vandaag", icon: Hourglass },
+  melding_open: { woord: "Nog melden", pil: "niet_geboekt", icon: AlertTriangle },
+  ingevuld: { woord: "Ingevuld", pil: "goedgekeurd", icon: Send },
+  beoordeeld: { woord: "Beoordeeld", pil: "goedgekeurd", icon: CheckCircle2 },
+} satisfies Record<string, { woord: string; pil: PilSoort; icon: typeof Send }>;
+
+export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, vandaag, maand, bestek = [], codes }: {
   regel: MijnPlanningRegel; rij: StukwerkRij; alle: StukwerkRij[]; melding: Melding | null; index: number; totaal: number; vandaag: string; maand?: string | null;
+  /** Bestekposten die kantoor bij deze klus heeft gepland; dan vul je per post in en niet per type. */
+  bestek?: BestekRegel[]; codes?: Map<string, Bestekcode>;
 }) {
   const plan = effectiefPlan(rij);
   const blok = blokStatus(rij, alle);
@@ -83,6 +94,25 @@ export function StukwerkKlusKaart({ regel, rij, alle, melding, index, totaal, va
   const laatste = wachtOpBlok ? alle.find((r) => r.planning_id === blok!.laatsteId) ?? null : null;
   const st = STATUS[klusStatus(plan, melding)];
   const toekomst = rij.datum > vandaag;
+
+  if (bestek.length > 0) {
+    const bs = BESTEK_STATUS[bestekKlusStatus(bestek)];
+    return (
+      <article className="md-groep p-4 mb-3" aria-label={`Klus ${index + 1} van ${totaal}: ${straat}`}>
+        <div className="flex items-center gap-2">
+          <span className="flex-1" style={{ fontSize: 13, color: "#9DB8D6" }}>Klus {index + 1} van {totaal} · {regel.opdrachtgever_naam ?? "Stukwerk"} · bestekposten</span>
+          <Pil soort={bs.pil} icon={bs.icon}>{bs.woord}</Pil>
+        </div>
+        <h3 style={{ fontSize: 20, fontWeight: 500, marginTop: 6 }}>{straat}</h3>
+        <p style={{ fontSize: 13, color: "#C9DDF2", marginTop: 2 }}>{[plaats, montage].filter(Boolean).join(" · ")}</p>
+        <div className="mt-3 pt-3" style={{ borderTop: "1px solid #1C4570" }}><BestekPosten regels={bestek} codes={codes ?? new Map()} /></div>
+        {locatie && <a className="md-btn-sec w-full mt-3" href={kaartenUrl(locatie)} target="_blank" rel="noreferrer"><Navigation size={18} strokeWidth={2} /> Navigeer</a>}
+        <Link to={doorgeefPad(rij.planning_id, rij.datum, maand)} className="flex items-center justify-between mt-3" style={{ minHeight: 48, fontSize: 15, fontWeight: 500, color: "#7BD99A" }}>
+          <span>{toekomst ? "Bekijk de geplande posten" : bestek.some((r) => r.uitgevoerd === null) ? "Bestekposten invullen" : "Bekijk ingevulde posten"}</span><ChevronRight size={18} strokeWidth={2} aria-hidden />
+        </Link>
+      </article>
+    );
+  }
 
   return (
     <article className="md-groep p-4 mb-3" aria-label={`Klus ${index + 1} van ${totaal}: ${straat}`}>

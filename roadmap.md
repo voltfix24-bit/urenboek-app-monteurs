@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Uitbreiding Stukwerk Circet: afgeschermde prijslijst, contract-upload met vinkje "Eigen stukprijzen tonen", bestekposten plannen, invullen en beoordelen, weekstaat, inkooporder, productiestaat, marge, tarieven en exports. 774 tests en build geslaagd; schermen bekeken met nagebootste gegevens op 320/390 px (monteur) en 1280/375 px (kantoor), zonder echte accounts en zonder iets weg te schrijven.
+- [ ] Stukwerk Circet: de 21 in- en verkoopprijzen staan nog niet in `stukwerk_bestek_tarieven`; de eigenaar vult ze zelf in. Tot dan kan geen post op akkoord.
+- [ ] Stukwerk Circet: de serverregels zijn niet met echte invoer nagespeeld (geen testaccounts of proefgegevens toegestaan); eerste echte klus met bestekposten samen nalopen.
+- [ ] Stukwerk Circet: verplaatst de Planner een klus naar een andere dag, dan houden al geplande bestekposten hun oude datum; ze staan bij kantoor onder "planning verwijderd of verplaatst".
+
 - [x] Fase 1 na praktijktest stukwerk: gedeelde stukwerkinstelling (geen vastloper Profiel/Planning), menu met Productie voor stukwerkmonteurs, juiste week en terugweg tussen Planning, Productie en klus, ziekmelden met Nederlandse dag en exclusieve eerste werkdag, geen automatische gelezen-status meer. 667 tests geslaagd; bekeken op 320/375/390 px met verzonnen gegevens, niet met een echt account.
 - [ ] Kantoor-planningscherm (`src/pages/Planning.tsx`, manager/uitvoerder) zet bij openen nog de eigen planning op gelezen; hoort bij de aparte stap "kantoorsignalen".
 - [ ] Vervolgstappen na de praktijktest: Vandaag-kaarten, stukwerkinvoer, communicatie en kantoorsignalen (apart afgesproken).

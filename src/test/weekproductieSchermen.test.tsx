@@ -15,12 +15,18 @@ vi.mock("@/hooks/useWeekproductie", async () => {
   });
   return {
     useMijnStukwerkInstelling: () => ({ data: state.instelling, isError: false, refetch: vi.fn() }),
+    useMijnStukwerkOpdrachtgevers: () => ({ data: state.instelling ? ["og-circet"] : [], isError: false, refetch: vi.fn() }),
     useMijnWeekproductie: (week: string, enabled = true) => { if (enabled) state.weken.push(week); return enabled ? antwoord(week, "khalil") : { weekproductie: null, data: undefined, isError: false, refetch: vi.fn() }; },
     useStukwerkMonteurs: () => ({ data: [{ id: "ander", naam: "Anna Voorbeeld" }, { id: "khalil", naam: "Khalil Ragdou" }], isLoading: false, isError: false, refetch: vi.fn() }),
     useKantoorWeekproductie: (week: string, id: string | null) => antwoord(week, id),
   };
 });
-vi.mock("@/hooks/useMonteurData", () => ({ useIsDesktop: () => true }));
+vi.mock("@/hooks/useBestek", () => {
+  // Geen bestekposten in deze test: de schermen vallen terug op de bestaande invoer per type.
+  const leeg = () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn(), dataUpdatedAt: 0 });
+  return { useMijnBestek: leeg, useBestekcodes: leeg, useMijnWeekstaten: leeg, useMijnPrijsstatus: leeg, useMijnBedragen: leeg, useMijnStukwerkOrders: leeg, useBestekMonteurActies: () => ({ indienen: { isPending: false, mutate: vi.fn() } }) };
+});
+vi.mock("@/hooks/useMonteurData", () => ({ useIsDesktop: () => true, useMijnPlanning: () => ({ data: { regels: [] }, isLoading: false, isError: false }) }));
 vi.mock("@/integrations/supabase/client", () => {
   const nee = () => { state.mutaties++; throw new Error("geen backend in deze test"); };
   return { supabase: { from: nee, rpc: nee } };

@@ -21,6 +21,11 @@ vi.mock("@/hooks/useStukwerk", () => {
     useStukwerkKantoorActies: () => ({ akkoord: mut(null), meerwerk: mut(null), corrigeer: mut(state.corrigeer), overnemen: mut(null) }),
   };
 });
+vi.mock("@/hooks/useBestek", () => {
+  // Geen bestekposten in deze test: de schermen vallen terug op de bestaande invoer per type.
+  const leeg = () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn(), dataUpdatedAt: 0 });
+  return { useMijnBestek: leeg, useBestekcodes: leeg, useMijnWeekstaten: leeg, useMijnPrijsstatus: leeg, useMijnBedragen: leeg, useMijnStukwerkOrders: leeg };
+});
 vi.mock("@/hooks/useMonteurData", () => ({ useMijnPlanning: () => ({ data: { regels: [] }, isLoading: false, isError: false }) }));
 vi.mock("@/components/monteur/MonteurShell", () => ({
   MonteurShell: ({ children, voet, terug }: { children: React.ReactNode; voet?: React.ReactNode; terug?: string }) => <div>{children}<footer>{voet}</footer><a href={terug}>Terug</a></div>,

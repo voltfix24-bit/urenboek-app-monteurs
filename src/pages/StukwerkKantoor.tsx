@@ -10,6 +10,9 @@ import { useStukwerkKantoor, useStukwerkKantoorActies, type KantoorKlus } from "
 import { STUK_TYPE_VOLGORDE, typeNaam, type StukType, type StukwerkPlan } from "@/lib/stukwerk/notitie";
 import { klusControle } from "@/lib/stukwerk/kantoorControle";
 import { KantoorWeekproductie } from "@/components/stukwerk/KantoorWeekproductie";
+import { KantoorBestek } from "@/components/stukwerk/KantoorBestek";
+import { KantoorWeekstaten } from "@/components/stukwerk/KantoorWeekstaten";
+import { KantoorTarieven } from "@/components/stukwerk/KantoorTarieven";
 import { blokStatus, effectiefPlan, heeftExtra, magAkkoord, magMeerwerkBeoordelen, meldingOpen, planningVerschoven, type MeldingRegel } from "@/lib/stukwerk/regels";
 
 const kaart = { background: "var(--bg-surface)", border: "1px solid var(--planning-border-soft)", borderRadius: 16 } as const;
@@ -206,10 +209,17 @@ export default function StukwerkKantoor() {
   const tot = format(addDays(start, 6), "yyyy-MM-dd");
   // Ruimer ophalen zodat een blok dat over de weekgrens loopt compleet is.
   const { data = [], isLoading, isError, refetch } = useStukwerkKantoor(format(addDays(start, -21), "yyyy-MM-dd"), format(addDays(start, 27), "yyyy-MM-dd"));
-  const week = data.filter((k) => k.datum >= van && k.datum <= tot);
+  const heleWeek = data.filter((k) => k.datum >= van && k.datum <= tot);
+  // Klussen met bestekposten worden per post geregistreerd en tellen hier niet nog eens per type.
+  const week = heleWeek.filter((k) => !k.bestek);
+  const perPost = heleWeek.length - week.length;
   const zetWeek = (d: Date) => setParams((p) => { const n = new URLSearchParams(p); n.set("week", format(d, "yyyy-MM-dd")); n.delete("type"); return n; }, { replace: true });
-  const weekTab = params.get("tab") === "week";
-  const zetTab = (week: boolean) => setParams((p) => { const n = new URLSearchParams(p); if (week) n.set("tab", "week"); else { n.delete("tab"); n.delete("type"); n.delete("monteur"); } return n; }, { replace: true });
+  type Tab = "klussen" | "bestek" | "weekstaten" | "week" | "tarieven";
+  const TABS: { id: Tab; naam: string }[] = [{ id: "klussen", naam: "Klussen" }, { id: "bestek", naam: "Bestekposten" }, { id: "weekstaten", naam: "Weekstaten en orders" }, { id: "week", naam: "Weekproductie" }, { id: "tarieven", naam: "Tarieven" }];
+  const ruwTab = params.get("tab");
+  const tab: Tab = TABS.some((t) => t.id === ruwTab) ? (ruwTab as Tab) : "klussen";
+  const weekTab = tab === "week";
+  const zetTab = (t: Tab) => setParams((p) => { const n = new URLSearchParams(p); if (t === "klussen") n.delete("tab"); else n.set("tab", t); if (t !== "week") { n.delete("type"); n.delete("monteur"); } return n; }, { replace: true });
 
   const tel = { gepland: 0, gedaan: 0, afwijkingen: 0, open: 0 };
   week.forEach((k) => {
@@ -240,7 +250,7 @@ export default function StukwerkKantoor() {
         <header className="flex items-start gap-3 flex-wrap">
           <div className="flex-1 min-w-0">
             <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--text-primary)" }}>Stukwerk Circet</h1>
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>{namen.length ? `${namen.join(", ")} · ` : ""}aantallen controleren vóór het afrekenen, zonder prijzen</p>
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>{namen.length ? `${namen.join(", ")} · ` : ""}aantallen en bestekposten controleren, weekstaten, orders en productiestaat</p>
           </div>
           <div className="flex items-center gap-1">
             <button type="button" aria-label="Vorige week" onClick={() => zetWeek(addWeeks(start, -1))} className="inline-flex items-center justify-center rounded-xl" style={{ width: 44, height: 44, ...kaart }}><ChevronLeft size={18} /></button>
@@ -249,14 +259,19 @@ export default function StukwerkKantoor() {
           </div>
         </header>
 
-        <div role="tablist" aria-label="Weergave" className="inline-flex gap-1 p-1 rounded-xl" style={{ background: "var(--bg-surface-2)" }}>
-          {[{ week: false, naam: "Klussen" }, { week: true, naam: "Weekproductie" }].map((t) => (
-            <button key={t.naam} type="button" role="tab" aria-selected={weekTab === t.week} onClick={() => zetTab(t.week)} className="rounded-lg px-4 text-sm"
-              style={{ minHeight: 40, fontWeight: weekTab === t.week ? 700 : 600, background: weekTab === t.week ? "var(--bg-surface)" : "transparent", color: weekTab === t.week ? "var(--text-primary)" : "var(--text-muted)", border: weekTab === t.week ? "1px solid var(--planning-border-soft)" : "1px solid transparent" }}>{t.naam}</button>
+        <div role="tablist" aria-label="Weergave" className="flex flex-wrap gap-1 p-1 rounded-xl" style={{ background: "var(--bg-surface-2)" }}>
+          {TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => zetTab(t.id)} className="rounded-lg px-4 text-sm"
+              style={{ minHeight: 40, fontWeight: tab === t.id ? 700 : 600, background: tab === t.id ? "var(--bg-surface)" : "transparent", color: tab === t.id ? "var(--text-primary)" : "var(--text-muted)", border: tab === t.id ? "1px solid var(--planning-border-soft)" : "1px solid transparent" }}>{t.naam}</button>
           ))}
         </div>
 
-        {weekTab ? <KantoorWeekproductie weekStart={van} /> : <>
+        {weekTab ? <KantoorWeekproductie weekStart={van} />
+          : tab === "bestek" ? (isLoading ? <div style={{ ...kaart, minHeight: 160 }} aria-busy="true" /> : isError ? <div style={kaart} className="p-4 text-sm" role="alert">Het stukwerk kon niet worden geladen. Controleer de verbinding. <button type="button" className="underline ml-1" onClick={() => refetch()}>Opnieuw proberen</button></div> : <KantoorBestek van={van} tot={tot} klussen={heleWeek} alle={data} />)
+          : tab === "weekstaten" ? <KantoorWeekstaten weekStart={van} weekEind={tot} />
+          : tab === "tarieven" ? <KantoorTarieven />
+          : <>
+        {perPost > 0 && <p className="text-sm rounded-xl px-4 py-3" style={{ background: "var(--bg-surface-2)", color: "var(--text-secondary)" }}>{perPost} {perPost === 1 ? "klus wordt" : "klussen worden"} per bestekpost geregistreerd en {perPost === 1 ? "staat" : "staan"} bij <button type="button" className="underline font-semibold" onClick={() => zetTab("bestek")}>Bestekposten</button>, niet hier.</p>}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Teller label="Gepland" waarde={tel.gepland} eenheid="stuks" />
           <Teller label="Doorgegeven" waarde={tel.gedaan} eenheid="stuks" />

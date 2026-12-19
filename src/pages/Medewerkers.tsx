@@ -1,3 +1,4 @@
+import { StukwerkContractBlok } from "@/components/stukwerk/StukwerkContractBlok";
 import { foutTekst } from "@/lib/foutmelding";
 import { useState, useEffect, useRef } from "react";
 import { useFocusParam, useClearFocusOnClose } from "@/hooks/useFocusParam";
@@ -243,6 +244,7 @@ export default function Medewerkers() {
 
             {/* DETAIL CONTENT */}
             <MedewerkerDetail emp={selectedEmployee} certs={employeeCerts} onRefreshCerts={() => loadEmployeeCerts(selectedEmployee.id)} onRefresh={() => { refetchMedewerkers(); }} onDelete={handleDelete} />
+            <div className="mt-4"><StukwerkContractBlok medewerkerId={selectedEmployee.id} /></div>
 
             {/* ACTION BUTTONS */}
             <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>

@@ -7,6 +7,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { MELDING_KOLOMMEN, laadStukwerkKantoor, type KantoorKlus } from "@/hooks/useStukwerk";
 import { locatieVan, type MijnPlanningRegel } from "@/lib/monteurView";
 import type { Melding, StukwerkRij } from "@/lib/stukwerk/regels";
+import { zonderBestek } from "@/lib/stukwerk/bestek";
 import { berekenWeekproductie, blokBereik, weekEindVan, type WeekInvoer, type Weekproductie } from "@/lib/stukwerk/weekproductie";
 
 /**
@@ -62,12 +63,17 @@ export function useMijnWeekproductie(weekStart: string, enabled = true) {
       if (bereik.van !== weekStart || bereik.tot !== weekEind) rijen = await laad(bereik.van, bereik.tot);
 
       const ids = new Set(rijen.map((r) => r.planning_id));
-      const [planning, eigen] = await Promise.all([
+      const [planning, eigen, bestek] = await Promise.all([
         supabase.rpc("get_mijn_planning_v1", { _van: bereik.van, _tot: bereik.tot }),
         supabase.from("stukwerk_meldingen").select(MELDING_KOLOMMEN).eq("medewerker_id", profileId!).gte("datum", bereik.van).lte("datum", bereik.tot),
+        (supabase as any).from("stukwerk_bestek_regels").select("planning_id").eq("medewerker_id", profileId!).gte("datum", bereik.van).lte("datum", bereik.tot),
       ]);
       if (planning.error) throw planning.error;
       if (eigen.error) throw eigen.error;
+      // Mislukt dit, dan liever een foutmelding dan een klus die twee keer telt.
+      if (bestek.error) throw bestek.error;
+      const metBestek = new Set<string>(((bestek.data ?? []) as { planning_id: string | null }[]).map((b) => b.planning_id).filter((x): x is string => !!x));
+      rijen = zonderBestek(rijen.map((r) => ({ ...r, medewerker_id: profileId! })), metBestek);
       const regels = new Map(((planning.data ?? []) as unknown as MijnPlanningRegel[]).map((r) => [r.id, r]));
       const alleMeldingen = (eigen.data ?? []) as unknown as Melding[];
       const meldingen = new Map(alleMeldingen.filter((m) => m.planning_id && ids.has(m.planning_id)).map((m) => [m.planning_id!, m]));
@@ -123,7 +129,7 @@ export function useKantoorWeekproductie(weekStart: string, medewerkerId: string 
     },
   });
   const weekproductie = useMemo<Weekproductie | null>(
-    () => (query.data && medewerkerId ? berekenWeekproductie(query.data.filter((k) => k.medewerker_id === medewerkerId).map(naarWeekInvoer), weekStart) : null),
+    () => (query.data && medewerkerId ? berekenWeekproductie(zonderBestek(query.data.filter((k) => k.medewerker_id === medewerkerId).map(naarWeekInvoer), new Set(query.data.filter((k) => k.bestek && k.planning_id).map((k) => k.planning_id!))), weekStart) : null),
     [query.data, medewerkerId, weekStart],
   );
   return { ...query, weekproductie };
