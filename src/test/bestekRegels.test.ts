@@ -135,6 +135,37 @@ describe("exports", () => {
     expect(doc.rijen[1].slice(-2)).toEqual(["", ""]);
     expect(doc.totaal?.[8]).toBe(40);
   });
+  it("laat open posten en hun bedragen weg, neemt ingevulde nul wel mee en laat akkoord boven uitgevoerd gaan", () => {
+    const invoer: ExportBron[] = [
+      { regel: regel({ id: "open", code: "B410010", gepland: 4, uitgevoerd: null }), project: "", omschrijving: "Open", eenheid: "stuk" },
+      { regel: regel({ id: "nul", code: "B410020", gepland: 4, uitgevoerd: 0, status: "ingevuld" }), project: "", omschrijving: "Nul", eenheid: "stuk" },
+      { regel: regel({ id: "akkoord", code: "B410030", gepland: 4, uitgevoerd: 5, status: "goedgekeurd", goedgekeurd_aantal: 3 }), project: "", omschrijving: "Akkoord", eenheid: "stuk" },
+    ];
+    const doc = maakExport({ titel: "Weekstaat", regels: [] }, invoer, [
+      { regel_id: "open", tarief: 10, bedrag: 40 }, { regel_id: "nul", tarief: 10, bedrag: 0 }, { regel_id: "akkoord", tarief: 10, bedrag: 30 },
+    ]);
+    expect(doc.rijen.map((r) => r[3])).toEqual(["B410020", "B410030"]);
+    expect(doc.rijen.map((r) => r[5])).toEqual([0, 3]);
+    expect(doc.totaal?.[8]).toBe(30);
+    expect(doc.regels).toContain("1 van 3 posten is nog niet ingevuld. Alleen ingevulde posten staan in deze export en tellen mee in de totalen.");
+    expect(JSON.stringify(doc.rijen)).not.toContain('"Open"');
+  });
+  it("waarschuwt als alle posten open zijn en maakt dan geen schijnbaar nultotaal", () => {
+    const invoer: ExportBron[] = [
+      { regel: regel({ id: "open-1" }), project: "", omschrijving: "Open een", eenheid: "stuk" },
+      { regel: regel({ id: "open-2" }), project: "", omschrijving: "Open twee", eenheid: "stuk" },
+    ];
+    const doc = maakExport({ titel: "Weekstaat", regels: [] }, invoer, [{ regel_id: "open-1", tarief: 10, bedrag: 40 }]);
+    expect(doc.rijen).toEqual([]);
+    expect(doc.totaal).toBeNull();
+    expect(doc.regels).toContain("Let op: alle 2 posten zijn nog niet ingevuld. Deze export bevat geen productieregels of totalen.");
+  });
+  it("noemt TerreVolt als afzender in weekstaten en orderdocumenten", () => {
+    const week = maakExport({ titel: "Weekstaat", regels: ["Week 3 2027", "Opdrachtgever: Test"] }, bron, null);
+    expect(week.regels.slice(0, 3)).toEqual(["TerreVolt", "Week 3 2027", "Opdrachtgever: Test"]);
+    const o = { datum: "2027-01-21", project_nummer: null, project_naam: null, locatie: null, code: "B410030", omschrijving: "LS-eindmof monteren", specificatie: "", eenheid: "stuk" as const, aantal: 4, tarief: 10, bedrag: 40 };
+    expect(orderExport({ titel: "Order", regels: ["Week 3 2027"] }, [o]).regels[0]).toBe("TerreVolt");
+  });
   it("een order telt elke regel één keer", () => {
     const o = { datum: "2027-01-21", project_nummer: "1234", project_naam: "Voorbeeldwijk", locatie: null, code: "B410030", omschrijving: "LS-eindmof monteren", specificatie: "", eenheid: "stuk" as const, aantal: 4, tarief: 10, bedrag: 40 };
     expect(orderExport({ titel: "Order", regels: [] }, [o, { ...o, code: "B411010", aantal: 2, bedrag: 20 }]).totaal?.[8]).toBe(60);
@@ -206,7 +237,7 @@ describe("geen dubbele telling", () => {
   it("een export met bedragen noemt posten zonder tarief en telt ze niet als nul mee", () => {
     const bron: ExportBron[] = [{ regel: regel({ uitgevoerd: 4 }), project: "", omschrijving: "x", eenheid: "stuk" }, { regel: regel({ id: "r2", uitgevoerd: 2 }), project: "", omschrijving: "y", eenheid: "stuk" }];
     const doc = maakExport({ titel: "t", regels: ["kop"] }, bron, [{ regel_id: "r1", tarief: 10, bedrag: 40 }, { regel_id: "r2", tarief: null, bedrag: null }]);
-    expect(doc.regels).toEqual(["kop", "1 post heeft nog geen tarief en telt niet mee in het totaal."]);
+    expect(doc.regels).toEqual(["TerreVolt", "kop", "1 post heeft nog geen tarief en telt niet mee in het totaal."]);
     expect(doc.totaal?.[8]).toBe(40);
   });
 });

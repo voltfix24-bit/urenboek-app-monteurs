@@ -136,8 +136,10 @@ const KOLOMMEN = ["Datum", "Project / referentie", "Locatie", "Bestekcode", "Oms
  */
 export function maakExport(kop: { titel: string; regels: string[] }, bron: ExportBron[], bedragen: TariefRij[] | null): ExportDocument {
   const perRegel = new Map((bedragen ?? []).map((b) => [b.regel_id, b]));
-  const aantal = (r: BestekRegel) => r.goedgekeurd_aantal ?? r.uitgevoerd ?? r.gepland ?? 0;
-  const gesorteerd = [...bron].sort((a, b) => a.regel.datum.localeCompare(b.regel.datum) || a.regel.code.localeCompare(b.regel.code) || a.regel.id.localeCompare(b.regel.id));
+  // Productie komt nooit uit de planning. Een expliciete nul is wel ingevuld; null is nog open.
+  const open = bron.filter(({ regel }) => regel.uitgevoerd === null).length;
+  const aantal = (r: BestekRegel) => r.goedgekeurd_aantal ?? r.uitgevoerd ?? 0;
+  const gesorteerd = bron.filter(({ regel }) => regel.uitgevoerd !== null).sort((a, b) => a.regel.datum.localeCompare(b.regel.datum) || a.regel.code.localeCompare(b.regel.code) || a.regel.id.localeCompare(b.regel.id));
   const rijen = gesorteerd.map(({ regel: r, project, omschrijving, eenheid }) => {
     const basis: (string | number)[] = [dagTekst(r.datum), project, r.locatie ?? "", r.code, r.specificatie ? `${omschrijving} (${r.specificatie})` : omschrijving, aantal(r), eenheidTekst(eenheid, aantal(r))];
     if (!bedragen) return basis;
@@ -147,9 +149,15 @@ export function maakExport(kop: { titel: string; regels: string[] }, bron: Expor
   const som = bedragen ? gesorteerd.reduce((s, x) => s + (perRegel.get(x.regel.id)?.bedrag ?? 0), 0) : 0;
   // Een post zonder tarief wordt nooit stilzwijgend nul: het document zegt hoeveel posten buiten het totaal vallen.
   const zonder = bedragen ? gesorteerd.filter((x) => perRegel.get(x.regel.id)?.bedrag == null).length : 0;
+  const openTekst = open === 0 ? null : open === bron.length
+    ? open === 1
+      ? "Let op: de enige post is nog niet ingevuld. Deze export bevat geen productieregels of totalen."
+      : `Let op: alle ${open} posten zijn nog niet ingevuld. Deze export bevat geen productieregels of totalen.`
+    : `${open} van ${bron.length} posten ${open === 1 ? "is" : "zijn"} nog niet ingevuld. Alleen ingevulde posten staan in deze export en tellen mee in de totalen.`;
+  const kopRegels = ["TerreVolt", ...kop.regels, ...(openTekst ? [openTekst] : [])];
   return {
-    titel: kop.titel, regels: zonder ? [...kop.regels, `${zonder} ${zonder === 1 ? "post heeft" : "posten hebben"} nog geen tarief en ${zonder === 1 ? "telt" : "tellen"} niet mee in het totaal.`] : kop.regels, kolommen: bedragen ? [...KOLOMMEN, "Tarief", "Regeltotaal"] : KOLOMMEN, rijen, metBedragen: !!bedragen,
-    totaal: bedragen ? ["Totaal", "", "", "", "", "", "", "", Math.round(som * 100) / 100] : null,
+    titel: kop.titel, regels: zonder ? [...kopRegels, `${zonder} ${zonder === 1 ? "post heeft" : "posten hebben"} nog geen tarief en ${zonder === 1 ? "telt" : "tellen"} niet mee in het totaal.`] : kopRegels, kolommen: bedragen ? [...KOLOMMEN, "Tarief", "Regeltotaal"] : KOLOMMEN, rijen, metBedragen: !!bedragen,
+    totaal: bedragen && gesorteerd.length > 0 ? ["Totaal", "", "", "", "", "", "", "", Math.round(som * 100) / 100] : null,
   };
 }
 
@@ -206,7 +214,7 @@ export function orderExport(kop: { titel: string; regels: string[] }, regels: Or
     dagTekst(r.datum), [r.project_nummer, r.project_naam].filter(Boolean).join(" "), r.locatie ?? "", r.code, r.specificatie ? `${r.omschrijving} (${r.specificatie})` : r.omschrijving,
     r.aantal, eenheidTekst(r.eenheid, r.aantal), r.tarief, r.bedrag,
   ] as (string | number)[]);
-  return { ...kop, kolommen: [...KOLOMMEN, "Tarief", "Regeltotaal"], rijen, metBedragen: true, totaal: ["Totaal", "", "", "", "", "", "", "", rond(regels.reduce((s, r) => s + r.bedrag, 0))] };
+  return { ...kop, regels: ["TerreVolt", ...kop.regels], kolommen: [...KOLOMMEN, "Tarief", "Regeltotaal"], rijen, metBedragen: true, totaal: ["Totaal", "", "", "", "", "", "", "", rond(regels.reduce((s, r) => s + r.bedrag, 0))] };
 }
 
 type BlokRij = { planning_id: string | null; project_id: string; notitie: string | null; medewerker_id?: string };
